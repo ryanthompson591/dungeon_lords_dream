@@ -6,7 +6,7 @@ extends Node
 ## death:  stand still and die; the gold already banked must be kept, the run's lost
 ## mouse:  dream, build a town and change gear with mouse clicks
 ## trips:  leave the dungeon and come back: the dead stay dead, wounds stay, and sleep resets it all
-## doors:  they stop the hero, sight and sleeping monsters until opened, and hunters force them
+## doors:  only the hero opens them, and then they stay open for monsters too
 ## chests: kills fill the chests and opening one empties them
 ## chase:  monsters must be able to reach the hero across a whole dungeon
 ## bosses: fight each boss in its hall with good gear
@@ -233,7 +233,7 @@ func _trips() -> void:
 
 
 func _doors() -> void:
-	for kind: String in ["skeleton", "mage", "captain"]:
+	for kind: String in ["skeleton", "mage", "archmage"]:
 		Game._reset()
 		for y in range(8, 17):
 			Game.layout.dig(_at(15, y))
@@ -245,31 +245,34 @@ func _doors() -> void:
 		var hero: Hero = crawl.hero
 		var door: Door = crawl.doors[0]
 		var foe: Monster = get_tree().get_nodes_in_group("enemies")[0]
+		foe.position = DungeonView.tile_center(_at(15, 12))
 		var before := door.position + Vector3(0, 0, 1.6)
 		await _walk(before)
 		_steer(Vector3.FORWARD)
 		await _frames(60)
 		_steer(Vector3.ZERO)
-		_expect(hero.position.z > door.position.z and foe.state == Monster.State.DORMANT, "a shut door stops the hero, and the %s sleeps on" % kind)
-		await _tap(KEY_E)
-		await _seconds(0.5)
-		_expect(door.is_open and foe.state != Monster.State.DORMANT, "opening it wakes what can now see him")
-		foe.state = Monster.State.DORMANT
-		foe.position = DungeonView.tile_center(_at(15, 9))
+		_expect(hero.position.z > door.position.z and foe.state == Monster.State.DORMANT, "a shut door stops the hero, and the %s right behind it sleeps on" % kind)
+		foe.state = Monster.State.CHASE
+		hero.hitpoints = 99999
+		var hit := [false]
+		hero.hitpoints_changed.connect(func(): hit[0] = true)
+		await _frames(60 * 8)
+		_expect(not door.is_open and not hit[0] and foe.position.z < door.position.z, "even an awake %s can't open it or reach him" % kind)
 		hero.position = before
 		await _frames(2)
 		await _tap(KEY_E)
-		_expect(not door.is_open, "E closes it again")
-		hero.hitpoints = 99999
+		_expect(door.is_open, "E opens it")
 		hero.position = DungeonView.tile_center(_at(15, 16))
-		foe.state = Monster.State.CHASE
-		var hit := [false]
-		hero.hitpoints_changed.connect(func(): hit[0] = true)
 		for i in 60 * 25:
 			await get_tree().physics_frame
 			if hit[0]:
 				break
-		_expect(door.is_open and hit[0], "a hunting %s forces the door and gets to him" % kind)
+		_expect(hit[0], "and then the %s comes through" % kind)
+		foe.queue_free()
+		hero.position = before
+		await _frames(2)
+		await _tap(KEY_E)
+		_expect(door.is_open, "it stays open")
 
 
 func _leave() -> void:

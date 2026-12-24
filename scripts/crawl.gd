@@ -146,7 +146,7 @@ func _process(_delta: float) -> void:
 	elif not chest.is_empty():
 		_hud.set_prompt("E   Open the chest (%d gold)" % _chest_value() if chest_gold > 0 else "Empty. Kills fill the chests with gold.")
 	elif _door_in_reach() != null:
-		_hud.set_prompt("E   Close the door" if _door_in_reach().is_open else "E   Open the door")
+		_hud.set_prompt("E   Open the door")
 	elif _at_exit():
 		_hud.set_prompt("E   Leave with %d gold" % carried if carried > 0 else "E   Leave with nothing")
 	else:
@@ -163,7 +163,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			Sfx.play("deny")
 	elif _door_in_reach() != null:
-		_use_door(_door_in_reach())
+		_open_door(_door_in_reach())
 	elif _at_exit():
 		_ending = true
 		hero.lock()
@@ -181,6 +181,20 @@ func _remember() -> void:
 	Game.today.blessing_used = Game.today.blessing_used or (Game.town.is_working("church") and not hero.blessed)
 
 
+## Monsters can't pass these. When the hero stands at a shut door, that is what lies behind it.
+func _shut_tiles() -> Dictionary:
+	var out := {}
+	for d in doors:
+		if d.is_open:
+			continue
+		var tile := DungeonView.tile_at(d.position)
+		if tile == _hero_tile:
+			var behind := d.to_global(Vector3(0, 0, -signf(d.to_local(hero.global_position).z) * DungeonView.TILE))
+			tile = DungeonView.tile_at(behind)
+		out[tile] = true
+	return out
+
+
 func _track_hero() -> void:
 	var tile := DungeonView.tile_at(hero.global_position)
 	if tile == _hero_tile or not Game.layout.is_floor(tile):
@@ -188,7 +202,7 @@ func _track_hero() -> void:
 	_hero_tile = tile
 	_view.focus(hero.global_position)
 	steps = {}
-	paths = Game.layout.paths_to(tile, steps)
+	paths = Game.layout.paths_to(tile, steps, _shut_tiles())
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
 		m.paths = paths
 		m.steps = steps
@@ -203,19 +217,15 @@ func _chest_in_reach() -> Dictionary:
 
 func _door_in_reach() -> Door:
 	for d in doors:
-		if _near(d.position):
+		if not d.is_open and _near(d.position):
 			return d
 	return null
 
 
-func _use_door(door: Door) -> void:
-	if not door.is_open:
-		door.open(hero.global_position)
-		Sfx.play_at("place", door.global_position)
-	elif door.is_blocked():
-		Sfx.play("deny")
-	else:
-		door.close()
+func _open_door(door: Door) -> void:
+	door.open(hero.global_position)
+	Sfx.play_at("place", door.global_position)
+	_hero_tile = Vector2i(-1, -1) # The way through is open to monsters now, so find paths again.
 
 
 func _at_exit() -> bool:

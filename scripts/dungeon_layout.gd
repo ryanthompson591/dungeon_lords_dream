@@ -81,8 +81,8 @@ func chest_count() -> int:
 
 
 ## Every tile that can reach `goal`, each mapped to its next step along a shortest path.
-## Fills `steps` with how many tiles away each one is.
-func paths_to(goal: Vector2i, steps := {}) -> Dictionary:
+## Fills `steps` with how many tiles away each one is. Tiles in `shut` can't be passed.
+func paths_to(goal: Vector2i, steps := {}, shut := {}) -> Dictionary:
 	if not is_floor(goal):
 		return {}
 	var next := {goal: goal}
@@ -94,7 +94,7 @@ func paths_to(goal: Vector2i, steps := {}) -> Dictionary:
 		i += 1
 		for side in SIDES:
 			var n := tile + side
-			if not next.has(n) and is_floor(n):
+			if not next.has(n) and is_floor(n) and not shut.has(n):
 				next[n] = tile
 				steps[n] = steps[tile] + 1
 				queue.append(n)

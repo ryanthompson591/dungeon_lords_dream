@@ -1,20 +1,16 @@
 class_name Door
 extends Node3D
-## A pair of plank doors across a tunnel. Shut, they stop sight, bolts and noise. The hero opens and closes
-## them; a monster that is hunting him has to force them.
+## A pair of plank doors across a tunnel. Shut, they stop sight and bolts. Only the hero can open them, and
+## then they stay open, for monsters too, until he sleeps.
 
 const HALF := 1.5 # Half the width of the tunnel.
 const HEIGHT := 2.3
 const OPEN_TURN := deg_to_rad(100)
-const FORCED_AFTER := 1.4 # Seconds a monster needs.
-const FORCE_RANGE := 2.6
 
 var is_open := false
 
 var _leaves: Array[Node3D] = []
 var _block: CollisionShape3D
-var _forced := 0.0
-var _next_thump := 0.0
 
 
 ## In the dream it is only for show.
@@ -43,7 +39,6 @@ func setup(with_collision: bool) -> void:
 			_box(leaf, Vector3(HALF - 0.08, 0.13, 0.17), Vector3(-s * HALF / 2, y, 0), iron)
 		_box(leaf, Vector3(0.09, 0.26, 0.26), Vector3(-s * (HALF - 0.16), 1.1, 0), iron)
 	if not with_collision:
-		set_physics_process(false)
 		return
 	var body := StaticBody3D.new()
 	_block = CollisionShape3D.new()
@@ -54,60 +49,15 @@ func setup(with_collision: bool) -> void:
 	add_child(body)
 
 
-## Swings away from `from`, whoever is opening it.
+## Swings away from `from`, where the hero stands.
 func open(from: Vector3, suddenly := false) -> void:
 	if is_open:
 		return
 	is_open = true
-	_forced = 0.0
 	_block.set_deferred("disabled", true)
 	var away := -signf(to_local(from).z) if absf(to_local(from).z) > 0.01 else 1.0
 	for i in 2:
 		_swing(_leaves[i], away * OPEN_TURN * (-1.0 if i == 0 else 1.0) * -1.0, suddenly)
-
-
-func close() -> void:
-	if not is_open:
-		return
-	is_open = false
-	_block.set_deferred("disabled", false)
-	for leaf in _leaves:
-		_swing(leaf, 0.0, false)
-	Sfx.play_at("place", global_position)
-
-
-## True if someone stands in the way, so it can't be closed.
-func is_blocked() -> bool:
-	for body: Node3D in get_tree().get_nodes_in_group("enemies") + get_tree().get_nodes_in_group("hero"):
-		var at := to_local(body.global_position)
-		if absf(at.z) < 0.8 and absf(at.x) < HALF + 0.5:
-			return true
-	return false
-
-
-func _physics_process(delta: float) -> void:
-	if is_open:
-		return
-	var pusher: Monster = null
-	for m: Monster in get_tree().get_nodes_in_group("enemies"):
-		if not m.state in [Monster.State.DORMANT, Monster.State.RISING] and m.global_position.distance_to(global_position) < FORCE_RANGE:
-			pusher = m
-	if pusher == null:
-		_forced = 0.0
-		_next_thump = 0.0
-		return
-	_forced += delta
-	if _forced >= FORCED_AFTER:
-		Sfx.play_at("slam", global_position)
-		Fx.burst(get_parent(), global_position + Vector3.UP * 1.2, Color("7a5a3a"), 18, 6.0)
-		open(pusher.global_position)
-	elif _forced >= _next_thump:
-		_next_thump = _forced + 0.45
-		Sfx.play_at("block", global_position)
-		for leaf in _leaves: # Shudders.
-			var tween := leaf.create_tween()
-			tween.tween_property(leaf, "rotation:y", 0.06, 0.05)
-			tween.tween_property(leaf, "rotation:y", 0.0, 0.12)
 
 
 func _swing(leaf: Node3D, to: float, suddenly: bool) -> void:
