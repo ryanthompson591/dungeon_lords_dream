@@ -18,6 +18,7 @@ static func burst(parent: Node, at: Vector3, color: Color, amount := 14, speed :
 	p.initial_velocity_max = speed
 	p.gravity = Vector3(0, -14, 0)
 	p.scale_amount_curve = _shrink()
+	p.emitting = false # Until it is in place.
 	parent.add_child(p)
 	p.global_position = at
 	p.emitting = true

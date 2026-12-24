@@ -1,6 +1,7 @@
 extends Node
 ## A bot plays the game with real key presses.
 ##   godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- <mode>
+## intro:  play, step through and skip the opening comic, then start the first night
 ## loop:   dream, crawl, return, build a house and road, sleep, and grow the dungeon
 ## death:  stand still and die; the gold already banked must be kept, the run's lost
 ## mouse:  dream, build a town and change gear with mouse clicks
@@ -33,6 +34,7 @@ func _ready() -> void:
 func _run(mode: String) -> void:
 	await _frames(2)
 	match mode:
+		"intro": await _intro()
 		"loop": await _loop()
 		"death": await _death()
 		"mouse": await _mouse()
@@ -48,6 +50,51 @@ func _run(mode: String) -> void:
 	DirAccess.remove_absolute(Game.save_path)
 	print("%s: %s" % [mode.to_upper(), "FAILED" if _failed else "PASS"])
 	get_tree().quit(1 if _failed else 0)
+
+
+func _intro() -> void:
+	# Skipping, with a save that must survive until the intro is over.
+	Game.gold = 7
+	Game.save_game()
+	var intro := await _open_intro()
+	Game.gold = 0
+	_expect(Game.load_game() and Game.gold == 7, "the old save is kept during the intro")
+	await _tap(KEY_ESCAPE)
+	await _scene("Dream")
+	_expect(Game.gold == 0 and Game.day == 1, "Esc skips to a new game")
+	# Stepping: one press shows the rest of a panel, the next brings another. Clicks work too.
+	intro = await _open_intro()
+	await _tap(KEY_SPACE)
+	_expect(intro._panel == 0 and intro._texts.get_child(0).modulate.a == 1.0, "a press finishes the panel")
+	await _click(Vector2(640, 360))
+	_expect(intro._panel == 1, "a click brings the next panel")
+	for i in 600:
+		if get_tree().current_scene != intro or Game.is_changing():
+			break
+		await _tap(KEY_SPACE)
+	await _scene("Dream")
+	# Left alone, it plays every panel by itself.
+	intro = await _open_intro()
+	var seen := {}
+	var frames := 0
+	while is_instance_valid(intro) and not Game.is_changing() and frames < 60 * 120:
+		seen[intro._pages[intro._page].panels[intro._panel].id] = true
+		frames += 1
+		await get_tree().process_frame
+	await _scene("Dream")
+	print("  %d panels in %d seconds" % [seen.size(), frames / 60])
+	_expect(seen.size() == 16 and Music.playing == "dream", "all 16 panels play")
+
+
+func _open_intro() -> Node:
+	Game.change_scene("res://scenes/title.tscn")
+	await _scene("Title")
+	var title := get_tree().current_scene
+	title._start()
+	if not Game.is_changing():
+		title._start() # It asks first when there is a save.
+	await _scene("Intro")
+	return get_tree().current_scene
 
 
 func _loop() -> void:
