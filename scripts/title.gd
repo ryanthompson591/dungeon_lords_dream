@@ -6,9 +6,11 @@ var _sure := false
 
 func _ready() -> void:
 	var layout := DungeonLayout.new()
-	layout.place(Vector2i(2, 2), DungeonLayout.SKELETON)
-	layout.place(Vector2i(1, 2), DungeonLayout.TREASURE)
-	layout.place(Vector2i(3, 2), DungeonLayout.TREASURE)
+	layout.add_room(Rect2i(13, 11, 5, 5), "skeleton", 3)
+	layout.add_room(Rect2i(8, 12, 3, 3), "treasure", 3)
+	layout.add_room(Rect2i(20, 12, 4, 4), "treasure", 3)
+	for goal: Vector2i in [Vector2i(15, 18), Vector2i(9, 13), Vector2i(21, 13)]:
+		layout.dig(layout.plan_tunnel(Vector2i(15, 13), goal))
 	$DungeonView.build(layout)
 	$Camera.look_at_from_position(Vector3(4, 10, 6), Vector3(0, 1, -13))
 

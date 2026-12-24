@@ -1,0 +1,44 @@
+class_name Bolt
+extends Node3D
+## A mage's slow, glowing bolt. Dodge through it or step aside; walls stop it.
+
+const HIT_RADIUS := 0.75
+
+var velocity := Vector3.ZERO
+var damage := 1
+var distance := 16.0
+
+
+func _ready() -> void:
+	var ball := MeshInstance3D.new()
+	ball.mesh = SphereMesh.new()
+	ball.mesh.radius = 0.28
+	ball.mesh.height = 0.56
+	ball.material_override = Fx.flat(Color("b98cff"))
+	add_child(ball)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color("a070ff")
+	glow.light_energy = 1.5
+	glow.omni_range = 4.0
+	add_child(glow)
+
+
+func _physics_process(delta: float) -> void:
+	var step := velocity * delta
+	var ray := PhysicsRayQueryParameters3D.create(global_position, global_position + step * 1.5, 1)
+	distance -= step.length()
+	if distance <= 0.0 or not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+		_pop()
+		return
+	global_position += step
+	var hero: Hero = get_tree().get_first_node_in_group("hero")
+	if hero.state in [Hero.State.DODGE, Hero.State.DEAD]:
+		return
+	if Hero._flat(hero.global_position - global_position).length() < HIT_RADIUS:
+		hero.take_hit(global_position - velocity.normalized(), damage)
+		_pop()
+
+
+func _pop() -> void:
+	Fx.burst(get_parent(), global_position, Color("b98cff"), 10, 4.0)
+	queue_free()

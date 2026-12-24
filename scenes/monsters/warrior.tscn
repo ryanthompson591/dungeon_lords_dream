@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/monster.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Warrior.glb" id="2"]
+
+[sub_resource type="CapsuleShape3D" id="shape"]
+radius = 0.45
+height = 1.8
+
+[node name="Warrior" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 7
+script = ExtResource("1")
+kind = "warrior"
+weapon = "Skeleton_Axe"
+health = 11
+damage = 2
+speed = 2.9
+attack_range = 2.7
+attack_half_angle = 80.0
+windup_time = 0.9
+recover_time = 1.1
+hits_before_retaliating = 1
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("shape")
+
+[node name="Model" parent="." instance=ExtResource("2")]
+transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, 0, 0, 0)

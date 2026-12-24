@@ -3,12 +3,15 @@ class_name Ui
 
 const PARCHMENT := Color("f2e3c2")
 const GOLD := Color("ffcf4a")
+const REVERIE := Color("c9a2ff")
 const INK := Color("1c1826")
 const TITLE_FONT := preload("res://assets/fonts/MedievalSharp.ttf")
 const CONTROLS := """Move: WASD, arrows or left stick
 Attack: left click, J or gamepad X
 Dodge: Space, K or gamepad A
-Interact: E or gamepad Y"""
+Interact: E or gamepad Y
+Drink potion: Q or gamepad LB
+Character: C or gamepad Back"""
 
 
 static func label(text: String, size := 22, color := PARCHMENT, fancy := false) -> Label:
@@ -53,6 +56,25 @@ static func panel() -> PanelContainer:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", box(Color("1c1826d9"), Color("6b5f8a")))
 	return p
+
+
+## A row of buttons where one is chosen at a time. Returns the buttons by key.
+static func choices(row: Container, options: Dictionary, choose: Callable, width := 120) -> Dictionary:
+	var out := {}
+	for key in options:
+		var b := button(options[key], choose.bind(key))
+		b.custom_minimum_size.x = width
+		b.add_theme_font_size_override("font_size", 19)
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		row.add_child(b)
+		out[key] = b
+	return out
+
+
+static func show_choice(buttons: Dictionary, chosen) -> void:
+	for key in buttons:
+		buttons[key].button_pressed = key == chosen
 
 
 ## Pins a control to a screen edge or corner and lets it grow away from that edge.

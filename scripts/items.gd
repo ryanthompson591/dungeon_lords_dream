@@ -1,0 +1,50 @@
+class_name Items
+## Every piece of gear. Add a line here and it can turn up in chests.
+
+const SLOTS := {"weapon": "Weapon", "shield": "Shield", "charm": "Charm"}
+const STARTING_WEAPON := "dagger"
+
+## Weapons: damage per hit, reach in metres, time is swing length (lower is faster).
+## Shields: guard is how many hits they soak up per crawl. Tier decides how early an item can appear.
+const ALL := {
+	"dagger": {"name": "Rusty dagger", "slot": "weapon", "tier": 0, "damage": 1, "reach": 2.1, "time": 0.8, "model": "dagger"},
+	"sword": {"name": "Soldier's sword", "slot": "weapon", "tier": 1, "damage": 2, "reach": 2.5, "time": 1.0, "model": "sword_1handed"},
+	"axe": {"name": "Woodsman's axe", "slot": "weapon", "tier": 1, "damage": 3, "reach": 2.3, "time": 1.3, "model": "axe_1handed"},
+	"greatsword": {"name": "Greatsword", "slot": "weapon", "tier": 2, "damage": 4, "reach": 3.1, "time": 1.45, "model": "sword_2handed", "two_handed": true},
+	"greataxe": {"name": "Giant's axe", "slot": "weapon", "tier": 3, "damage": 6, "reach": 2.9, "time": 1.75, "model": "axe_2handed", "two_handed": true},
+	"round_shield": {"name": "Round shield", "slot": "shield", "tier": 1, "guard": 1, "model": "shield_round"},
+	"knight_shield": {"name": "Knight's shield", "slot": "shield", "tier": 2, "guard": 2, "model": "shield_badge"},
+	"spiked_shield": {"name": "Spiked shield", "slot": "shield", "tier": 3, "guard": 3, "model": "shield_spikes"},
+	"lucky_coin": {"name": "Lucky coin", "slot": "charm", "tier": 1, "gold_bonus": 0.25, "text": "Chests hold 25% more gold"},
+	"swift_boots": {"name": "Swift boots", "slot": "charm", "tier": 1, "speed_bonus": 0.15, "text": "Move 15% faster"},
+	"vigor_ring": {"name": "Ring of vigor", "slot": "charm", "tier": 2, "hearts": 1, "text": "One more heart"},
+	"dream_shard": {"name": "Dream shard", "slot": "charm", "tier": 2, "chest_reverie": 2, "text": "+2 Reverie from each chest"},
+}
+
+const TIER_2_DANGER := 5
+const TIER_3_DANGER := 12
+
+
+static func describe(id: String) -> String:
+	var it: Dictionary = ALL[id]
+	match it.slot:
+		"weapon":
+			var pace := "quick" if it.time < 0.95 else ("slow" if it.time > 1.2 else "steady")
+			return "%d damage, %s%s" % [it.damage, pace, ", two-handed" if it.get("two_handed", false) else ""]
+		"shield":
+			return "Blocks %d hit%s per crawl" % [it.guard, "" if it.guard == 1 else "s"]
+	return it.text
+
+
+## What a chest holds besides gold: an item id, "potion" or "". Danger slain raises the odds and quality.
+static func roll(owned: Array, danger_slain: int, rng: RandomNumberGenerator) -> String:
+	var first_find := owned.size() <= 1
+	if first_find or rng.randf() < minf(0.3 + 0.04 * danger_slain, 0.75):
+		var top := 3 if danger_slain >= TIER_3_DANGER else (2 if danger_slain >= TIER_2_DANGER else 1)
+		var pool: Array[String] = []
+		for id: String in ALL:
+			if ALL[id].tier <= top and not id in owned:
+				pool.append(id)
+		if not pool.is_empty():
+			return pool[rng.randi() % pool.size()]
+	return "potion" if rng.randf() < 0.5 else ""

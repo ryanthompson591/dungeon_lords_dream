@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/dream.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/dungeon_view.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/grid_overlay.gd" id="5"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -28,8 +29,11 @@ directional_shadow_max_distance = 70.0
 [node name="DungeonView" type="Node3D" parent="."]
 script = ExtResource("2")
 with_collision = false
-with_lights = false
+with_torches = false
 
 [node name="Camera" type="Camera3D" parent="."]
 current = true
 fov = 40.0
+
+[node name="Grid" type="Node3D" parent="."]
+script = ExtResource("5")

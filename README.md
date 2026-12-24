@@ -2,13 +2,16 @@
 
 By night you dream the dungeon. By day you have to survive it.
 
-A small 3D action game made with [Godot 4.8](https://godotengine.org/download). This first version is one full
-day-and-night loop:
+A small 3D action game made with [Godot 4.8](https://godotengine.org/download).
 
-1. **Dream:** place up to 3 rooms on a grid, each holding a skeleton or a treasure chest.
-2. **Crawl:** wake up and fight through that exact dungeon.
-3. **Return:** walk out with the gold, or die and lose what you were carrying.
-4. **Town:** spend gold on a house, then sleep to dream again.
+1. **Dream:** place rooms from 3x3 to 6x6 anywhere on a big map, fill them with skeletons, warriors, mages or
+   treasure, and dig tunnels to join them to the cave mouth.
+2. **Crawl:** wake up and fight through that exact dungeon. Every monster slain makes the unopened chests richer.
+   Chests hold gold, and sometimes gear or a potion.
+3. **Return:** walk out with what you found, or die and lose it.
+4. **Town:** it starts as a campfire. Lay roads and put up buildings, each of which helps the hero.
+5. **Sleep** and dream again. Slain monsters and opened chests give Reverie, which buys room for more rooms. It is kept
+   even when the hero dies.
 
 ## Playing from source
 
@@ -21,23 +24,30 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | Dodge | Space or K | A |
 | Interact | E | Y |
 | Pause | Esc | Start |
-| Dream: pick skeleton / treasure | 1 / 2 | LB / RB |
-| Dream: place / remove | Click / right-click, or Space / X | A / B |
+| Drink a potion | Q | LB |
+| Character sheet | C or Tab | Back |
+| Town: build | B | RB |
+| Building: choose a tool | Number keys or click | LB / RB |
+| Building: place / erase | Click / right-click, or Space / X | A / B |
+| Dream: room size | R | Y |
+| Dream: zoom / move the map | Wheel / middle-drag | Follows the cursor |
 | Dream: wake up | Enter | Start |
 
 ## Where to change things
 
-- `scripts/hero.gd` and `scripts/skeleton.gd`: speeds, health, attack timing. The `@export` values also show in the
-  Inspector on `scenes/hero.tscn` and `scenes/skeleton.tscn`.
-- `scripts/dungeon_layout.gd`: grid size, room limit and what treasure is worth.
-- `scripts/game.gd`: house price, hearts, saving and the order of the loop.
-- `scripts/dungeon_view.gd`: how rooms are built in 3D. The dream and the crawl share it.
+- `scripts/items.gd`: every weapon, shield and charm. A new line here can turn up in chests.
+- `scripts/hero.gd` and `scripts/monster.gd`: speed, health and attack timing. Each monster's numbers are in the
+  Inspector on its scene in `scenes/monsters`.
+- `scripts/dungeon_layout.gd`: map size, what rooms hold, and what monsters and chests are worth.
+- `scripts/town_layout.gd`: buildings, their prices and the road price.
+- `scripts/game.gd`: hearts, Reverie costs (and its name), saving and the order of the loop.
+- `scripts/dungeon_view.gd`: how rooms and tunnels are built in 3D. The dream and the crawl share it.
 
 ## Tests
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: death, mouse, duels
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: death, mouse, chase, duels
 ```
 
 ## Credits

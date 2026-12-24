@@ -1,20 +1,43 @@
 extends Node
 ## Everything that outlives a scene: gold, the day, the dungeon, saving, fades and pausing.
 
-const HOUSE_COST := 100
+signal gear_changed
+
+## The dungeon's own currency. It grows on what happens inside: fights, looted chests, even deaths.
+const REVERIE := "Reverie"
+const STARTING_ROOMS := 3
+const MOST_ROOMS := 20
+
 const HEARTS := 3
-const HEARTS_WITH_HOUSE := 4 # A real bed: the hero wakes up tougher.
+const INN_RENT := 10
+const POTION_COST := 15
+const MOST_POTIONS := 3
+const POTION_HEALS := 2
+const MOST_SHARPENED := 3
+const SAVE_VERSION := 2
 
 var save_path := "user://save.json"
 
 var day := 1
 var gold := 0
-var house_built := false
+var reverie := 0
+var room_limit := STARTING_ROOMS
 var layout := DungeonLayout.new()
+var town := TownLayout.new()
+var gear: Array = [Items.STARTING_WEAPON] # Item ids the hero owns.
+var equipped := {"weapon": Items.STARTING_WEAPON, "shield": "", "charm": ""}
+var sharpened := {} # Weapon id -> extra damage from the blacksmith.
+var potions := 0
+var slain := 0
+var deaths := 0
+var found_this_run: Array = [] # Gear that is lost if the hero dies before leaving.
+var potions_this_run := 0
+
 var phase := "dream" # The scene to resume: dream, crawl or town.
 var town_message := "" # Shown once on arriving in town.
 var hero_died := false # True when the hero was carried back to town.
 
+var sheet: CharacterSheet
 var _fade: ColorRect
 var _fade_label: Label
 var _pause_menu: Control
@@ -27,6 +50,8 @@ func _ready() -> void:
 	layer.layer = 100
 	add_child(layer)
 	_build_pause_menu(layer)
+	sheet = CharacterSheet.new()
+	layer.add_child(sheet)
 	_fade = ColorRect.new()
 	_fade.color = Color(0.02, 0.02, 0.05)
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -40,19 +65,103 @@ func _ready() -> void:
 	_fade.add_child(_fade_label)
 
 
+# --- The hero ----------------------------------------------------------------
+
+func item(slot: String) -> Dictionary:
+	return Items.ALL.get(equipped[slot], {})
+
+
 func max_hearts() -> int:
-	return HEARTS_WITH_HOUSE if house_built else HEARTS
+	return HEARTS + int(town.is_working("house")) + int(item("charm").get("hearts", 0))
+
+
+func weapon_damage() -> int:
+	return item("weapon").damage + sharpened.get(equipped.weapon, 0)
+
+
+## Hits the shield soaks up per crawl. Two-handed weapons leave no hand for it.
+func guard() -> int:
+	return 0 if item("weapon").get("two_handed", false) else int(item("shield").get("guard", 0))
+
+
+func equip(id: String) -> void:
+	var slot: String = Items.ALL[id].slot
+	# Clicking worn gear takes it off, except the weapon.
+	equipped[slot] = "" if equipped[slot] == id and slot != "weapon" else id
+	if phase == "town":
+		save_game()
+	gear_changed.emit()
+
+
+func gain_item(id: String) -> void:
+	gear.append(id)
+	found_this_run.append(id)
+	# Put it straight on if that slot is empty, or if it is a better weapon than the first dagger.
+	var slot: String = Items.ALL[id].slot
+	if equipped[slot] in ["", Items.STARTING_WEAPON]:
+		equipped[slot] = id
+	gear_changed.emit()
+
+
+func gain_potion() -> bool:
+	if potions >= MOST_POTIONS:
+		return false
+	potions += 1
+	potions_this_run += 1
+	return true
+
+
+func _lose_finds() -> void:
+	for id: String in found_this_run:
+		gear.erase(id)
+		var slot: String = Items.ALL[id].slot
+		if equipped[slot] == id:
+			equipped[slot] = Items.STARTING_WEAPON if slot == "weapon" else ""
+	potions = maxi(potions - potions_this_run, 0)
+
+
+func _start_run() -> void:
+	found_this_run = []
+	potions_this_run = 0
+
+
+# --- Growing the dungeon -----------------------------------------------------
+
+func next_room_cost() -> int:
+	return 8 + 4 * (room_limit - STARTING_ROOMS)
+
+
+func buy_room() -> bool:
+	if room_limit >= MOST_ROOMS or reverie < next_room_cost():
+		return false
+	reverie -= next_room_cost()
+	room_limit += 1
+	save_game()
+	return true
 
 
 # --- The loop: dream -> crawl -> town -> dream -------------------------------
 
-func new_game() -> void:
+func _reset() -> void:
 	day = 1
 	gold = 0
-	house_built = false
+	reverie = 0
+	room_limit = STARTING_ROOMS
 	layout = DungeonLayout.new()
+	town = TownLayout.new()
+	gear = [Items.STARTING_WEAPON]
+	equipped = {"weapon": Items.STARTING_WEAPON, "shield": "", "charm": ""}
+	sharpened = {}
+	potions = 0
+	slain = 0
+	deaths = 0
 	town_message = ""
 	hero_died = false
+	_start_run()
+
+
+func new_game() -> void:
+	_reset()
 	_enter("dream", "The first night\n\nYou fall asleep in a mountain cave,\nand dream that you are a dungeon.")
 
 
@@ -62,6 +171,7 @@ func continue_game() -> void:
 
 
 func wake_up() -> void:
+	_start_run()
 	_enter("crawl", "You wake.\n\nThe cave is deeper than it was last night.")
 
 
@@ -69,27 +179,29 @@ func return_with_gold(amount: int) -> void:
 	gold += amount
 	hero_died = false
 	town_message = "You made it out with %d gold." % amount if amount > 0 else "You made it out, but with empty pockets."
+	if not found_this_run.is_empty():
+		var names := found_this_run.map(func(id: String): return Items.ALL[id].name)
+		town_message += "\nFound: %s" % ", ".join(names)
+	_start_run()
 	_enter("town", "")
 
 
 func die_in_dungeon(lost: int) -> void:
 	hero_died = true
-	town_message = "You wake at your camp, aching. The %d gold you carried is gone." % lost if lost > 0 else "You wake at your camp, aching."
+	deaths += 1
+	town_message = "You wake by the fire, aching."
+	if lost > 0 or not found_this_run.is_empty():
+		town_message += " Everything you found is gone."
+	_lose_finds()
+	_start_run()
 	_enter("town", "The dungeon takes you...")
 
 
 func sleep() -> void:
 	day += 1
+	if town.is_working("inn"):
+		gold += INN_RENT
 	_enter("dream", "Night falls, and the dungeon dreams.")
-
-
-func build_house() -> bool:
-	if house_built or gold < HOUSE_COST:
-		return false
-	gold -= HOUSE_COST
-	house_built = true
-	save_game()
-	return true
 
 
 func _enter(next_phase: String, words: String) -> void:
@@ -137,8 +249,10 @@ func save_game() -> void:
 		push_warning("Could not save: %s" % error_string(FileAccess.get_open_error()))
 		return
 	file.store_string(JSON.stringify({
-		"version": 1, "day": day, "gold": gold, "house_built": house_built,
-		"rooms": layout.to_data(), "phase": phase,
+		"version": SAVE_VERSION, "phase": phase, "day": day, "gold": gold, "reverie": reverie,
+		"room_limit": room_limit, "dungeon": layout.to_data(), "town": town.to_data(),
+		"gear": gear, "equipped": equipped, "sharpened": sharpened, "potions": potions,
+		"slain": slain, "deaths": deaths,
 	}))
 
 
@@ -151,22 +265,42 @@ func load_game() -> bool:
 	var data = json.data
 	if not data is Dictionary or not data.get("phase") in ["dream", "crawl", "town"]:
 		return false
+	_reset()
 	day = int(data.day)
 	gold = int(data.gold)
-	house_built = bool(data.house_built)
-	layout = DungeonLayout.from_data(data.rooms)
+	if int(data.version) < 2:
+		# The first version had a square-grid dungeon and a fixed house plot. Neither fits the
+		# new maps, so pay the house back and start both afresh.
+		gold += 100 if data.house_built else 0
+		phase = "dream"
+		return true
 	phase = data.phase
-	town_message = ""
-	hero_died = false
+	reverie = int(data.reverie)
+	room_limit = int(data.room_limit)
+	layout = DungeonLayout.from_data(data.dungeon)
+	town = TownLayout.from_data(data.town)
+	gear = data.gear
+	equipped = data.equipped
+	for id: String in data.sharpened:
+		sharpened[id] = int(data.sharpened[id])
+	potions = int(data.potions)
+	slain = int(data.slain)
+	deaths = int(data.deaths)
 	return true
 
 
 # --- Pausing -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("pause") or _changing:
+	if _changing:
 		return
 	var scene := get_tree().current_scene
+	if event.is_action_pressed("sheet") and scene != null and scene.name in ["Crawl", "Town"] and not get_tree().paused:
+		sheet.open()
+		get_viewport().set_input_as_handled()
+		return
+	if not event.is_action_pressed("pause"):
+		return
 	# In the dream, a gamepad's Start button wakes up instead.
 	if scene == null or scene.name == "Title" or (scene.name == "Dream" and event is InputEventJoypadButton):
 		return
@@ -176,6 +310,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func set_paused(on: bool) -> void:
 	get_tree().paused = on
+	sheet.visible = false
 	_pause_menu.visible = on
 	if on:
 		_pause_menu.find_child("Resume", true, false).grab_focus()

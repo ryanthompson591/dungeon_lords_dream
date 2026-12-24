@@ -53,7 +53,7 @@ static func flame(size := 1.0) -> CPUParticles3D:
 	return p
 
 
-static func float_text(parent: Node, at: Vector3, text: String, color := Ui.GOLD) -> void:
+static func float_text(parent: Node, at: Vector3, text: String, color := Ui.GOLD, size := 1.0) -> void:
 	var l := Label3D.new()
 	l.text = text
 	l.font = Ui.TITLE_FONT
@@ -61,7 +61,7 @@ static func float_text(parent: Node, at: Vector3, text: String, color := Ui.GOLD
 	l.outline_size = 18
 	l.modulate = color
 	l.outline_modulate = Ui.INK
-	l.pixel_size = 0.009
+	l.pixel_size = 0.009 * size
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	parent.add_child(l)

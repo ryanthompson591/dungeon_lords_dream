@@ -13,8 +13,13 @@ var _at := Vector3.ZERO
 func _ready() -> void:
 	add_to_group("camera")
 	fov = 42.0
-	look_at_from_position(offset, Vector3(0, 0.8, 0))
+	aim()
 	snap()
+
+
+## Call after changing the offset, to point the camera at its target again.
+func aim() -> void:
+	look_at_from_position(_at + offset, _at + Vector3(0, 0.8, 0))
 
 
 func snap() -> void:

@@ -1,9 +1,12 @@
 class_name Hero
 extends CharacterBody3D
-## The player: movement, a three-hit sword combo and a dodge roll. Tune the feel here.
+## The player: movement, a three-hit combo and a dodge roll. Tune the feel here.
+## Damage, reach and pace come from the equipped weapon (see items.gd).
 
 signal hearts_changed(now: int)
 signal died
+signal guard_changed
+signal drank_potion
 
 enum State { MOVE, ATTACK, DODGE, HURT, LOCKED, DEAD }
 
@@ -11,7 +14,6 @@ enum State { MOVE, ATTACK, DODGE, HURT, LOCKED, DEAD }
 @export var dodge_speed := 12.5
 @export var dodge_time := 0.36
 @export var dodge_cooldown := 0.25
-@export var attack_reach := 2.5
 @export_range(10, 180) var attack_half_angle := 75.0
 ## How far a gamepad or keyboard swing will turn to face an enemy.
 @export var aim_assist_range := 4.0
@@ -19,9 +21,9 @@ enum State { MOVE, ATTACK, DODGE, HURT, LOCKED, DEAD }
 @export var invincible_after_hit := 0.9
 
 const COMBO: Array[Dictionary] = [
-	{"anim": "1H_Melee_Attack_Slice_Diagonal", "time": 0.42, "damage": 1, "push": 5.0, "lunge": 4.0},
-	{"anim": "1H_Melee_Attack_Slice_Horizontal", "time": 0.42, "damage": 1, "push": 5.0, "lunge": 4.0},
-	{"anim": "1H_Melee_Attack_Chop", "time": 0.58, "damage": 2, "push": 10.0, "lunge": 6.0},
+	{"anim": "1H_Melee_Attack_Slice_Diagonal", "heavy_anim": "2H_Melee_Attack_Slice", "time": 0.42, "damage": 1.0, "push": 5.0, "lunge": 4.0},
+	{"anim": "1H_Melee_Attack_Slice_Horizontal", "heavy_anim": "2H_Melee_Attack_Slice", "time": 0.42, "damage": 1.0, "push": 5.0, "lunge": 4.0},
+	{"anim": "1H_Melee_Attack_Chop", "heavy_anim": "2H_Melee_Attack_Chop", "time": 0.58, "damage": 1.5, "push": 10.0, "lunge": 6.0},
 ]
 const HIT_POINT := 0.4 # How far through a swing the sword connects.
 const COMBO_WINDOW := 0.35
@@ -30,6 +32,8 @@ const INPUT_BUFFER := 0.18
 var can_fight := true
 var max_hearts := 3
 var hearts := 3
+var guard_used := 0
+var blessed := false # The church: death lets go once per crawl.
 var state := State.MOVE
 
 var _facing := Vector3.FORWARD
@@ -51,11 +55,10 @@ var _click_at := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group("hero")
-	for n in ["Knife", "Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable"]:
-		_model.find_child(n, true, false).visible = false
-	if can_fight:
-		var sword: Node3D = load("res://assets/weapons/sword_1handed.gltf").instantiate()
-		_model.find_child("handslot_r", true, false).add_child(sword)
+	max_hearts = Game.max_hearts()
+	hearts = max_hearts
+	HeroGear.dress(_model, can_fight)
+	Game.gear_changed.connect(_on_gear_changed)
 	Fx.loop(_anim, ["Idle", "Running_A"])
 	_play("Idle")
 
@@ -68,6 +71,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_click_at = event.position
 	elif event.is_action_pressed("dodge"):
 		_dodge_buffer = INPUT_BUFFER
+	elif event.is_action_pressed("potion"):
+		_drink()
 
 
 func _physics_process(delta: float) -> void:
@@ -86,7 +91,7 @@ func _physics_process(delta: float) -> void:
 	var move := Vector3.ZERO
 	match state:
 		State.MOVE:
-			move = wish * speed
+			move = wish * speed * (1.0 + Game.item("charm").get("speed_bonus", 0.0))
 			if wish.length() > 0.1:
 				_facing = wish.normalized()
 				_play("Running_A", clampf(wish.length(), 0.5, 1.0) * 1.15)
@@ -98,7 +103,7 @@ func _physics_process(delta: float) -> void:
 			var step := COMBO[_combo]
 			if not _hit_done:
 				move = _facing * step.lunge * 0.5
-				if _timer <= step.time * (1.0 - HIT_POINT):
+				if _timer <= _swing_time(step) * (1.0 - HIT_POINT):
 					_hit_done = true
 					_swing_connects(step)
 			else:
@@ -125,10 +130,23 @@ func _physics_process(delta: float) -> void:
 func take_hit(from: Vector3, damage := 1) -> void:
 	if state in [State.DEAD, State.LOCKED, State.DODGE] or _invincible > 0.0:
 		return
-	hearts = maxi(hearts - damage, 0)
-	hearts_changed.emit(hearts)
 	var away := _flat(global_position - from).normalized()
 	_push = away * 9.0
+	if guard_left() > 0:
+		guard_used += 1
+		guard_changed.emit()
+		_invincible = invincible_after_hit
+		Sfx.play("hammer")
+		Fx.float_text(get_parent(), global_position + Vector3.UP * 2.2, "Blocked", Color("9fd0ff"))
+		return
+	hearts = maxi(hearts - damage, 0)
+	if hearts == 0 and blessed:
+		blessed = false
+		hearts = 1
+		Sfx.play("fanfare")
+		Fx.float_text(get_parent(), global_position + Vector3.UP * 2.2, "Not yet", Color("fff3b0"))
+		Fx.burst(get_parent(), global_position + Vector3.UP, Color("fff3b0"), 30, 8.0)
+	hearts_changed.emit(hearts)
 	Sfx.play("hurt")
 	Fx.flash(_model, Color("ff5050"))
 	Fx.burst(get_parent(), global_position + Vector3.UP, Color("d8434f"), 10)
@@ -143,6 +161,10 @@ func take_hit(from: Vector3, damage := 1) -> void:
 	_timer = hurt_time
 	_invincible = invincible_after_hit
 	_play("Hit_A", 2.0, true)
+
+
+func guard_left() -> int:
+	return maxi(Game.guard() - guard_used, 0)
 
 
 ## Stops the player controlling the hero, optionally playing an animation.
@@ -185,11 +207,35 @@ func _try_attack() -> bool:
 	var step := COMBO[_combo]
 	_aim()
 	state = State.ATTACK
-	_timer = step.time
+	_timer = _swing_time(step)
 	_hit_done = false
 	Sfx.play("swing")
-	_play(step.anim, _anim.get_animation(step.anim).length / step.time, true)
+	var anim: String = step.heavy_anim if Game.item("weapon").get("two_handed", false) else step.anim
+	_play(anim, _anim.get_animation(anim).length / _swing_time(step), true)
 	return true
+
+
+func _swing_time(step: Dictionary) -> float:
+	return step.time * Game.item("weapon").time
+
+
+func _drink() -> void:
+	if not can_fight or not state in [State.MOVE, State.HURT] or Game.potions <= 0 or hearts >= max_hearts:
+		return
+	Game.potions -= 1
+	hearts = mini(hearts + Game.POTION_HEALS, max_hearts)
+	Sfx.play("chest", -4, 0.2)
+	Fx.burst(get_parent(), global_position + Vector3.UP, Color("5fe08a"), 18)
+	hearts_changed.emit(hearts)
+	drank_potion.emit()
+
+
+func _on_gear_changed() -> void:
+	HeroGear.dress(_model, can_fight)
+	max_hearts = Game.max_hearts()
+	hearts = mini(hearts, max_hearts)
+	hearts_changed.emit(hearts)
+	guard_changed.emit()
 
 
 func _aim() -> void:
@@ -214,11 +260,11 @@ func _swing_connects(step: Dictionary) -> void:
 	var landed := false
 	for e: Node3D in get_tree().get_nodes_in_group("enemies"):
 		var d := _flat(e.global_position - global_position)
-		if d.length() <= attack_reach and (d.length() < 0.6 or _facing.angle_to(d) <= deg_to_rad(attack_half_angle)) and _clear_line(e):
-			e.take_hit(global_position, step.damage, step.push)
+		if d.length() <= Game.item("weapon").reach and (d.length() < 0.6 or _facing.angle_to(d) <= deg_to_rad(attack_half_angle)) and _clear_line(e):
+			e.take_hit(global_position, ceili(Game.weapon_damage() * step.damage), step.push)
 			landed = true
 	if landed:
-		Fx.hit_stop(self, 0.05 + 0.03 * step.damage)
+		Fx.hit_stop(self, 0.03 + 0.05 * step.damage)
 		get_tree().call_group("camera", "shake", 0.12 * step.damage)
 
 

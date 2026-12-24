@@ -3,27 +3,38 @@ extends Node3D
 ## Builds the 3D dungeon from a DungeonLayout. The dream and the crawl both use this,
 ## so what the hero dreams is exactly what he walks through.
 
-const CELL := 12.0 # Room size in metres: three 4 m floor tiles.
-const WALL := 4.0
+const TILE := 4.0 # Metres per map tile; matches the wall and floor models.
 const DOOR_HALF := 1.0
 const CUT := 0.14 # Height scale of walls lowered so the camera can see past them.
-
+const LIGHT_REACH := 36.0 # Lights further than this from the hero are switched off.
 const PIECES := "res://assets/dungeon/%s.glb"
 
 @export var with_collision := true
-@export var with_lights := true
+@export var with_torches := true
 
 var layout: DungeonLayout
 var _cuttable: Array[Dictionary] = []
-var _cut_below := INF
+var _lights: Array[OmniLight3D] = []
+var _cut_across := INF
+var _cut_along := INF
 
 
-static func cell_center(cell: Vector2i) -> Vector3:
-	return Vector3(cell.x - DungeonLayout.ENTRANCE.x, 0, cell.y - DungeonLayout.ENTRANCE.y) * CELL
+## The world is centred on the middle of the cave mouth.
+static func tile_center(tile: Vector2i) -> Vector3:
+	var t := tile - DungeonLayout.ENTRANCE.get_center()
+	return Vector3(t.x, 0, t.y) * TILE
 
 
-static func cell_at(point: Vector3) -> Vector2i:
-	return DungeonLayout.ENTRANCE + Vector2i(roundi(point.x / CELL), roundi(point.z / CELL))
+static func tile_at(point: Vector3) -> Vector2i:
+	return DungeonLayout.ENTRANCE.get_center() + Vector2i(roundi(point.x / TILE), roundi(point.z / TILE))
+
+
+static func rect_center(rect: Rect2i) -> Vector3:
+	return (tile_center(rect.position) + tile_center(rect.end - Vector2i.ONE)) / 2.0
+
+
+static func exit_point() -> Vector3:
+	return Vector3(0, 0, TILE * 1.5)
 
 
 func build(new_layout: DungeonLayout) -> void:
@@ -32,29 +43,59 @@ func build(new_layout: DungeonLayout) -> void:
 		remove_child(c)
 		c.queue_free()
 	_cuttable.clear()
-	var corners := {}
-	for cell in layout.cells():
-		_build_room(cell)
+	_lights.clear()
+	_cut_across = INF
+	_cut_along = INF
+	var corners := {} # Corner point -> which of its four sides have a wall.
+	for tile: Vector2i in layout.floor_tiles():
+		var region := layout.region_at(tile)
+		var rough := region <= 0 # Tunnels and the cave mouth are bare earth.
+		piece("floor_dirt_large" if rough else "floor_tile_large", tile_center(tile), (hash(tile) % 4) * PI / 2)
 		for side in DungeonLayout.SIDES:
-			var open := layout.has_cell(cell + side)
-			# A shared wall is built once, by the room to its north or west.
-			if not open or side in [Vector2i.DOWN, Vector2i.RIGHT]:
-				_build_wall(cell, side, open)
-		for c: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
-			corners[Vector2(cell) + c] = true
+			var other := tile + side
+			var other_region := layout.region_at(other)
+			if other_region == region:
+				continue
+			# A boundary between two floors is built once, by the tile above or left of it.
+			if other_region != DungeonLayout.SOLID and side in [Vector2i.UP, Vector2i.LEFT]:
+				continue
+			_build_wall(tile, side)
+			var middle := Vector2(tile) + Vector2(side) / 2
+			var along := Vector2(side.y, side.x).abs() / 2
+			for s: float in [-1.0, 1.0]:
+				var corner := middle + along * s
+				if not corners.has(corner):
+					corners[corner] = {}
+				corners[corner][along * -s] = true
 	for c: Vector2 in corners:
-		var at := Vector3(c.x - DungeonLayout.ENTRANCE.x, 0, c.y - DungeonLayout.ENTRANCE.y) * CELL
+		# Straight runs of wall don't need a pillar.
+		var arms: Array = corners[c].keys()
+		if arms.size() == 2 and arms[0] == -arms[1]:
+			continue
+		var at := Vector3(c.x - DungeonLayout.ENTRANCE.get_center().x, 0, c.y - DungeonLayout.ENTRANCE.get_center().y) * TILE
 		var pillar := piece("pillar", at)
-		_cuttable.append({"node": pillar, "z": at.z})
-	_apply_cut(false)
+		pillar.scale = Vector3(0.8, 1, 0.8)
+		_cuttable.append({"node": pillar, "z": at.z, "across": true})
+	for i in layout.rooms.size():
+		_furnish(i)
+	if with_collision:
+		_solid(tile_center(Vector2i(DungeonLayout.SIZE.x / 2, DungeonLayout.SIZE.y / 2)) + Vector3.DOWN * 0.5, Vector3(DungeonLayout.SIZE.x + 2, 0, DungeonLayout.SIZE.y + 2) * TILE + Vector3.UP)
 
 
-## Lowers every wall south of this z, so the fixed camera sees into the room.
-func cut_walls_below(z: float, animate := true) -> void:
-	if is_equal_approx(z, _cut_below):
-		return
-	_cut_below = z
-	_apply_cut(animate)
+## Lowers walls between the camera and the hero, and lights only what is near him.
+func focus(point: Vector3) -> void:
+	var tile := tile_at(point)
+	var region := layout.region_at(tile)
+	if region != DungeonLayout.SOLID:
+		var rect: Rect2i = layout.rooms[region].rect if region >= 0 else Rect2i(tile, Vector2i.ONE)
+		var middle := rect_center(rect).z
+		_cut(middle, middle + rect.size.y * TILE / 2)
+	for l in _lights:
+		l.visible = l.position.distance_to(point) < LIGHT_REACH
+
+
+func lower_all_walls() -> void:
+	_cut(-INF, -INF, false)
 
 
 func piece(piece_name: String, at: Vector3, turn := 0.0, parent: Node = self) -> Node3D:
@@ -65,95 +106,95 @@ func piece(piece_name: String, at: Vector3, turn := 0.0, parent: Node = self) ->
 	return n
 
 
-func _apply_cut(animate: bool) -> void:
+## Walls across the view are lowered south of one line, side walls south of another.
+func _cut(across: float, along: float, animate := true) -> void:
+	if across == _cut_across and along == _cut_along:
+		return
+	_cut_across = across
+	_cut_along = along
 	for w in _cuttable:
-		var lowered: bool = w.z > _cut_below
+		var lowered: bool = w.z > (across if w.across else along)
+		if w.get("lowered", false) == lowered:
+			continue
+		w.lowered = lowered
 		if w.has("low"):
 			w.node.visible = not lowered
 			w.low.visible = lowered
-			continue
-		var target := CUT if lowered else 1.0
-		if animate:
-			create_tween().tween_property(w.node, "scale:y", target, 0.25)
+		elif animate:
+			create_tween().tween_property(w.node, "scale:y", CUT if lowered else 1.0, 0.25)
 		else:
-			w.node.scale.y = target
+			w.node.scale.y = CUT if lowered else 1.0
 
 
-func _build_room(cell: Vector2i) -> void:
-	var center := cell_center(cell)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(cell)
-	for x in 3:
-		for z in 3:
-			var at := center + Vector3((x - 1) * 4, 0, (z - 1) * 4)
-			var tile := "floor_dirt_large" if cell == DungeonLayout.ENTRANCE else "floor_tile_large"
-			piece(tile, at, rng.randi_range(0, 3) * PI / 2)
-	if with_collision:
-		_solid(center + Vector3(0, -0.5, 0), Vector3(CELL, 1, CELL))
-	# Torches on the back wall, either side of any doorway.
-	for x: float in [-4.0, 4.0]:
-		var at := center + Vector3(x, 2.1, -CELL / 2 + 0.5)
-		piece("torch_mounted", at)
-		var fire := Fx.flame(1.3)
-		fire.position = at + Vector3(0, 0.75, 0.4)
-		add_child(fire)
-	if with_lights:
-		var light := OmniLight3D.new()
-		light.position = center + Vector3(0, 3.6, -3.2)
-		light.light_color = Color("ffb066")
-		light.light_energy = 1.5
-		light.omni_range = 11.0
-		light.omni_attenuation = 0.8
-		add_child(light)
-	# Clutter in the back corners, clear of the doors.
-	var clutter := ["barrel_large", "crates_stacked", "keg", "barrel_small", "trunk_medium_A"]
-	for x: float in [-4.4, 4.4]:
-		if rng.randf() < 0.75:
-			var at := center + Vector3(x, 0, -4.3)
-			piece(clutter[rng.randi() % clutter.size()], at, rng.randf_range(-0.3, 0.3))
-			if with_collision:
-				_solid(at + Vector3.UP, Vector3(1.7, 2, 1.7))
-
-
-func _build_wall(cell: Vector2i, side: Vector2i, open: bool) -> void:
-	var center := cell_center(cell) + Vector3(side.x, 0, side.y) * CELL / 2
-	var turn := 0.0 if side.x == 0 else PI / 2
-	# Walls across the view are lowered by their own z; side walls go with their room.
-	var z := center.z if side.x == 0 else center.z - CELL / 2 + 0.1
-	var is_exit := cell == DungeonLayout.ENTRANCE and side == Vector2i.DOWN
-	for i: int in [-1, 0, 1]:
-		var along := Vector3(i * WALL, 0, 0).rotated(Vector3.UP, turn)
-		if i == 0 and (open or is_exit):
-			_build_doorway(center, turn, z)
-			continue
-		var wall := piece("wall_cracked" if hash([cell, side, i]) % 5 == 0 else "wall", center + along, turn)
-		_cuttable.append({"node": wall, "z": z})
-	if not with_collision:
+func _build_wall(tile: Vector2i, side: Vector2i) -> void:
+	var at := tile_center(tile) + Vector3(side.x, 0, side.y) * TILE / 2
+	var across := side.x == 0
+	var turn := 0.0 if across else PI / 2
+	var is_exit := tile == DungeonLayout.ENTRANCE.end - Vector2i(2, 1) and side == Vector2i.DOWN
+	if is_exit or layout.is_open(tile, tile + side):
+		_build_doorway(at, turn, across)
+		if with_collision:
+			var length := TILE / 2 - DOOR_HALF
+			for s: float in [-1.0, 1.0]:
+				_solid(at + Vector3(s * (DOOR_HALF + length / 2), 2, 0).rotated(Vector3.UP, turn), Vector3(length, 4, 1), turn)
+			if is_exit:
+				_solid(at + Vector3(0, 2, 0.9), Vector3(4, 4, 1))
 		return
-	if open or is_exit:
-		var length := CELL / 2 - DOOR_HALF
-		for s: float in [-1.0, 1.0]:
-			var along := Vector3(s * (DOOR_HALF + length / 2), 2, 0).rotated(Vector3.UP, turn)
-			_solid(center + along, Vector3(length, 4, 1), turn)
-		if is_exit:
-			_solid(center + Vector3(0, 2, 0.9), Vector3(4, 4, 1))
-	else:
-		_solid(center + Vector3(0, 2, 0), Vector3(CELL, 4, 1), turn)
+	var wall := piece("wall_cracked" if hash([tile, side]) % 6 == 0 else "wall", at, turn)
+	_cuttable.append({"node": wall, "z": at.z, "across": across})
+	if with_collision:
+		_solid(at + Vector3.UP * 2, Vector3(TILE, 4, 1), turn)
 
 
-func _build_doorway(center: Vector3, turn: float, z: float) -> void:
-	var arch := piece("wall_doorway", center, turn)
+func _build_doorway(at: Vector3, turn: float, across: bool) -> void:
+	var arch := piece("wall_doorway", at, turn)
 	arch.find_child("wall_doorway_door", true, false).visible = false
 	# Squashing an arch would block the view of the gap, so swap in two low stubs instead.
 	var low := Node3D.new()
-	low.position = center
+	low.position = at
 	low.rotation.y = turn
+	low.visible = false
 	add_child(low)
-	var stub := WALL / 2 - DOOR_HALF
+	var stub := TILE / 2 - DOOR_HALF
 	for s: float in [-1.0, 1.0]:
 		var w := piece("wall", Vector3(s * (DOOR_HALF + stub / 2), 0, 0), 0.0, low)
-		w.scale = Vector3(stub / WALL, CUT, 1)
-	_cuttable.append({"node": arch, "low": low, "z": z})
+		w.scale = Vector3(stub / TILE, CUT, 1)
+	_cuttable.append({"node": arch, "low": low, "z": at.z, "across": across})
+
+
+func _furnish(index: int) -> void:
+	var rect: Rect2i = layout.rooms[index].rect
+	var size := rect.size.x
+	if with_torches:
+		# Torches along the back wall, skipping doorways.
+		for x in range(rect.position.x, rect.end.x):
+			var tile := Vector2i(x, rect.position.y)
+			if (x - rect.position.x) % 2 == 0 and not layout.is_open(tile, tile + Vector2i.UP):
+				var at := tile_center(tile) + Vector3(0, 2.1, -TILE / 2 + 0.5)
+				piece("torch_mounted", at)
+				var fire := Fx.flame(1.3)
+				fire.position = at + Vector3(0, 0.75, 0.4)
+				add_child(fire)
+		var light := OmniLight3D.new()
+		light.position = rect_center(rect) + Vector3(0, 3.6, -size * 0.9)
+		light.light_color = Color("ffb066")
+		light.light_energy = 1.5
+		light.omni_range = 3.0 + size * 2.9
+		light.omni_attenuation = 0.8
+		add_child(light)
+		_lights.append(light)
+	# Clutter tucked into the back corners, clear of any doorway.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(rect)
+	var clutter := ["barrel_large", "crates_stacked", "keg", "barrel_small", "trunk_medium_A"]
+	for s: int in [-1, 1]:
+		var tile := Vector2i(rect.position.x if s < 0 else rect.end.x - 1, rect.position.y)
+		if rng.randf() > 0.75 or layout.is_open(tile, tile + Vector2i.UP) or layout.is_open(tile, tile + Vector2i(s, 0)):
+			continue
+		var at := tile_center(tile) + Vector3(s * 0.75, 0, -0.75)
+		piece(clutter[rng.randi() % clutter.size()], at, rng.randf_range(-0.3, 0.3)).scale = Vector3.ONE * 0.8
+		if with_collision:
+			_solid(at + Vector3.UP, Vector3(1.4, 2, 1.4))
 
 
 func _solid(at: Vector3, size: Vector3, turn := 0.0) -> void:
