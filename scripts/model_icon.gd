@@ -24,8 +24,10 @@ static func make(model: Node3D, pixels: int, from: Vector3, view: Rect2) -> Mode
 
 ## A building, seen from the front and above, fitted to the picture.
 static func of_building(kind: String, pixels: int) -> ModelIcon:
-	var model: Node3D = load(TownLayout.PIECES % TownLayout.BUILDINGS[kind].model).instantiate()
-	var box: AABB = Fx.meshes(model)[0].get_aabb()
+	var model: Node3D = load(TownLayout.PIECES % kind).instantiate()
+	var box := AABB()
+	for m: MeshInstance3D in Fx.meshes(model):
+		box = box.merge(m.get_aabb())
 	var middle := box.get_center().y
 	return make(model, pixels, Vector3(0.45, 0.6, 1), Rect2(0, middle, 0, maxf(box.size.y + box.size.z * 0.45, box.size.x * 1.25)))
 
@@ -50,7 +52,7 @@ func _ready() -> void:
 		anim.seek(0.5, true)
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.8, 0.7, 0)
-	sun.light_energy = 0.8
+	sun.light_energy = 1.0
 	stage.add_child(sun)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -59,7 +61,7 @@ func _ready() -> void:
 	camera.environment = Environment.new()
 	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	camera.environment.ambient_light_color = Color("c9d2ea")
-	camera.environment.ambient_light_energy = 0.45
+	camera.environment.ambient_light_energy = 0.9
 	stage.add_child(camera)
 	camera.look_at_from_position(look + _from.normalized() * 20.0, look)
 	texture = stage.get_texture()

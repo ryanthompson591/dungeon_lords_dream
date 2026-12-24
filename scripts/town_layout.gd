@@ -2,7 +2,7 @@ class_name TownLayout
 extends RefCounted
 ## What has been built around the campfire. A building only opens once roads join it to the fire.
 
-const PIECES := "res://assets/town/%s.gltf"
+const PIECES := "res://assets/town/%s.glb"
 const SIZE := Vector2i(43, 30)
 const CAMPFIRE := Vector2i(21, 9)
 const FIRST_CAMPFIRE := Vector2i(7, 4) # Where it was on the first, smaller map, in saves that don't say.
@@ -18,21 +18,21 @@ const MASONRY_DISCOUNT := 0.15
 const LOFT_ROOM := 2
 const MANY := "#" # Buildings you can have several of are kept as "cottage", "cottage#2", "cottage#3"...
 
-## People is who can live there, by job.
+## Each has a model of the same name, tall metres high. People is who can live there, by job.
 const BUILDINGS := {
-	"house": {"name": "Your house", "cost": 100, "model": "building_home_A_red", "scale": 6.4, "people": {},
+	"house": {"name": "Your house", "cost": 100, "tall": 5.8, "people": {},
 		"does": "A real bed: +25 hitpoints."},
-	"cottage": {"name": "Cottage", "cost": 60, "model": "building_home_A_red", "scale": 5.2, "many": true, "people": {"builder": 1, "villager": 2},
+	"cottage": {"name": "Cottage", "cost": 60, "tall": 4.9, "many": true, "people": {"builder": 1, "villager": 2},
 		"does": "Home for a builder and 2 villagers. Build as many as you like."},
-	"blacksmith": {"name": "Blacksmith", "cost": 120, "model": "building_blacksmith_red", "scale": 4.4, "people": {"smith": 1},
+	"blacksmith": {"name": "Blacksmith", "cost": 120, "tall": 5.9, "people": {"smith": 1},
 		"does": "Upgrades and buys your weapons and armor."},
-	"tavern": {"name": "Tavern", "cost": 80, "model": "building_tavern_yellow", "scale": 4.5, "people": {"keeper": 1, "adventurer": 2},
+	"tavern": {"name": "Tavern", "cost": 80, "tall": 7.6, "people": {"keeper": 1, "adventurer": 2},
 		"does": "Meet adventurers, and buy healing potions."},
-	"inn": {"name": "Inn", "cost": 100, "model": "building_home_B_yellow", "scale": 5.2, "people": {"adventurer": 2},
+	"inn": {"name": "Inn", "cost": 100, "tall": 7.0, "people": {"adventurer": 2},
 		"does": "Travellers pay 10 gold a day."},
-	"church": {"name": "Church", "cost": 150, "model": "building_church_blue", "scale": 4.8, "people": {"priest": 1},
+	"church": {"name": "Church", "cost": 150, "tall": 9.2, "people": {"priest": 1},
 		"does": "Once a day, death lets you go."},
-	"guild": {"name": "Adventurers guild", "cost": 200, "model": "building_barracks_green", "scale": 3.8, "people": {"adventurer": 4},
+	"guild": {"name": "Adventurers guild", "cost": 200, "tall": 7.0, "people": {"adventurer": 4},
 		"does": "+1 Reverie for each kill."},
 }
 

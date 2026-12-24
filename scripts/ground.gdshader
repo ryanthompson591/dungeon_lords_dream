@@ -35,6 +35,7 @@ void fragment() {
 
 	// COLOR holds, from the land: how dry it is, how high it is, and the distance to the river.
 	vec3 grass_color = g.rgb * mix(vec3(0.82, 0.96, 0.8), vec3(1.3, 1.08, 0.8), COLOR.r) * mix(0.8, 1.15, COLOR.g);
+	grass_color = mix(vec3(dot(grass_color, vec3(0.35, 0.55, 0.1))), grass_color, 0.62) * vec3(0.98, 0.9, 0.82);
 	float slope = 1.0 - normalize(up).y;
 	float river = COLOR.b * 20.0;
 

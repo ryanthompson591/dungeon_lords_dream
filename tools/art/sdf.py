@@ -219,7 +219,7 @@ def edges(parts, p, n, e=0.008):
     """Positive on ridges, negative in creases, roughly -1 to 1."""
     d = field(parts, p - n * F(e))[0]
     t = np.cross(n, np.where(np.abs(n[:, 1:2]) < 0.9, vec(0, 1, 0), vec(1, 0, 0)))
-    t /= length(t)[:, None]
+    t /= np.maximum(length(t), 1e-9)[:, None]
     b = np.cross(n, t)
     s = sum(field(parts, (p + v * F(e)).astype(F))[0] for v in (t, -t, b, -b)) / 4
     return np.clip((s + np.maximum(d + e, 0) * 0.3) / e * 1.6, -1, 1)
