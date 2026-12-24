@@ -9,7 +9,7 @@ signal died(monster: Monster)
 enum State { DORMANT, RISING, CHASE, WINDUP, SPECIAL, RECOVER, STAGGER, DEAD }
 
 @export var kind := "skeleton" # A key of DungeonLayout.MONSTERS.
-@export var weapon := "Skeleton_Blade"
+@export var weapon := "sword_old" # A model in assets/weapons, or nothing.
 @export var tint := Color.WHITE
 @export var health := 55
 @export var damage := 20
@@ -63,11 +63,11 @@ var _warning_paint: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("enemies")
-	var blade: Node3D = load("res://assets/weapons/%s.gltf" % weapon).instantiate()
-	var hand := BoneAttachment3D.new()
-	hand.bone_name = "handslot.r"
-	_model.find_child("Skeleton3D", true, false).add_child(hand)
-	hand.add_child(blade)
+	if weapon != "":
+		var hand := BoneAttachment3D.new()
+		hand.bone_name = "handslot.r"
+		_model.find_child("Skeleton3D", true, false).add_child(hand)
+		hand.add_child(load("res://assets/weapons/%s.glb" % weapon).instantiate())
 	if tint != Color.WHITE:
 		Fx.tint(_model, tint)
 	Fx.loop(_anim, ["Running_C", "Idle_Combat", "Walking_Backwards"])

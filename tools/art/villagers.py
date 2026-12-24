@@ -105,6 +105,15 @@ def braid(p):
     return np.minimum(drawn_back(p), d)
 
 
+def two_braids(p):
+    """A plait down each side of the chest."""
+    m = mirror(p - FACE)
+    line = [(.070, -.03, -.05), (.105, -.12, -.020), (.112, -.21, .060), (.105, -.30, .112), (.100, -.38, .124), (.098, -.43, .122)]
+    t = m[:, 1] * 105
+    d = path(m, line, [.022, .025, .024, .022, .018, .006]) + .0055 * np.abs(np.sin(t + np.sign(np.sin(t * .5)) * m[:, 0] * 30)) - .003
+    return np.minimum(drawn_back(p), d)
+
+
 def braid_bones(p):
     return chain(-p[:, 1], [("head", 0, 0), ("chest", -(FACE[1] - .17), .06)])
 
@@ -201,6 +210,51 @@ def headscarf(p):
     return join(.012, d, knot)
 
 
+def veil(p):
+    """A nun's veil, falling to the shoulders."""
+    q = p - FACE
+    d = join(.05, ellipsoid(q, (0, .046, -.030), (.108, .114, .124)), cone(q, (0, -.02, -.060), (0, -.235, -.085), .100, .135))
+    d = d + .006 * np.sin(np.arctan2(q[:, 0], q[:, 2] + .05) * 13 + 2 * noise(q, 6, 5)) * smoothstep(.0, -.12, q[:, 1])
+    d = np.maximum(np.abs(d) - .008, -.245 + .010 * noise(q, 14, 6) - q[:, 1])
+    return cut(.012, d, join(.05, ellipsoid(q, (0, -.022, .120), (.096, .116, .125)), cone(q, (0, -.10, .10), (0, -.30, .10), .080, .125)))
+
+
+def wimple(p):
+    """White linen round the face and throat."""
+    q = p - FACE
+    d = join(.03, ellipsoid(q, (0, .040, -.020), (.100, .108, .115)), cone(q, (0, -.08, -.010), (0, -.215, -.015), .078, .098))
+    return cut(.008, d, ellipsoid(q, (0, -.028, .100), (.076, .100, .092))) + .002 * np.sin(q[:, 1] * 150 + 4 * noise(q, 9, 5)) * smoothstep(-.09, -.13, q[:, 1])
+
+
+def long_coat(p):
+    """Open down the front, to the shins."""
+    x, y = np.abs(p[:, 0]), p[:, 1]
+    upper = np.maximum(np.abs(sloped(lambda p: torso_form(p, .030), .056)(p)) - .010, .93 - y)
+    r = (np.hypot(p[:, 0], p[:, 2] / .80) - (.184 + .155 * np.clip(.97 - y, 0, 1) + .011 * folds(p, 7, 171) * smoothstep(.95, .6, y))) * .85
+    d = join(.015, upper, np.maximum(np.maximum(np.abs(r) - .010, y - .97), (.30 + ragged(p, 172, .012, 5) - y) * .8))
+    gap = np.maximum(x - .030 - .10 * np.maximum(0, y - 1.15) - .16 * np.maximum(0, .95 - y), .0 - p[:, 2])
+    d = cut(.008, d, gap)
+    collar = np.maximum(np.abs(np.hypot(p[:, 0] / 1.05, p[:, 2] + .012) - .098 - .25 * np.maximum(0, y - 1.42)) - .008, np.abs(y - 1.455) - .042)
+    return np.minimum(d, np.maximum(collar, p[:, 2] - .052))
+
+
+def wide_hat(p):
+    q = rotate(p, FACE + vec(0, .078, -.018), x=-3)
+    r = np.hypot(q[:, 0], q[:, 2])
+    crown_ = np.maximum(ellipsoid(q, (0, .010, 0), (.110, .120, .122)), q[:, 1] - .088 + .35 * np.maximum(0, .03 - np.abs(q[:, 0])))
+    brim = np.abs(q[:, 1] + .006 - 1.1 * np.maximum(0, np.abs(q[:, 0]) - .11) ** 1.5 + .06 * np.maximum(0, q[:, 2] - .10)) * .85 - .0065
+    return join(.014, np.maximum(crown_, -.012 - q[:, 1]), np.maximum(brim, r - .205 - .005 * noise(q, 9, 9))) + .0015 * noise(q, 30, 4)
+
+
+def knitted(p, n, c):
+    """Badly knitted: rows that wander, and dropped stitches."""
+    q = p - FACE
+    a = np.arctan2(q[:, 0], q[:, 2]) * .1
+    row = q[:, 1] / .011 + .8 * noise(p, 16, 5)
+    c = c * (1 + .22 * np.sin(row * np.pi * 2) * np.cos(a / .010 * np.pi))[:, None]
+    return tint(c, "c9b070", (np.mod(np.round(row / 2), 3) == 0) * .7)
+
+
 def hood_up(p):
     q = p - FACE
     a = np.arctan2(q[:, 0], q[:, 1] - .02)
@@ -219,6 +273,11 @@ def scarf(p):
     d = join(.02, ellipsoid(q, (0, -.092, .024), (.086, .044, .098)), ellipsoid(q, (0, -.155, .0), (.096, .042, .095)))
     d = cut(.006, d, ellipsoid(q, (0, .02, .06), (.10, .072, .10)))
     return d + .005 * np.sin((q[:, 1] + .35 * q[:, 0]) * 135 + 2 * noise(q, 9, 5))
+
+
+def neckerchief(p):
+    """The same, worn round the neck."""
+    return fit(scarf, 1.0)(p + vec(0, .068, -.004))
 
 
 def circlet(p):
@@ -637,6 +696,53 @@ PEOPLE = {
         Part(hose, cloth("4b3d30"), legs),
         Part(fur_boots, paint("5a4028", wear=.6, dirt=.7, blotch=.15, extra=fur_paint), legs),
     ]),
+    # Adventurers with a name and a story of their own (scripts/adventurers.gd).
+    "tobin": (.965, {"spine": 1, "chest": 2, "head": -3}, [
+        *person("c99470", dict(brows="7a5a30", stubble=0, brow=.95, mood=.1, iris="5a7a90"), "7c5c2c", mane(crop(41, -.010, .019, .004, .052, 30)), jaw=.92, nose=.9, neck=.86),
+        Part(lambda p: sloped(tunic_body)(p) - .003 + quilt(p, .045, .003), cloth("7a6a48", mended(lambda p, n, c: weave(p, c), ((-.075, 1.13, .11), (.034, .036), 5, "4c5333"), ((.10, .80, .12), (.034, .040), -6, "93492c"))), skirt),
+        Part(jacket_sleeves, cloth("7a6a48"), arms),
+        Part(neckerchief, cloth("6b2a22"), neck_bones),
+        Part(lambda p: shoulder(p, 1, .95), leather("5a351d"), arms, .6),
+        Part(wide_belt, leather("3f2716"), skirt, .6),
+        Part(buckle, steel("8d7a4a"), skirt, .5, .5),
+        Part(belt_bags, leather("6a4a2c"), skirt, .65),
+        Part(hose, cloth("4c4436"), legs),
+        Part(tall_boots, leather("5a3a24"), legs, .6),
+    ]),
+    "hilda": (1.07, {"spine": 1, "chest": 1, "head": -2}, [
+        *person("cf9a78", dict(brows="9a7a40", stubble=0, brow=1.0, mood=1.0, iris="4a7a8a", lips="a85a4a"), "846432", two_braids, jaw=.96, nose=.95, lips=1.2, neck=1.0, arms_=fit(bare_arms, arm=1.14)),
+        Part(neckerchief, cloth("7a3a4a", knitted), neck_bones),
+        Part(fit(shirt, 1.0), cloth("7a6a4c"), torso),
+        Part(bust(fit(cuirass, 1.0)), leather("5c3820"), torso, .6),
+        Part(fur, paint("7a6a50", wear=.6, dirt=.7, blotch=.15, extra=fur_paint), cape),
+        Part(fit(bracer, arm=1.12), leather("4a2d19"), arms, .6),
+        Part(fit(wide_belt, 1.04), leather("4a2d19"), skirt, .6),
+        Part(buckle, steel("b08f45"), skirt, .45, .6),
+        Part(kilt, leather("5a4a34"), skirt, .7),
+        Part(hose, cloth("4b3d30"), legs),
+        Part(fur_boots, paint("6a553a", wear=.6, dirt=.7, blotch=.15, extra=fur_paint), legs),
+    ]),
+    "sister_anwen": (.96, {"spine": 4, "chest": 3, "head": -6}, [
+        *person("c49878", dict(brows="6a6258", stubble=0, brow=.8, mood=.1, iris="5a6a62", lips="a0645a", age=.7), "8a8478", jaw=.90, nose=.95, neck=.85),
+        Part(wimple, cloth("a59878"), neck_bones),
+        Part(veil, cloth("26262c"), neck_bones),
+        Part(fit(robe, .94), cloth("3a3a42", mended(hem_band("26262c", .10, .02), ((.19, .36, .17), (.036, .040), 7, "5b5a48"))), robe_bones),
+        Part(fit(wide_sleeves, arm=.94), cloth("3a3a42"), arms),
+        Part(fit(rope_belt, 1.06), paint("8a7a54", wear=.7, dirt=.8), gown),
+        Part(small_boots, leather("3a281c"), legs, .7),
+    ]),
+    "corvin": (1.01, {"spine": 2, "chest": 2, "head": -4}, [
+        *person("a87c5c", dict(brows="1d1512", stubble=.62, brow=1.1, mood=1.0, iris="6a6a5a", age=.35), "231a16", mane(crop(44, -.060, .018, -.006, .050)), jaw=.98, nose=1.15),
+        Part(wide_hat, leather("2f241c"), rigid("head"), .75),
+        Part(fit(hauberk, .94), paint("7d7f82", wear=.5, dirt=.8, blotch=.12, extra=mail_paint), mail_bones, .5, .5),
+        Part(long_coat, leather("4a3a2c"), robe_bones, .75),
+        Part(fit(jacket_sleeves, arm=1.12), leather("4a3a2c"), arms, .75),
+        Part(bracer, leather("2e211a"), arms, .6),
+        Part(wide_belt, leather("3f2716"), skirt, .6),
+        Part(buckle, steel("8d8a84"), skirt, .45, .6),
+        Part(hose, cloth("33302c"), legs),
+        Part(tall_boots, leather("35261c"), legs, .6),
+    ]),
 }
 
 
@@ -647,4 +753,4 @@ if __name__ == "__main__":
         layer = {name.title().replace("_", ""): (parts, FACES, TEXTURE, *(top or [1.90]), 1.47)}
         if "assemble" not in sys.argv:
             hero.prepare(next(iter(layer)), "quick" in sys.argv, layer)
-        hero.build(os.path.join(ASSETS, name + ".glb"), layer, MOVES, stoop, size, .5 if any(part.bones in (gown, robe_bones) for part in parts) else .7)
+        hero.build(os.path.join(ASSETS, name + ".glb"), layer, MOVES, stoop, size, .5 if any(part.bones in (gown, robe_bones) for part in parts) and name != "corvin" else .7)

@@ -38,7 +38,8 @@ static func create(id: int, job: String, home: String, people: Array) -> Diction
 
 ## A person's model, ready to add to a scene. It looks the same everywhere.
 static func make_model(person: Dictionary) -> Node3D:
-	var path := "res://assets/characters/%s.glb" % person.model
+	# By character, not as saved, so those who already live in a town get their own model too.
+	var path := "res://assets/characters/%s.glb" % Adventurers.of(person).get("model", person.model)
 	var standing_in := not ResourceLoader.exists(path)
 	var model: Node3D = load(STAND_INS[0] if standing_in else path).instantiate()
 	model.scale = Vector3.ONE * SCALE

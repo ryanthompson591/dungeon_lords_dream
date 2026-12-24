@@ -15,6 +15,10 @@ MOVES = {"Idle", "Idle_B", "Idle_Combat", "Walking_A", "Walking_Backwards", "Wal
          "Block", "Block_Hit", "Blocking", "Block_Attack", "Hit_A", "Hit_B", "Jump_Start", "Jump_Idle", "Jump_Land", "Spellcast_Shoot", "Spellcast_Raise", "Spellcast_Summon",
          "Spellcast_Long", "Spellcasting", "Taunt", "Taunt_Longer", "Cheer", "Unarmed_Melee_Attack_Punch_A", "Death_C_Skeletons", "Death_C_Pose", "Death_C_Skeletons_Resurrect", "Death_A", "Death_A_Pose",
          "Lie_StandUp", "Skeletons_Awaken_Floor", "Skeletons_Awaken_Standing", "Skeletons_Inactive_Floor_Pose", "Skeleton_Inactive_Standing_Pose", "Spawn_Ground_Skeletons", "Spawn_Ground"}
+# The original skeletons fall to pieces, which clothes and flesh can't follow. These fall, lie and rise whole.
+WHOLE = {"Death_C_Skeletons": ("Death_A", 1.6), "Death_C_Pose": ("Death_A_Pose", 1), "Skeletons_Inactive_Floor_Pose": ("Lie_Pose", 1), "Skeletons_Awaken_Floor": ("Lie_StandUp", 1),
+         "Death_C_Skeletons_Resurrect": ("Lie_StandUp", 1)}
+SHINE = .22  # They are fought in the dark, seen from above.
 FACES, TEXTURE = 9500, 1024
 
 
@@ -548,7 +552,6 @@ MONSTERS = {
         Part(high_collar, cloth("1c2348", stars), rigid("chest")),
         Part(rotten_robe(.07, 331), cloth("1c2348", stars), robe_bones),
         Part(rotten_sleeves, cloth("1c2348", stars), arms),
-        Part(fit(shawl, 1.10, 1.20), cloth("4a3a1c"), cape),
         Part(fit(wide_belt, 1.16), GOLD, gown, .5, .5),
         Part(necklace, GOLD, rigid("chest"), .4, .6),
     ], 2.0),
@@ -577,4 +580,4 @@ if __name__ == "__main__":
         layer = {name.title(): (parts, FACES, TEXTURE, *(top or [1.92]), 1.47)}
         if "assemble" not in sys.argv:
             hero.prepare(next(iter(layer)), "quick" in sys.argv, layer)
-        hero.build(os.path.join(ASSETS, "monster_%s.glb" % name), layer, MOVES, stoop, size, source="Skeleton_Minion.glb")
+        hero.build(os.path.join(ASSETS, "monster_%s.glb" % name), layer, MOVES, stoop, size, source=os.path.join(HERE, "source", "Skeleton_Minion.glb"), instead=WHOLE, shine=SHINE)

@@ -38,7 +38,7 @@ const ALL := {
 			"You never asked why I sit facing the door. Most people ask. Here, your purse. Now it really is all there, and a bit over.",
 		], "gift": 45,
 		"advice": "Every kill puts more gold in every chest, but opening one empties the rest. Be greedy and open last."},
-	"hilda": {"name": "Hilda Stonearm", "calling": "Barbarian", "model": "barbarian", "gear": "greataxe",
+	"hilda": {"name": "Hilda Stonearm", "calling": "Barbarian", "model": "hilda", "gear": "greataxe",
 		"greeting": "Ha! Sit! You look like a wet goat.",
 		"talks": [
 			"In my village the smallest child guards the geese. I was the smallest. A wolf came. After that they gave me the axe.",
@@ -46,7 +46,7 @@ const ALL := {
 			"The village is gone. Fever, not wolves. You cannot hit a fever. So I look for things I can hit, and I send the geese money. My sister has the geese.",
 		], "gift": 50,
 		"advice": "Big axe, slow swing. Start it before they reach you and let them walk into it."},
-	"tobin": {"name": "Tobin Reed", "calling": "Farm boy with a sword", "model": "knight", "gear": "sword",
+	"tobin": {"name": "Tobin Reed", "calling": "Farm boy with a sword", "model": "tobin", "gear": "sword",
 		"greeting": "Are you him? The one who goes in and comes back out?",
 		"talks": [
 			"I'm nineteen. Eighteen. I left a note on the bread board. Mother can't read, so I drew a sword on it.",
@@ -54,7 +54,7 @@ const ALL := {
 			"You do know, don't you? I could tell. I sent a letter home, with a drawing of this town on it. I drew you too. You came out all right.",
 		], "gift": "potion",
 		"advice": "I practise the third swing most. Two quick ones, and then the hard one that knocks them back."},
-	"sister_anwen": {"name": "Sister Anwen", "calling": "Gravekeeper", "model": "wizard", "gear": "vigor_ring",
+	"sister_anwen": {"name": "Sister Anwen", "calling": "Gravekeeper", "model": "sister_anwen", "gear": "vigor_ring",
 		"greeting": "Peace on you. And on whoever is standing behind you.",
 		"talks": [
 			"I buried a whole company at Fallow Ford. The next spring the graves were open, and dug from the inside. I have been walking after them since.",
@@ -62,7 +62,7 @@ const ALL := {
 			"When you put one down, say something. Anything. It needn't be holy. I think it is why they fall more quietly for you now.",
 		], "gift": "potion",
 		"advice": "The deeper they lie, the harder they hit. Every eight paces or so from the mouth, expect worse."},
-	"corvin": {"name": "Corvin Ash", "calling": "Bounty hunter", "model": "ranger", "gear": "chain",
+	"corvin": {"name": "Corvin Ash", "calling": "Bounty hunter", "model": "corvin", "gear": "chain",
 		"greeting": "I'm looking for somebody. Not you. Sit down.",
 		"talks": [
 			"There's a paper in my coat with a face on it. A thief. Four hundred gold owed to a man named Sallow. Seen anyone like that?",

@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/boss.gd" id="1"]
-[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Warrior.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/characters/monster_king.glb" id="2"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]
 radius = 0.8
@@ -12,7 +12,7 @@ collision_layer = 4
 collision_mask = 7
 script = ExtResource("1")
 kind = "king"
-weapon = "Skeleton_Blade"
+weapon = "sword_old"
 health = 1100
 damage = 44
 notice_tiles = 4
@@ -29,4 +29,4 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("shape")
 
 [node name="Model" parent="." instance=ExtResource("2")]
-transform = Transform3D(2.1, 0, 0, 0, 2.1, 0, 0, 0, 2.1, 0, 0, 0)
+transform = Transform3D(2.35, 0, 0, 0, 2.35, 0, 0, 0, 2.35, 0, 0, 0)

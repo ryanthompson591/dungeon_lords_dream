@@ -229,8 +229,9 @@ def simplify(verts, faces, target, face_from=None):
     return v.reshape(-1, 3), f, uv
 
 
-def write(out, name, geometry, images, lit, skin=None):
-    """Adds a baked mesh with its materials to a Glb. Faces marked lit get a glowing material."""
+def write(out, name, geometry, images, lit, skin=None, shine=0.0):
+    """Adds a baked mesh with its materials to a Glb. Faces marked lit get a glowing material.
+    shine is a little light of its own, so that it can be made out in the dark."""
     v, f, uv, n, t = geometry
     corner = f.reshape(-1)
     # One vertex per distinct corner.
@@ -251,7 +252,9 @@ def write(out, name, geometry, images, lit, skin=None):
     materials += [
         {"name": name.lower(), "pbrMetallicRoughness": {"baseColorTexture": {"index": t0}, "metallicRoughnessTexture": {"index": t0 + 2}},
          "normalTexture": {"index": t0 + 1}, "occlusionTexture": {"index": t0 + 2}, "doubleSided": skin is not None},
-        {"name": name.lower() + "_glow", "pbrMetallicRoughness": {"baseColorTexture": {"index": t0}, "metallicFactor": 0}, "emissiveFactor": [1, .55, .16]}]
+        {"name": name.lower() + "_glow", "pbrMetallicRoughness": {"baseColorTexture": {"index": t0}, "metallicFactor": 0}, "emissiveTexture": {"index": t0}, "emissiveFactor": [1, 1, 1]}]
+    if shine:
+        materials[m0].update({"emissiveTexture": {"index": t0}, "emissiveFactor": [shine] * 3})
     return {"name": name, "primitives": [
         {"attributes": attributes, "material": m0 + m, "indices": out.add(inverse[sel].ravel(), "SCALAR", 5125, 34963)} for m, sel in ((0, ~lit), (1, lit)) if sel.any()]}
 

@@ -18,17 +18,17 @@ const DEPTH_TILES := 8
 ## Killing a monster gives back a little reverie. Bosses need a hall to fight in, one of each at most.
 ## A pack is several for one price; its gold and experience are for each. The model, scale and tint are for the dream.
 const MONSTERS := {
-	"skeleton": {"name": "Skeleton", "cost": 5, "danger": 1, "chest_gold": 15, "xp": 10, "reverie": 1, "model": "Skeleton_Minion", "does": "Plain and dependable."},
-	"mage": {"name": "Mage", "cost": 7, "danger": 2, "chest_gold": 24, "xp": 16, "reverie": 1, "model": "Skeleton_Mage", "does": "Throws bolts from afar."},
-	"warrior": {"name": "Warrior", "cost": 9, "danger": 3, "chest_gold": 35, "xp": 25, "reverie": 1, "model": "Skeleton_Warrior", "does": "Slow, wide, heavy blows."},
-	"boneling": {"name": "Bonelings", "cost": 6, "danger": 1, "chest_gold": 6, "xp": 4, "reverie": 1, "pack": 3, "model": "Skeleton_Minion", "scale": 1.0, "does": "Three small, quick biters."},
-	"burster": {"name": "Burster", "cost": 6, "danger": 1, "chest_gold": 18, "xp": 12, "reverie": 1, "model": "Skeleton_Minion", "tint": Color("ff7a3a"), "does": "Runs up and explodes, hurting monsters too."},
-	"ghoul": {"name": "Ghoul", "cost": 8, "danger": 2, "chest_gold": 28, "xp": 18, "reverie": 1, "model": "Skeleton_Minion", "tint": Color("7f9f6a"), "does": "Leaps on him from a distance."},
-	"guard": {"name": "Bone Guard", "cost": 9, "danger": 3, "chest_gold": 34, "xp": 24, "reverie": 1, "model": "Skeleton_Warrior", "tint": Color("8fb4e8"), "does": "Its shield stops blows until it swings."},
-	"gravecaller": {"name": "Gravecaller", "cost": 11, "danger": 3, "chest_gold": 40, "xp": 28, "reverie": 1, "model": "Skeleton_Mage", "tint": Color("6fe0a0"), "does": "Raises fallen monsters."},
-	"captain": {"name": "Bone Captain", "cost": 40, "danger": 8, "chest_gold": 150, "xp": 90, "reverie": 5, "boss": true, "model": "Skeleton_Warrior", "scale": 2.8, "does": "Charges, and calls skeletons."},
-	"archmage": {"name": "Archmage", "cost": 70, "danger": 12, "chest_gold": 270, "xp": 160, "reverie": 9, "boss": true, "model": "Skeleton_Mage", "scale": 2.8, "does": "Fans of bolts, and never stands still."},
-	"king": {"name": "Hollow King", "cost": 120, "danger": 20, "chest_gold": 500, "xp": 300, "reverie": 15, "boss": true, "model": "Skeleton_Warrior", "scale": 2.8, "does": "Everything the others do, and the floor bursts."},
+	"skeleton": {"name": "Skeleton", "cost": 5, "danger": 1, "chest_gold": 15, "xp": 10, "reverie": 1, "model": "monster_skeleton", "does": "Plain and dependable."},
+	"mage": {"name": "Mage", "cost": 7, "danger": 2, "chest_gold": 24, "xp": 16, "reverie": 1, "model": "monster_mage", "does": "Throws bolts from afar."},
+	"warrior": {"name": "Warrior", "cost": 9, "danger": 3, "chest_gold": 35, "xp": 25, "reverie": 1, "model": "monster_warrior", "does": "Slow, wide, heavy blows."},
+	"boneling": {"name": "Bonelings", "cost": 6, "danger": 1, "chest_gold": 6, "xp": 4, "reverie": 1, "pack": 3, "model": "monster_boneling", "scale": 1.0, "does": "Three small, quick biters."},
+	"burster": {"name": "Burster", "cost": 6, "danger": 1, "chest_gold": 18, "xp": 12, "reverie": 1, "model": "monster_burster", "does": "Runs up and explodes, hurting monsters too."},
+	"ghoul": {"name": "Ghoul", "cost": 8, "danger": 2, "chest_gold": 28, "xp": 18, "reverie": 1, "model": "monster_ghoul", "does": "Leaps on him from a distance."},
+	"guard": {"name": "Bone Guard", "cost": 9, "danger": 3, "chest_gold": 34, "xp": 24, "reverie": 1, "model": "monster_guard", "does": "Its shield stops blows until it swings."},
+	"gravecaller": {"name": "Gravecaller", "cost": 11, "danger": 3, "chest_gold": 40, "xp": 28, "reverie": 1, "model": "monster_gravecaller", "does": "Raises fallen monsters."},
+	"captain": {"name": "Bone Captain", "cost": 40, "danger": 8, "chest_gold": 150, "xp": 90, "reverie": 5, "boss": true, "model": "monster_captain", "scale": 2.8, "does": "Charges, and calls skeletons."},
+	"archmage": {"name": "Archmage", "cost": 70, "danger": 12, "chest_gold": 270, "xp": 160, "reverie": 9, "boss": true, "model": "monster_archmage", "scale": 2.8, "does": "Fans of bolts, and never stands still."},
+	"king": {"name": "Hollow King", "cost": 120, "danger": 20, "chest_gold": 500, "xp": 300, "reverie": 15, "boss": true, "model": "monster_king", "scale": 2.8, "does": "Everything the others do, and the floor bursts."},
 }
 
 const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]

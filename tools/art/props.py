@@ -127,6 +127,52 @@ def bow_string(p):
     return cone(p, (0, -.60, -.100), (0, .60, -.100), .0022, .0022)
 
 
+def old_sword(p):
+    """A long blade the grave has been at."""
+    y = p[:, 1]
+    w = .040 * smoothstep(1.02, .80, y) ** .7 + .001 + .005 * noise(p, 26, 13)
+    d = np.maximum(np.abs(p[:, 0]) + np.abs(p[:, 2]) * 2.4 - w, np.maximum(.08 - y, y - 1.02)) * .4
+    for at, r_, side in ((.27, .016, 1), (.41, .010, -1), (.56, .020, 1), (.72, .012, -1), (.83, .014, 1)):
+        d = cut(.004, d, np.hypot(p[:, 0] - side * .046, y - at) - r_)
+    return d
+
+
+def old_guard(p):
+    d = path(p, [(-.125, .100, 0), (-.05, .078, 0), (.05, .078, 0), (.125, .062, 0)], [.012, .016, .016, .010])
+    return np.minimum(d, ellipsoid(p, (0, -.105, 0), (.027, .027, .024))) + .002 * noise(p, 40, 4)
+
+
+def old_grip(p):
+    return np.maximum(np.hypot(p[:, 0], p[:, 2]) - .0185 - .002 * np.sin(p[:, 1] * 260 + np.arctan2(p[:, 0], p[:, 2])), np.abs(p[:, 1]) - .09) * .8
+
+
+# Round shield: its face is +z, held at the origin
+
+def shield_dome(p):
+    return np.abs(length(p + vec(0, 0, .70)) - .86)
+
+
+def shield_wood(p):
+    r = np.hypot(p[:, 0], p[:, 1])
+    d = np.maximum(shield_dome(p) - .014, np.maximum(r - .40 - .006 * noise(p, 22, 3), -p[:, 2]))
+    plank_ = smoothstep(.010, .003, np.abs(np.mod(p[:, 0] + .055, .11) - .055))
+    d = d * .9 + .005 * plank_
+    return cut(.006, d, ellipsoid(p, (.30, .30, .05), (.09, .07, .2)))
+
+
+def shield_iron(p):
+    r = np.hypot(p[:, 0], p[:, 1])
+    rim = np.maximum(shield_dome(p) - .021, np.abs(r - .392) - .022)
+    band = np.maximum(shield_dome(p) - .020, np.maximum(np.abs(p[:, 1]) - .026, r - .39))
+    d = np.minimum(np.maximum(rim, -p[:, 2]), np.maximum(band, -p[:, 2]))
+    d = cut(.006, d, ellipsoid(p, (.31, .31, .05), (.085, .065, .2)))
+    boss = np.maximum(ellipsoid(p, (0, 0, .165), (.088, .088, .075)), .13 - p[:, 2])
+    a = np.arctan2(p[:, 1], p[:, 0])
+    k = np.round(a / (np.pi / 5)) * (np.pi / 5)
+    c = np.stack([np.cos(k) * .392, np.sin(k) * .392, np.full(len(p), .085, F)], 1).astype(F)
+    return np.min([d, boss, ellipsoid(p - c, (0, 0, 0), (.014, .014, .014))], 0) + .003 * noise(p, 24, 4)
+
+
 def axe_head(p):
     x, y = p[:, 0], p[:, 1] - .62
     m = np.abs(x)
@@ -293,6 +339,12 @@ MODELS = {
     "dagger_rusty": ("weapons", [
         ("dagger_rusty", [Part(blade, paint("8d8f92", wear=1.0, dirt=.4, blotch=.25, extra=rusty(.75)), rough=.5, metal=.6), Part(hilt, paint("4c3020", wear=.8), rough=.8), Part(guard, METAL, rough=.55, metal=.6)],
          (-.09, -.12, -.05), (.09, .46, .05), .0025, 1400, 512, STILL)]),
+    "sword_old": ("weapons", [
+        ("sword_old", [Part(old_sword, paint("8d8f92", wear=1.0, dirt=.4, blotch=.25, extra=rusty(.8)), rough=.5, metal=.5), Part(old_grip, paint("3c281c", wear=.8), rough=.8), Part(old_guard, METAL, rough=.55, metal=.5)],
+         (-.15, -.15, -.05), (.15, 1.05, .05), .0045, 1500, 512, STILL)]),
+    "shield_old": ("weapons", [
+        ("shield_old", [Part(shield_wood, paint("4d5a6a", wear=.7, dirt=.75, blotch=.25, extra=grain(1))), Part(shield_iron, METAL, rough=.55, metal=.5)],
+         (-.44, -.44, -.03), (.44, .44, .27), .008, 2500, 512, STILL)]),
     "smith_hammer": ("weapons", [
         ("smith_hammer", [Part(hammer_head, METAL, rough=.5, metal=.6), Part(lambda p: shaft(p, -.10, .33), WOOD), Part(leather_wrap, paint("4c3020", wear=.8), rough=.8)],
          (-.10, -.12, -.06), (.10, .38, .06), .0032, 900, 512, STILL)]),

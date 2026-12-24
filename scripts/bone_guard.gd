@@ -10,7 +10,7 @@ func _ready() -> void:
 	var hand := BoneAttachment3D.new()
 	hand.bone_name = "handslot.l"
 	_model.find_child("Skeleton3D", true, false).add_child(hand)
-	hand.add_child(load("res://assets/weapons/shield_badge.gltf").instantiate())
+	hand.add_child(load("res://assets/weapons/shield_old.glb").instantiate())
 
 
 func is_guarding() -> bool:

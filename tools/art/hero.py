@@ -832,9 +832,10 @@ def prepare(name, quick, layers=None):
     print(name, len(made[0][1]), "faces")
 
 
-def build(path, layers=LAYERS, moves=None, stoop=STOOP, size=1.0, stride=1.0, source="Rogue.glb"):
+def build(path, layers=LAYERS, moves=None, stoop=STOOP, size=1.0, stride=1.0, source="Rogue.glb", instead=None, shine=0.0):
     """Writes a character: the rig, the sculpted layers and the animations, or only those named in moves.
-    A stride below 1 calms the marching walk of the original."""
+    A stride below 1 calms the marching walk of the original.
+    instead: {name: (other animation, how many times slower)}, to put another animation under that name."""
     source = Glb(os.path.join(ASSETS, source))
     ids, new, move = reshape_rig(source)
     nodes = source.json["nodes"]
@@ -864,7 +865,7 @@ def build(path, layers=LAYERS, moves=None, stoop=STOOP, size=1.0, stride=1.0, so
         order = np.argsort(-table, 1)[:, :4]
         top = np.take_along_axis(table, order, 1)
         top /= top.sum(1, keepdims=True)
-        out.json["meshes"].append(mesh.write(out, name, geometry, images, lit, (order, top)))
+        out.json["meshes"].append(mesh.write(out, name, geometry, images, lit, (order, top), shine))
 
     # Godot only makes a node for a bone if something hangs from it, and the game puts weapons there.
     for hand in ("handslot.l", "handslot.r"):
@@ -887,9 +888,12 @@ def build(path, layers=LAYERS, moves=None, stoop=STOOP, size=1.0, stride=1.0, so
     # Animations, on the bones that matter
     done, animations = {}, []
     names = {i: n.get("name") for i, n in enumerate(nodes)}
-    for a in source.json["animations"]:
-        if moves and a["name"] not in moves:
+    found = {a["name"]: a for a in source.json["animations"]}
+    for title in found:
+        if moves and title not in moves:
             continue
+        other, slower = (instead or {}).get(title, (title, 1))
+        a = found[other]
         channels, samplers = [], []
         lying = any(k in a["name"] for k in ("Death", "Lie", "Dodge", "Jump", "Floor", "Spawn"))
         for ch in a["channels"]:
@@ -898,8 +902,9 @@ def build(path, layers=LAYERS, moves=None, stoop=STOOP, size=1.0, stride=1.0, so
             if node not in index or "IK" in name or "control" in name or kind == "scale":
                 continue
             smp = a["samplers"][ch["sampler"]]
-            if smp["input"] not in done:
-                done[smp["input"]] = out.add(source.read(smp["input"]), "SCALAR")
+            time = (smp["input"], slower)
+            if time not in done:
+                done[time] = out.add(source.read(smp["input"]) * slower, "SCALAR")
             values = source.read(smp["output"]).astype(np.float64)
             if kind == "translation":
                 values = move(name, values)
@@ -915,9 +920,9 @@ def build(path, layers=LAYERS, moves=None, stoop=STOOP, size=1.0, stride=1.0, so
                     values = mix(new[name], values, stride)
                 elif name.split(".")[0] in ("upperleg", "lowerleg", "foot", "hips"):
                     values = toward(nodes[node].get("rotation", [0, 0, 0, 1]), values, stride)
-            samplers.append({"input": done[smp["input"]], "output": out.add(values, "VEC3" if kind == "translation" else "VEC4"), "interpolation": "LINEAR"})
+            samplers.append({"input": done[time], "output": out.add(values, "VEC3" if kind == "translation" else "VEC4"), "interpolation": "LINEAR"})
             channels.append({"sampler": len(samplers) - 1, "target": {"node": index[node], "path": kind}})
-        animations.append({"name": a["name"], "channels": channels, "samplers": samplers})
+        animations.append({"name": title, "channels": channels, "samplers": samplers})
     out.json["animations"] = animations
     out.save(path)
 

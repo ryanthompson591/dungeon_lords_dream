@@ -184,7 +184,7 @@ func _check_smith_and_friends() -> void:
 	check(people[0].name == "Wren Alder" and people[-1].name == "Nobody" and people[-2].has("character"), "each named adventurer comes once")
 	for id: String in Adventurers.ALL:
 		var a: Dictionary = Adventurers.ALL[id]
-		check(Items.ALL.has(a.gear) and a.talks.size() == 3 and a.model in Townsfolk.JOBS.adventurer.models, "%s is complete" % a.name)
+		check(Items.ALL.has(a.gear) and a.talks.size() == 3 and ResourceLoader.exists("res://assets/characters/%s.glb" % a.model), "%s is complete" % a.name)
 	Game.friends = {"wren": {"heard": 2, "day": 5}}
 	Game.phase = "town"
 	Game.save_game()

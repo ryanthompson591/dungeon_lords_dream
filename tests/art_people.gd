@@ -1,8 +1,10 @@
 extends Node3D
-## The village's people side by side: godot res://tests/art_people.tscn -- <out.png> <animation> <time> <turn> <close|full> [names...]
+## The village's people side by side: godot res://tests/art_people.tscn -- <out.png> <animation> <time> <turn> <close|full|above> [names...]
 
 const ALL := ["smith", "tavern_keeper", "builder", "farmer", "townswoman", "elder", "priest", "ranger", "knight", "wizard", "rogue", "barbarian"]
-const HOLDS := {"smith": "smith_hammer", "tavern_keeper": "mug", "wizard": "staff", "ranger": "bow", "barbarian": "axe_war", "knight": "sword_1handed"}
+const HOLDS := {"smith": "smith_hammer", "tavern_keeper": "mug", "wizard": "staff", "ranger": "bow", "barbarian": "axe_war", "hilda": "axe_war",
+	"monster_skeleton": "sword_old", "monster_guard": "sword_old", "monster_king": "sword_old", "monster_warrior": "axe_war", "monster_captain": "axe_war",
+	"monster_mage": "staff", "monster_archmage": "staff", "monster_gravecaller": "staff"}
 
 
 func _ready() -> void:
@@ -51,7 +53,7 @@ func _ready() -> void:
 	cam.size = columns * step.x
 	add_child(cam)
 	var middle := Vector3((columns - 1) * step.x / 2, (1.58 if close else 0.98) - (rows - 1) * step.y / 2, 0)
-	cam.look_at_from_position(middle + Vector3(0, 0.0 if close else 1.0, 9), middle)
+	cam.look_at_from_position(middle + Vector3(0, 0.0 if close else 1.0 if args[4] == "full" else 9.0, 9), middle)
 	for i in 4:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
