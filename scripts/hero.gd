@@ -38,7 +38,7 @@ var on_grass := false
 var max_hitpoints := 100
 var hitpoints := 100
 var guard_used := 0
-var blessed := false # The church: death lets go once per crawl.
+var blessed := false # The church: death lets go once per day.
 var state := State.MOVE
 
 var _facing := Vector3.FORWARD

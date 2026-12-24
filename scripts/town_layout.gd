@@ -31,7 +31,7 @@ const BUILDINGS := {
 	"inn": {"name": "Inn", "cost": 100, "model": "building_home_B_yellow", "scale": 5.2, "people": {"adventurer": 2},
 		"does": "Travellers pay 10 gold a day."},
 	"church": {"name": "Church", "cost": 150, "model": "building_church_blue", "scale": 4.8, "people": {"priest": 1},
-		"does": "Once per crawl, death lets you go."},
+		"does": "Once a day, death lets you go."},
 	"guild": {"name": "Adventurers guild", "cost": 200, "model": "building_barracks_green", "scale": 3.8, "people": {"adventurer": 4},
 		"does": "+1 Reverie for each kill."},
 }

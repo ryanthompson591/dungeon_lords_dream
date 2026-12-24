@@ -1,5 +1,6 @@
 extends Node3D
-## Day, after the crawl. It begins as a campfire in a clearing; everything else is up to the player.
+## Day. It begins as a campfire in a clearing; everything else is up to the player. The cave to the north
+## leads into the dungeon, as often as he likes until he sleeps.
 ## Press B to build: the view rises and gold turns into roads and buildings.
 
 const CAVE := Vector3(0, 0, -33.5)
@@ -42,7 +43,7 @@ func _ready() -> void:
 	hero = preload("res://scenes/hero.tscn").instantiate()
 	hero.can_fight = false
 	hero.on_grass = true
-	hero.position = Vector3(2.4, 0, 1.6) if Game.hero_died else CAVE + Vector3(0, 0, 5)
+	hero.position = Vector3(2.4, 0, 1.6) if Game.hero_died else (CAVE + Vector3(0, 0, 5) if Game.from_cave else Vector3(3.5, 0, 3.5))
 	if Game.town.buildings.has(Game.inside):
 		hero.position = _doorstep(Game.inside)
 	add_child(hero)
@@ -103,7 +104,13 @@ func _interact(spot: String) -> void:
 			hero.lock()
 			Game.sleep()
 		"cave":
-			_refuse("The dungeon is quiet. It changes only when you dream.")
+			var why := Game.why_not_enter()
+			if why != "":
+				_refuse(why)
+				return
+			_busy = true
+			hero.lock()
+			Game.enter_dungeon()
 		"":
 			pass
 		_:
@@ -132,7 +139,7 @@ func _prompt() -> String:
 	match spot:
 		"": return "B   Build"
 		"fire": return "E   Sleep%s      B   Build" % (" in your own bed" if Game.town.is_working("house") else " by the fire")
-		"cave": return "E   Look into the cave"
+		"cave": return "E   Enter the dungeon with %d of %d hitpoints" % [Game.hitpoints_now(), Game.max_hitpoints()]
 	return "E   Enter %s      B   Build" % ("your house" if spot == "house" else "the " + TownLayout.BUILDINGS[TownLayout.kind_of(spot)].name.to_lower())
 
 

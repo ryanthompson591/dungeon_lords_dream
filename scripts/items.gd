@@ -5,7 +5,7 @@ const SLOTS := {"weapon": "Weapon", "shield": "Shield", "armor": "Armor", "charm
 const STARTING_WEAPON := "dagger"
 
 ## Weapons: damage per hit, reach in metres, time is swing length (lower is faster).
-## Shields: guard is how many hits they soak up per crawl.
+## Shields: guard is how many hits they soak up per day.
 ## Armor: protection is the share of damage it stops, and outfit is what the hero is seen wearing.
 ## Tier decides how early an item can appear.
 const ALL := {
@@ -47,7 +47,7 @@ static func describe(id: String, upgrades := 0) -> String:
 			var pace := "quick" if it.time < 0.95 else ("slow" if it.time > 1.2 else "steady")
 			return "%d damage, %s%s" % [it.damage + int(extra), pace, ", two-handed" if it.get("two_handed", false) else ""]
 		"shield":
-			return "Blocks %d hit%s per crawl" % [it.guard + int(extra), "" if it.guard + int(extra) == 1 else "s"]
+			return "Blocks %d hit%s a day" % [it.guard + int(extra), "" if it.guard + int(extra) == 1 else "s"]
 		"armor":
 			return "Stops %d%% of damage" % roundi((it.protection + extra) * 100)
 	return it.text

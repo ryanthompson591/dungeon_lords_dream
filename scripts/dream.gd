@@ -4,7 +4,7 @@ extends Node3D
 
 const DIG := "dig"
 const ERASE := "erase"
-const TOOLS := [DIG, "skeleton", "mage", "warrior", DungeonLayout.CHEST, ERASE, "captain", "archmage", "king"]
+const TOOLS := [DIG, "skeleton", "mage", "warrior", DungeonLayout.CHEST, ERASE, "captain", "archmage", "king", "boneling", "burster", "ghoul", "guard", "gravecaller"]
 
 const GOOD := Color(1.0, 0.82, 0.35, 0.55)
 const BAD := Color(1.0, 0.3, 0.3, 0.45)
@@ -34,7 +34,7 @@ var _wake: Button
 
 func _ready() -> void:
 	_grid.setup(DungeonLayout.SIZE, DungeonView.TILE, DungeonView.tile_center(Vector2i.ZERO), Color(0.55, 0.55, 1.0, 0.3))
-	_look = DungeonView.tile_center(DungeonLayout.ENTRANCE.get_center() + Vector2i(0, -6))
+	_look = DungeonView.tile_center(DungeonLayout.ENTRANCE.get_center() + Vector2i(0, -5))
 	_content = Node3D.new()
 	add_child(_content)
 	_build_ui()
@@ -74,8 +74,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		wake()
 	elif event.is_action_pressed("tool_next") or event.is_action_pressed("tool_prev"):
 		choose_tool(TOOLS[posmod(TOOLS.find(tool) + (1 if event.is_action_pressed("tool_next") else -1), TOOLS.size())])
-	elif event is InputEventKey and event.pressed and event.physical_keycode >= KEY_1 and event.physical_keycode < KEY_1 + TOOLS.size():
-		choose_tool(TOOLS[event.physical_keycode - KEY_1])
+	elif event is InputEventKey and event.pressed and event.physical_keycode >= KEY_1 and event.physical_keycode < KEY_1 + (TOOLS.size() - 9 if event.shift_pressed else 9):
+		choose_tool(TOOLS[event.physical_keycode - KEY_1 + (9 if event.shift_pressed else 0)])
 	else:
 		var steps := {"move_left": Vector2i.LEFT, "move_right": Vector2i.RIGHT, "move_up": Vector2i.UP, "move_down": Vector2i.DOWN}
 		for action: String in steps:
@@ -104,8 +104,9 @@ func _show_monster_tip() -> void:
 	var depth := DungeonLayout.depth_at(_steps.get(cursor, 0))
 	var worth := DungeonLayout.worth_at(depth)
 	var where := "Depth %d: " % depth if _steps.has(cursor) else ""
-	var need := "  Needs a 3 by 3 hall." if DungeonLayout.is_boss(tool) else "  Deeper monsters are stronger and worth more."
-	_tip.text = "%s%s, adds %d gold to the chests, %d experience.%s" % [where, it.name, roundi(it.chest_gold * worth), roundi(it.xp * worth), need]
+	var pack: int = it.get("pack", 1)
+	var need := "  Needs a 3 by 3 hall." if DungeonLayout.is_boss(tool) else ""
+	_tip.text = "%s%s. %s  Adds %d gold to the chests, %d experience.%s" % [where, it.name, it.does, roundi(it.chest_gold * worth) * pack, roundi(it.xp * worth) * pack, need]
 
 
 func use_tool() -> void:
@@ -244,12 +245,14 @@ func _paint() -> void:
 
 
 func _show_thing(tile: Vector2i, kind: String) -> void:
-	var is_chest := kind == DungeonLayout.CHEST
-	var model := "res://assets/dungeon/chest_gold.glb"
-	if not is_chest:
-		model = "res://assets/characters/%s.glb" % {"skeleton": "Skeleton_Minion", "warrior": "Skeleton_Warrior", "mage": "Skeleton_Mage", "captain": "Skeleton_Warrior", "archmage": "Skeleton_Mage", "king": "Skeleton_Warrior"}[kind]
-	var m: Node3D = load(model).instantiate()
-	m.scale = Vector3.ONE * (2.8 if not is_chest and DungeonLayout.is_boss(kind) else 1.7)
+	var it: Dictionary = DungeonLayout.MONSTERS.get(kind, {})
+	var is_chest := it.is_empty()
+	var m: Node3D = load("res://assets/props/chest.glb" if is_chest else "res://assets/characters/%s.glb" % it.model).instantiate()
+	if is_chest:
+		Fx.tint(m, Color(3.2, 2.7, 1.5)) # Dark wood is hard to spot from up here.
+	elif it.has("tint"):
+		Fx.tint(m, it.tint)
+	m.scale = Vector3.ONE * it.get("scale", 2.2 if is_chest else 1.7)
 	m.position = DungeonView.tile_center(tile)
 	_content.add_child(m)
 	var anim: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
@@ -280,7 +283,7 @@ func _build_ui() -> void:
 		var strip := ColorRect.new()
 		strip.color = Color(0.05, 0.04, 0.11, 0.82)
 		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		strip.custom_minimum_size.y = 64 if edge == Control.PRESET_TOP_WIDE else 98
+		strip.custom_minimum_size.y = 64 if edge == Control.PRESET_TOP_WIDE else 156
 		strip.set_anchors_and_offsets_preset(edge, Control.PRESET_MODE_MINSIZE)
 		strip.grow_vertical = Control.GROW_DIRECTION_END if edge == Control.PRESET_TOP_WIDE else Control.GROW_DIRECTION_BEGIN
 		ui.add_child(strip)
@@ -301,16 +304,24 @@ func _build_ui() -> void:
 	var bottom := VBoxContainer.new()
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(_tip)
-	var bar := HBoxContainer.new()
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_theme_constant_override("separation", 6)
-	bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	var names := {DIG: "1  Tunnel (%d)" % DungeonLayout.TUNNEL_COST}
-	for kind: String in TOOLS.slice(1):
-		if kind == ERASE:
-			names[ERASE] = "%d  Erase" % (names.size() + 1)
-			continue
-		names[kind] = "%d  %s (%d)" % [names.size() + 1, "Chest" if kind == DungeonLayout.CHEST else DungeonLayout.MONSTERS[kind].name, DungeonLayout.cost_of(kind)]
-	_tool_buttons = Ui.choices(bar, names, choose_tool, 112)
-	bottom.add_child(bar)
+	# Two rows: the first nine tools on the number keys, the rest on Shift with a number.
+	for row: Array in [TOOLS.slice(9), TOOLS.slice(0, 9)]:
+		var bar := HBoxContainer.new()
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.add_theme_constant_override("separation", 6)
+		bar.alignment = BoxContainer.ALIGNMENT_CENTER
+		var names := {}
+		for which: String in row:
+			var n := TOOLS.find(which)
+			names[which] = "%s  %s" % [n + 1 if n < 9 else "Shift+%d" % (n - 8), _tool_name(which)]
+		_tool_buttons.merge(Ui.choices(bar, names, choose_tool, 112))
+		bottom.add_child(bar)
 	ui.add_child(Ui.pin(bottom, Control.PRESET_CENTER_BOTTOM, 10))
+
+
+func _tool_name(which: String) -> String:
+	match which:
+		DIG: return "Tunnel (%d)" % DungeonLayout.TUNNEL_COST
+		ERASE: return "Erase"
+		DungeonLayout.CHEST: return "Chest (%d)" % DungeonLayout.CHEST_COST
+	return "%s (%d)" % [DungeonLayout.MONSTERS[which].name, DungeonLayout.cost_of(which)]

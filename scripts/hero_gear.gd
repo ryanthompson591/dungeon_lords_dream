@@ -1,5 +1,5 @@
 class_name HeroGear
-## Puts the equipped weapon and shield into a hero model's hands.
+## Dresses a hero model in the armor's outfit, and puts the equipped weapon and shield in his hands.
 
 
 static func dress(model: Node3D, show_weapon := true) -> void:
@@ -7,6 +7,11 @@ static func dress(model: Node3D, show_weapon := true) -> void:
 		var extra := model.find_child(n, true, false)
 		if extra:
 			extra.visible = false
+	var wanted := "Outfit_" + String(Game.item("armor").get("outfit", "rags"))
+	if not model.find_child(wanted, true, false):
+		wanted = "Outfit_rags"
+	for outfit: Node3D in model.find_children("Outfit_*", "", true, false):
+		outfit.visible = outfit.name == wanted
 	var weapon := Game.item("weapon")
 	_hold(model.find_child("handslot_r", true, false), weapon.model if show_weapon else "")
 	_hold(model.find_child("handslot_l", true, false), Game.item("shield").get("model", "") if show_weapon and Game.guard() > 0 else "")

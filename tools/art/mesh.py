@@ -20,6 +20,8 @@ def _run(job):
     kind, p, n = job
     if kind == "field":
         return sdf.field(_parts, p)
+    if kind == "normal":
+        return (sdf.normals(_parts, p),)
     n = sdf.normals(_parts, p)
     _, which = sdf.field(_parts, p)
     ao, edge = sdf.occlusion(_parts, p, n), sdf.edges(_parts, p, n)
@@ -66,9 +68,26 @@ class Sculpture:
     def glowing(self, which):
         return np.isin(which, [i for i, p in enumerate(self.parts) if p.glow]).all(1)
 
+    def outward_normals(self, verts, faces):
+        """The sculpture's normals at the mesh's corners. In thin cloth a corner can sit nearer the far side,
+        so any that disagree with the mesh itself are read a little further out."""
+        flat = np.cross(verts[faces[:, 1]] - verts[faces[:, 0]], verts[faces[:, 2]] - verts[faces[:, 0]])
+        rough = np.zeros_like(verts)
+        for i in range(3):
+            np.add.at(rough, faces[:, i], flat)
+        rough /= np.maximum(sdf.length(rough), 1e-12)[:, None]
+        n = self._map("normal", verts)[0]
+        for out in (0.004, 0.008, 0.012, 0.018):
+            lost = np.nonzero((n * rough).sum(1) < 0.2)[0]
+            if len(lost):
+                n[lost] = self._map("normal", (verts[lost] + rough[lost] * out).astype(np.float32))[0]
+        lost = (n * rough).sum(1) < 0
+        n[lost] = rough[lost]
+        return n
+
     def bake(self, verts, faces, uv, size):
         """Textures for a mesh. uv is per face corner. Returns normals, tangents and three images."""
-        n, _, _ = self._map("bake", verts)
+        n = self.outward_normals(verts, faces)
         t = tangents(verts, faces, uv, n)
         tri, bary, rows, cols = rasterize(uv, size)
         corner = faces[tri]
@@ -79,7 +98,17 @@ class Sculpture:
         # Slide each texel onto the true surface, which the light mesh only approximates.
         for _ in range(2):
             d = self._map("field", p)[0]
-            p = (p - base * np.clip(d, -0.02, 0.02)[:, None]).astype(np.float32)
+            p = (p - base * np.clip(d, -0.008, 0.008)[:, None]).astype(np.float32)
+        # In thin cloth some land on the inside; walk those out to the side they belong to.
+        lost = np.arange(len(p))
+        for _ in range(6):
+            facing = (self._map("normal", p[lost])[0] * base[lost]).sum(1)
+            lost = lost[facing < 0]
+            if not len(lost):
+                break
+            p[lost] += (base[lost] * 0.005).astype(np.float32)
+        d = self._map("field", p)[0]
+        p = (p - base * np.clip(d, -0.004, 0.008)[:, None]).astype(np.float32)
         fine, color, orm = self._map("bake", p)
         tan = np.einsum("ni,nij->nj", bary, t[tri][..., :3])
         tan -= base * np.einsum("ni,ni->n", tan, base)[:, None]
@@ -147,9 +176,12 @@ def fill(values, rows, cols, size):
     return Image.fromarray((np.clip(img[near[0], near[1]], 0, 1) * 255 + 0.5).astype(np.uint8))
 
 
-def png(img):
+def pack(kind, img):
+    """Pictures as JPEG. Only color needs full size; relief and shine look the same at half."""
+    if kind != "color":
+        img = img.resize((img.width // 2, img.height // 2), Image.LANCZOS)
     f = io.BytesIO()
-    img.save(f, "PNG")
+    img.save(f, "JPEG", quality=90, subsampling=0)
     return f.getvalue()
 
 
@@ -199,7 +231,7 @@ def write(out, name, geometry, images, lit, skin=None):
     j = out.json
     images_, textures, materials = (j.setdefault(k, []) for k in ("images", "textures", "materials"))
     t0, m0 = len(textures), len(materials)
-    images_ += [{"name": name.lower() + "_" + k, "mimeType": "image/png", "bufferView": out.add_blob(png(img))} for k, img in zip(("color", "normal", "surface"), images)]
+    images_ += [{"name": name.lower() + "_" + k, "mimeType": "image/jpeg", "bufferView": out.add_blob(pack(k, img))} for k, img in zip(("color", "normal", "surface"), images)]
     textures += [{"source": t0 + i} for i in range(3)]
     materials += [
         {"name": name.lower(), "pbrMetallicRoughness": {"baseColorTexture": {"index": t0}, "metallicRoughnessTexture": {"index": t0 + 2}},
@@ -224,7 +256,7 @@ def save_static(path, pieces):
         out.json["nodes"].append({"name": name, "mesh": len(out.json["meshes"]), "translation": [float(x) for x in pivot]})
         out.json["meshes"].append(write(out, name, (v, f, uv, n, t), images, lit))
         print(name, len(f), "faces")
-    # Godot saves each picture as <file>_<picture>.png, so don't repeat the file's name.
+    # Godot saves each picture as <file>_<picture>.jpg, so don't repeat the file's name.
     for image in out.json["images"]:
         image["name"] = image["name"].removeprefix(os.path.basename(path)[:-4] + "_")
     out.json["scenes"] = [{"nodes": list(range(len(pieces)))}]

@@ -45,9 +45,15 @@ var friends := {} # Adventurer -> {"heard": how many of their stories, "day": wh
 var found_this_run: Array = [] # Gear that is lost if the hero dies before leaving.
 var potions_this_run := 0
 
+## What has happened in the dungeon since the hero last slept. He can come and go, and it stays as he left it.
+## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. wounds: hitpoints lost.
+const FRESH_DAY := {"slain": {}, "opened": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "blessing_used": false, "visits": 0, "fell": false}
+var today := FRESH_DAY.duplicate(true)
+
 var phase := "dream" # The scene to resume: dream, crawl or town.
 var town_message := "" # Shown once on arriving in town.
 var inside := "" # The building the hero is in, or has just come out of.
+var from_cave := false # True when he has just walked out of the dungeon.
 var hero_died := false # True when the hero was carried back to town.
 
 var sheet: CharacterSheet
@@ -89,6 +95,11 @@ func max_hitpoints() -> int:
 	return total + (HOUSE_HITPOINTS if town.is_working("house") else 0) + (MILITIA_HITPOINTS if town.knows("militia") else 0)
 
 
+## Wounds last until he sleeps.
+func hitpoints_now() -> int:
+	return maxi(max_hitpoints() - int(today.wounds), 1)
+
+
 func xp_needed() -> int:
 	return 40 + 20 * (level - 1)
 
@@ -117,7 +128,7 @@ func weapon_damage() -> int:
 	return item("weapon").damage + int(_upgrade_bonus("weapon")) + DAMAGE_PER_LEVEL * (level - 1)
 
 
-## Hits the shield soaks up per crawl. Two-handed weapons leave no hand for it.
+## Hits the shield soaks up per day. Two-handed weapons leave no hand for it.
 func guard() -> int:
 	return 0 if item("weapon").get("two_handed", false) or item("shield").is_empty() else item("shield").guard + int(_upgrade_bonus("shield"))
 
@@ -219,7 +230,7 @@ func _start_run() -> void:
 	potions_this_run = 0
 
 
-# --- The loop: dream -> crawl -> town -> dream -------------------------------
+# --- The loop: dream -> town, in and out of the dungeon -> dream -------------------------------
 
 func _reset() -> void:
 	day = 1
@@ -240,6 +251,8 @@ func _reset() -> void:
 	town_message = ""
 	hero_died = false
 	inside = ""
+	from_cave = false
+	today = FRESH_DAY.duplicate(true)
 	_start_run()
 
 
@@ -254,11 +267,25 @@ func continue_game() -> void:
 
 
 func wake_up() -> void:
+	hero_died = false
+	from_cave = false
+	town_message = "Morning. The cave to the north is deeper than it was last night." + town_message
+	_enter("town", "You wake.")
+
+
+## Why the hero can't go into the dungeon now, or "".
+func why_not_enter() -> String:
+	return "The dungeon has beaten you once today. Sleep before you try again." if today.fell else ""
+
+
+func enter_dungeon() -> void:
 	_start_run()
-	_enter("crawl", "You wake.\n\nThe cave is deeper than it was last night.")
+	today.visits += 1
+	_enter("crawl", "Your dream was real." if today.visits == 1 else "Back into the dark.")
 
 
 func return_with_gold(amount: int) -> void:
+	from_cave = true
 	gold += amount
 	hero_died = false
 	town_message = "You made it out with %d gold." % amount if amount > 0 else "You made it out, but with empty pockets."
@@ -270,6 +297,8 @@ func return_with_gold(amount: int) -> void:
 
 
 func die_in_dungeon(lost: int) -> void:
+	from_cave = false
+	today.fell = true
 	hero_died = true
 	deaths += 1
 	town_message = "You wake by the fire, aching."
@@ -282,6 +311,7 @@ func die_in_dungeon(lost: int) -> void:
 
 func sleep() -> void:
 	day += 1
+	today = FRESH_DAY.duplicate(true)
 	gold += town.new_day()
 	reverie += nightly_reverie()
 	_enter("dream", "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE])
@@ -289,6 +319,8 @@ func sleep() -> void:
 
 func go_inside(building: String) -> void:
 	inside = building
+	from_cave = false
+	hero_died = false # He is up and about, so he shouldn't wake sore by the fire again.
 	save_game()
 	change_scene("res://scenes/interior.tscn")
 
@@ -347,7 +379,7 @@ func save_game() -> void:
 		"version": SAVE_VERSION, "phase": phase, "day": day, "gold": gold, "reverie": reverie,
 		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
 		"gear": gear, "equipped": equipped, "sharpened": sharpened, "potions": potions,
-		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths,
+		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
 		"friends": friends,
 	}))
 
@@ -393,6 +425,7 @@ func load_game() -> bool:
 		layout = DungeonLayout.from_data(data.dungeon, VERSION_3_MOUTH)
 		return true
 	bosses_beaten = data.bosses_beaten
+	today.merge(data.get("today", {}), true)
 	layout = DungeonLayout.from_data(data.dungeon)
 	return true
 

@@ -188,7 +188,7 @@ func _talk_to(person: Dictionary) -> void:
 	match person.job:
 		"smith": _talk_to_smith(person)
 		"keeper": _talk_to_keeper(person)
-		"priest": _say(person, "Your dead walk below, and still you go down to them. If the dark takes you once, I will ask it to give you back." if Game.deaths == 0 else "The dark has had you %s now. While these doors are open, it must let go of you once each time you go down." % _times(Game.deaths), [])
+		"priest": _say(person, "Your dead walk below, and still you go down to them. If the dark takes you once, I will ask it to give you back." if Game.deaths == 0 else "The dark has had you %s now. While these doors are open, it must let go of you once each day." % _times(Game.deaths), [])
 		"adventurer": _talk_to_adventurer(person)
 		_:
 			var lines: Array = SMALL_TALK.get(person.job, SMALL_TALK.villager)
