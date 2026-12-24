@@ -1,6 +1,6 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
-## Screens: title, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, chest, sheet, camp, town, build, map, bridge, hill
+## Screens: title, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, chest, sheet, camp, town, build, map, bridge, hill
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -44,6 +44,10 @@ func _run(out: String, screen: String) -> void:
 	await _frames(8)
 	var s = get_tree().current_scene
 	match screen:
+		"intro":
+			while s._panel < s._pages[0].panels.size() - 1:
+				s._next()
+			await get_tree().create_timer(2.5).timeout
 		"fight", "warriors", "mages":
 			var foe: Monster = null
 			for m: Monster in get_tree().get_nodes_in_group("enemies"):

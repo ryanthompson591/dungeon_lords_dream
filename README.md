@@ -47,6 +47,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 - `scripts/game.gd`: hitpoints, levels, Reverie income (and its name), saving and the order of the loop.
 - `scripts/dungeon_view.gd`: how tunnels are built in 3D. The dream and the crawl share it.
 
+- `assets/intro/cutscene.json`: the opening comic's pages, panel positions and timing. `scripts/intro.gd` plays it.
 - `scripts/music.gd`, `scripts/sfx.gd` and `scripts/cave_sounds.gd`: what plays when, and the dungeon's scares. An
   awake boss switches the crawl to the boss music.
 
@@ -54,7 +55,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: death, mouse, chase, chests, bosses, duels, land
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, chests, bosses, duels, land
 ```
 
 ## Art
