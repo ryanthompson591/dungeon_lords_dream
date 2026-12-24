@@ -7,6 +7,7 @@ extends Node
 ## chests: kills fill the chests and opening one empties them
 ## chase:  monsters must be able to reach the hero across a whole dungeon
 ## bosses: fight each boss in its hall with good gear
+## land:   walk over the hills and the bridge, and push against the river and the map's edges
 ## duels:  fight many skeletons skilfully and by mashing, and report how each goes
 
 const MISSES := 0.25
@@ -31,6 +32,7 @@ func _run(mode: String) -> void:
 		"chase": await _chase()
 		"chests": await _chests()
 		"bosses": await _bosses()
+		"land": await _land()
 		"duels": await _duels()
 	DirAccess.remove_absolute(Game.save_path)
 	print("%s: %s" % [mode.to_upper(), "FAILED" if _failed else "PASS"])
@@ -90,10 +92,10 @@ func _build_house() -> void:
 	await _tap(KEY_B)
 	_expect(town.building, "B opens building")
 	var before := Game.gold
-	await _place(KEY_2, Vector2i(10, 4))
+	await _place(KEY_2, TownLayout.CAMPFIRE + Vector2i(3, 0))
 	_expect(not Game.town.is_working("house"), "the house does nothing without a road")
-	await _place(KEY_1, Vector2i(9, 4))
-	await _place(KEY_1, Vector2i(8, 4))
+	await _place(KEY_1, TownLayout.CAMPFIRE + Vector2i(2, 0))
+	await _place(KEY_1, TownLayout.CAMPFIRE + Vector2i(1, 0))
 	_expect(Game.town.is_working("house") and Game.gold == before - 102, "house and two road tiles cost 102")
 	await _tap(KEY_B)
 	await _frames(5)
@@ -246,10 +248,10 @@ func _mouse() -> void:
 	var town = get_tree().current_scene
 	await _tap(KEY_B)
 	await _seconds(1.5)
-	await _drag(_on_town(Vector2i(8, 4)), _on_town(Vector2i(12, 4)), 40)
-	_expect(Game.town.roads.size() == 5 and Game.gold == 495, "dragging lays road at 1 gold a tile")
+	await _drag(_on_town(Vector2i(1, 0)), _on_town(Vector2i(5, 0)), 3)
+	_expect(Game.town.roads.size() == 5 and Game.gold == 495, "a quick drag lays road without gaps, at 1 gold a tile")
 	await _click(town._tool_buttons["blacksmith"].get_global_rect().get_center())
-	await _click(_on_town(Vector2i(10, 5)))
+	await _click(_on_town(Vector2i(3, 1)))
 	_expect(Game.town.is_working("blacksmith"), "clicking builds on the road")
 	await _tap(KEY_B)
 	await _walk(Vector3(3.5, 0, 0) * 3.0)
@@ -258,8 +260,34 @@ func _mouse() -> void:
 	_expect(Game.weapon_damage() == damage + 5, "the blacksmith sharpens")
 
 
+## A tile's place on the screen, counted from the campfire.
 func _on_town(tile: Vector2i) -> Vector2:
-	return get_viewport().get_camera_3d().unproject_position(Vector3(tile.x - 7, 0, tile.y - 4) * 3.0)
+	return get_viewport().get_camera_3d().unproject_position(get_tree().current_scene.land.on_ground(TownLayout.tile_center(TownLayout.CAMPFIRE + tile)))
+
+
+## Walks the town: over the hills and the bridge, but never into the river or off the map.
+func _land() -> void:
+	Game._reset()
+	Game.return_with_gold(0)
+	await _scene("Town")
+	var town = get_tree().current_scene
+	var hero: Hero = town.hero
+	var worst := 0.0
+	for stop: Vector3 in [Vector3(3, 0, 3), Vector3(27, 0, 3), Vector3(43, 0, 3), Vector3(27, 0, 3), Vector3(17, 0, -13), Vector3(-20, 0, -11), Vector3(-15, 0, 15), Vector3(0, 0, 10)]:
+		await _walk(stop)
+		var floor_y: float = TownLand.deck_height(hero.position.x) if TownLand.bridge_rect().has_point(Vector2(hero.position.x, hero.position.z)) else town.land.ground(hero.position.x, hero.position.z)
+		worst = maxf(worst, absf(hero.position.y - floor_y))
+	_expect(worst < 0.2, "the hero's feet stay on the ground (off by %.2f m at most)" % worst)
+	for push: Array in [[Vector3(26, 0, 10), Vector3.RIGHT], [Vector3(26, 0, 6), Vector3(1, 0, -0.4)], [Vector3(0, 0, -28), Vector3(0.6, 0, -1)], [Vector3(-60, 0, 5), Vector3.LEFT], [Vector3(-10, 0, 59), Vector3.BACK]]:
+		hero.position = push[0]
+		town._free_hero()
+		for i in 240:
+			_steer(push[1])
+			await get_tree().physics_frame
+		_steer(Vector3.ZERO)
+		var at := Vector2(hero.position.x, hero.position.z)
+		var dry := TownLand.bridge_rect().has_point(at) or TownLand.river_distance(at.x, at.y) > TownLand.RIVER_HALF - 1.0
+		_expect(dry and TownLayout.world_rect().grow(TownScenery.WALK_MARGIN + 1).has_point(at) and hero.position.y < 12, "pushing %s from %s stops at %s" % [push[1], push[0], hero.position])
 
 
 func _on_screen(tile: Vector2i) -> Vector2:

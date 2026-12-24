@@ -58,15 +58,50 @@ func _check_town() -> void:
 	var t := TownLayout.new()
 	check(t.roads.is_empty() and t.buildings.is_empty(), "the town starts as just a campfire")
 	check(t.why_not_road(TownLayout.CAMPFIRE, 99) != "", "no road over the campfire")
-	check(t.why_not_road(Vector2i(8, 4), 0) != "", "no road without gold")
-	check(t.why_not_building("inn", Vector2i(6, 3), 999) != "", "no building over the campfire")
-	check(t.why_not_building("inn", Vector2i(10, 4), 99) != "" and t.why_not_building("inn", Vector2i(10, 4), 100) == "", "buildings cost gold")
-	t.buildings["inn"] = Vector2i(10, 4)
-	check(t.why_not_building("inn", Vector2i(1, 1), 999) != "", "one of each building")
-	t.roads[Vector2i(9, 4)] = true
+	var fire := TownLayout.CAMPFIRE
+	check(t.why_not_road(fire + Vector2i(1, 0), 0) != "", "no road without gold")
+	check(t.why_not_building("inn", fire - Vector2i.ONE, 999) != "", "no building over the campfire")
+	check(t.why_not_building("inn", fire + Vector2i(3, 0), 99) != "" and t.why_not_building("inn", fire + Vector2i(3, 0), 100) == "", "buildings cost gold")
+	t.buildings["inn"] = fire + Vector2i(3, 0)
+	check(t.why_not_building("inn", fire - Vector2i(6, 3), 999) != "", "one of each building")
+	t.roads[fire + Vector2i(2, 0)] = true
 	check(not t.is_working("inn"), "a road that misses the fire isn't enough")
-	t.roads[Vector2i(8, 4)] = true
+	t.roads[fire + Vector2i(1, 0)] = true
 	check(t.is_working("inn"), "a road to the fire opens the building")
+	_check_land()
+
+
+func _check_land() -> void:
+	var fire := TownLayout.CAMPFIRE
+	var t := TownLayout.new()
+	var blocked := []
+	for x in 15:
+		for y in 10:
+			var tile := Vector2i(x, y) + fire - TownLayout.FIRST_CAMPFIRE
+			if tile != fire and (t.why_not_road(tile, 99) != "" or TownLand.climb(tile, 2) > TownLand.STEEP_BUILDING):
+				blocked.append(tile - fire)
+	check(blocked.is_empty(), "everything on the first map can still be built on %s" % [blocked])
+	var free := 0
+	for x in TownLayout.SIZE.x:
+		for y in TownLayout.SIZE.y:
+			free += int(t.why_not_road(Vector2i(x, y), 99) == "")
+	check(free > 150 * 6, "there is much more room than the first map's 150 tiles (%d)" % free)
+	var start := fire + TownLand.BRIDGE.position
+	for x in TownLand.BRIDGE.size.x:
+		check(TownLand.is_water(start + Vector2i(x, 0)) and TownLand.is_water(start + Vector2i(x, 1)), "the bridge crosses water")
+	check(not TownLand.is_water(start - Vector2i(1, 0)) and not TownLand.is_water(start + Vector2i(TownLand.BRIDGE.size.x, 0)), "the bridge reaches both banks")
+	check(t.why_not_road(start + Vector2i(0, 1), 99) != "" and t.why_not_building("inn", start + Vector2i(0, 1), 999) != "", "nothing is built in the river")
+	t.buildings["inn"] = start + Vector2i(5, 0)
+	t.roads[start + Vector2i(4, 0)] = true
+	check(not t.is_working("inn"), "the bridge alone doesn't open a building across the river")
+	for x in range(1, start.x - fire.x):
+		t.roads[fire + Vector2i(x, 1)] = true
+	t.roads[fire + Vector2i(0, 1)] = true
+	check(t.is_working("inn"), "a road over the bridge does")
+	var copy := TownLayout.from_data(JSON.parse_string(JSON.stringify(t.to_data())))
+	check(copy.roads == t.roads and copy.buildings == t.buildings, "the town survives saving")
+	var old := TownLayout.from_data({"roads": [[8, 4]], "buildings": {"inn": [9, 4]}})
+	check(old.buildings["inn"] == fire + Vector2i(2, 0) and old.is_working("inn"), "a town from the smaller map keeps its place by the fire")
 
 
 func _check_saving() -> void:
@@ -83,10 +118,10 @@ func _check_saving() -> void:
 	Game.bosses_beaten = ["captain"]
 	check(Game.nightly_reverie() == 37, "and with each kind of boss beaten")
 	Game.level = 1
-	Game.town.buildings["house"] = Vector2i(8, 4)
+	Game.town.buildings["house"] = TownLayout.CAMPFIRE + Vector2i(1, 0)
 	check(Game.max_hitpoints() == 100, "a house with no road gives nothing")
-	Game.town.buildings["house"] = Vector2i(9, 4)
-	Game.town.roads[Vector2i(8, 4)] = true
+	Game.town.buildings["house"] = TownLayout.CAMPFIRE + Vector2i(2, 0)
+	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
 	check(Game.max_hitpoints() == 125, "a house on a road adds 25 hitpoints")
 	Game.gain_item("sword")
 	check(Game.weapon_damage() == 20, "a better weapon goes straight into his hand")
