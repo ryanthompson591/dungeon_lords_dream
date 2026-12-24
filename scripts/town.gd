@@ -41,7 +41,10 @@ func _ready() -> void:
 	add_child(_overhead)
 	hero = preload("res://scenes/hero.tscn").instantiate()
 	hero.can_fight = false
+	hero.on_grass = true
 	hero.position = Vector3(2.4, 0, 1.6) if Game.hero_died else CAVE + Vector3(0, 0, 5)
+	if Game.town.buildings.has(Game.inside):
+		hero.position = _doorstep(Game.inside)
 	add_child(hero)
 	hero.floor_snap_length = 0.6 # Keeps his feet on the ground when running downhill.
 	_free_hero()
@@ -89,14 +92,12 @@ func _interact(spot: String) -> void:
 			Game.sleep()
 		"cave":
 			_refuse("The dungeon is quiet. It changes only when you dream.")
-		"blacksmith":
-			_sharpen()
-		"tavern":
-			_buy_potion()
 		"":
 			pass
 		_:
-			_hud.say("%s\n%s" % [TownLayout.BUILDINGS[spot].name, TownLayout.BUILDINGS[spot].does])
+			_busy = true
+			hero.lock()
+			Game.go_inside(spot)
 
 
 func _spot() -> String:
@@ -120,49 +121,22 @@ func _prompt() -> String:
 		"": return "B   Build"
 		"fire": return "E   Sleep%s      B   Build" % (" in your own bed" if Game.town.is_working("house") else " by the fire")
 		"cave": return "E   Look into the cave"
-		"blacksmith":
-			var extra: int = Game.sharpened.get(Game.equipped.weapon, 0)
-			var name_: String = Game.item("weapon").name
-			return "%s can't get any sharper" % name_ if extra >= Game.MOST_SHARPENED else "E   Sharpen %s: +%d damage (%d gold)" % [name_, Game.SHARPEN_DAMAGE, _sharpen_cost()]
-		"tavern":
-			return "You can't carry any more potions" if Game.potions >= Game.MOST_POTIONS else "E   Buy a potion (%d gold), carrying %d" % [Game.POTION_COST, Game.potions]
-	return "E   " + TownLayout.BUILDINGS[spot].name
+	return "E   Enter the %s      B   Build" % TownLayout.BUILDINGS[spot].name.to_lower()
 
 
 func _near(point: Vector3, reach: float) -> bool:
 	return Hero._flat(hero.global_position - point).length() < reach
 
 
-func _sharpen_cost() -> int:
-	return 40 * (Game.sharpened.get(Game.equipped.weapon, 0) + 1)
-
-
-func _sharpen() -> void:
-	var extra: int = Game.sharpened.get(Game.equipped.weapon, 0)
-	if extra >= Game.MOST_SHARPENED:
-		return
-	if _pay(_sharpen_cost()):
-		Game.sharpened[Game.equipped.weapon] = extra + 1
-		Game.save_game()
-		Sfx.play("sharpen")
-		_hud.say("%s now does %d damage." % [Game.item("weapon").name, Game.weapon_damage()])
-
-
-func _buy_potion() -> void:
-	if Game.potions < Game.MOST_POTIONS and _pay(Game.POTION_COST):
-		Game.potions += 1
-		Game.save_game()
-		_hud.say("One potion. Drink it in the dungeon with Q.")
-
-
-func _pay(cost: int) -> bool:
-	if Game.gold < cost:
-		_refuse("That costs %d gold. You have %d." % [cost, Game.gold])
-		return false
-	Game.gold -= cost
-	Sfx.play("coin")
-	_show_gold()
-	return true
+## In front of a building's door, or beside the building if something is in the way there.
+func _doorstep(kind: String) -> Vector3:
+	var corner: Vector2i = Game.town.buildings[kind]
+	for side: Vector2 in [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
+		var at := TownLayout.building_center(corner) + Vector3(side.x, 0, side.y) * (TownLand.TILE + 0.9)
+		var tile := TownLayout.tile_at(at)
+		if Game.town.building_at(tile) == "" and not TownLand.is_water(tile) and tile != TownLayout.CAMPFIRE:
+			return at
+	return TownLayout.building_center(corner)
 
 
 func _refuse(why: String) -> void:

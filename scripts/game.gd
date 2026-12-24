@@ -16,12 +16,10 @@ const HITPOINTS := 100
 const HITPOINTS_PER_LEVEL := 10
 const HOUSE_HITPOINTS := 25
 const DAMAGE_PER_LEVEL := 1
-const SHARPEN_DAMAGE := 5
 const INN_RENT := 10
 const POTION_COST := 15
 const MOST_POTIONS := 3
 const POTION_HEALS := 40
-const MOST_SHARPENED := 3
 const SAVE_VERSION := 4
 const VERSION_3_MOUTH := Vector2i(15, 18) # Where the cave mouth was on the smaller map.
 
@@ -36,7 +34,7 @@ var layout := DungeonLayout.new()
 var town := TownLayout.new()
 var gear: Array = [Items.STARTING_WEAPON] # Item ids the hero owns.
 var equipped := {"weapon": Items.STARTING_WEAPON, "shield": "", "armor": "", "charm": ""}
-var sharpened := {} # Weapon id -> times sharpened by the blacksmith.
+var sharpened := {} # Item id -> times upgraded by the blacksmith.
 var potions := 0
 var slain := 0
 var bosses_beaten: Array = [] # Kinds of boss beaten at least once.
@@ -47,6 +45,7 @@ var potions_this_run := 0
 
 var phase := "dream" # The scene to resume: dream, crawl or town.
 var town_message := "" # Shown once on arriving in town.
+var inside := "" # The building the hero is in, or has just come out of.
 var hero_died := false # True when the hero was carried back to town.
 
 var sheet: CharacterSheet
@@ -108,12 +107,71 @@ func nightly_reverie() -> int:
 
 
 func weapon_damage() -> int:
-	return item("weapon").damage + SHARPEN_DAMAGE * sharpened.get(equipped.weapon, 0) + DAMAGE_PER_LEVEL * (level - 1)
+	return item("weapon").damage + int(_upgrade_bonus("weapon")) + DAMAGE_PER_LEVEL * (level - 1)
 
 
 ## Hits the shield soaks up per crawl. Two-handed weapons leave no hand for it.
 func guard() -> int:
-	return 0 if item("weapon").get("two_handed", false) else int(item("shield").get("guard", 0))
+	return 0 if item("weapon").get("two_handed", false) or item("shield").is_empty() else item("shield").guard + int(_upgrade_bonus("shield"))
+
+
+## The share of damage the hero's armor stops.
+func protection() -> float:
+	return 0.0 if item("armor").is_empty() else item("armor").protection + _upgrade_bonus("armor")
+
+
+func _upgrade_bonus(slot: String) -> float:
+	return Items.UPGRADES[slot].adds * sharpened.get(equipped[slot], 0)
+
+
+# --- The blacksmith's trade --------------------------------------------------
+
+func most_upgrades(id: String) -> int:
+	return Items.UPGRADES[Items.ALL[id].slot].most
+
+
+func upgrade_cost(id: String) -> int:
+	return Items.UPGRADES[Items.ALL[id].slot].cost * (sharpened.get(id, 0) + 1)
+
+
+func upgrade(id: String) -> bool:
+	if sharpened.get(id, 0) >= most_upgrades(id) or gold < upgrade_cost(id):
+		return false
+	gold -= upgrade_cost(id)
+	sharpened[id] = sharpened.get(id, 0) + 1
+	save_game()
+	gear_changed.emit()
+	return true
+
+
+## Half of what was spent on upgrades comes back with the price.
+func sale_price(id: String) -> int:
+	var price := Items.PRICES[Items.ALL[id].tier]
+	for n in sharpened.get(id, 0):
+		price += Items.UPGRADES[Items.ALL[id].slot].cost * (n + 1) / 2
+	return price
+
+
+func can_sell(id: String) -> bool:
+	return id in gear and id != Items.STARTING_WEAPON
+
+
+## A sold item can turn up in chests again.
+func sell(id: String) -> void:
+	if not can_sell(id):
+		return
+	gold += sale_price(id)
+	sharpened.erase(id)
+	_part_with(id)
+	save_game()
+	gear_changed.emit()
+
+
+func _part_with(id: String) -> void:
+	gear.erase(id)
+	var slot: String = Items.ALL[id].slot
+	if equipped[slot] == id:
+		equipped[slot] = Items.STARTING_WEAPON if slot == "weapon" else ""
 
 
 func equip(id: String) -> void:
@@ -145,10 +203,7 @@ func gain_potion() -> bool:
 
 func _lose_finds() -> void:
 	for id: String in found_this_run:
-		gear.erase(id)
-		var slot: String = Items.ALL[id].slot
-		if equipped[slot] == id:
-			equipped[slot] = Items.STARTING_WEAPON if slot == "weapon" else ""
+		_part_with(id)
 	potions = maxi(potions - potions_this_run, 0)
 
 
@@ -177,6 +232,7 @@ func _reset() -> void:
 	friends = {}
 	town_message = ""
 	hero_died = false
+	inside = ""
 	_start_run()
 
 
@@ -225,9 +281,21 @@ func sleep() -> void:
 	_enter("dream", "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE])
 
 
+func go_inside(building: String) -> void:
+	inside = building
+	save_game()
+	change_scene("res://scenes/interior.tscn")
+
+
+func go_outside() -> void:
+	save_game()
+	change_scene("res://scenes/town.tscn")
+
+
 func _enter(next_phase: String, words: String) -> void:
 	if _changing:
 		return
+	inside = ""
 	phase = next_phase
 	save_game()
 	change_scene("res://scenes/%s.tscn" % next_phase, words)
@@ -329,7 +397,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _changing:
 		return
 	var scene := get_tree().current_scene
-	if event.is_action_pressed("sheet") and scene != null and scene.name in ["Crawl", "Town"] and not get_tree().paused:
+	if event.is_action_pressed("sheet") and scene != null and scene.name in ["Crawl", "Town", "Interior"] and not get_tree().paused:
 		sheet.open()
 		get_viewport().set_input_as_handled()
 		return

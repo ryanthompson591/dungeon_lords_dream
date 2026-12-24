@@ -34,6 +34,7 @@ const INPUT_BUFFER := 0.18
 const STRIDE := 1.75 # Metres between footsteps.
 
 var can_fight := true
+var on_grass := false
 var max_hitpoints := 100
 var hitpoints := 100
 var guard_used := 0
@@ -132,7 +133,7 @@ func _physics_process(delta: float) -> void:
 		_walked += _flat(get_real_velocity()).length() * delta
 		if _walked > STRIDE:
 			_walked = 0.0
-			Sfx.play("step" if can_fight else "step_grass")
+			Sfx.play("step_grass" if on_grass else "step")
 	_model.rotation.y = lerp_angle(_model.rotation.y, atan2(_facing.x, _facing.z), 1.0 - exp(-22.0 * delta))
 
 
@@ -148,7 +149,7 @@ func take_hit(from: Vector3, damage := 1) -> void:
 		Sfx.play("block")
 		Fx.float_text(get_parent(), global_position + Vector3.UP * 2.2, "Blocked", Color("9fd0ff"))
 		return
-	damage = maxi(roundi(damage * (1.0 - Game.item("armor").get("protection", 0.0))), 1)
+	damage = maxi(roundi(damage * (1.0 - Game.protection())), 1)
 	hitpoints = maxi(hitpoints - damage, 0)
 	Fx.float_text(get_parent(), global_position + Vector3.UP * 2.2, "-%d" % damage, Color("ff6a5e"))
 	if hitpoints == 0 and blessed:
