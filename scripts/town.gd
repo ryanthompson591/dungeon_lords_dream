@@ -24,6 +24,7 @@ var _busy := false
 var _built: Node3D
 var _panel := BuildPanel.new()
 var _screen := TownScreen.new()
+var _banner := UnlockBanner.new()
 var _corner := HBoxContainer.new() # Buttons for building and the town screen.
 var _crowd := TownCrowd.new()
 var _hero_speed := 0.0
@@ -71,6 +72,7 @@ func _ready() -> void:
 	if Game.town_message != "":
 		_hud.say(Game.town_message, 6.0)
 		Game.town_message = ""
+	_unlock()
 	if Game.hero_died:
 		_wake_up_sore()
 
@@ -215,7 +217,16 @@ func stop_building() -> void:
 	if not news.is_empty():
 		_hud.say("\n".join(news), 5.0)
 		_crowd.refresh(Game.town)
+	_unlock()
 	Game.save_game()
+
+
+## Unlocks whatever the town has grown enough for, and says so.
+func _unlock() -> void:
+	var new: Array[String] = Game.town.unlock()
+	if not new.is_empty():
+		Game.save_game()
+		_banner.announce(new)
 
 
 func _welcome(people: Array) -> String:
@@ -243,12 +254,12 @@ func _build_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("grid_remove"):
 		_erase()
 	elif event.is_action_pressed("tool_next") or event.is_action_pressed("tool_prev"):
-		var keys := _panel.buttons.keys()
+		var keys := _panel.tools()
 		choose_tool(keys[posmod(keys.find(tool) + (1 if event.is_action_pressed("tool_next") else -1), keys.size())])
 	elif event.is_action_pressed("build") or event.is_action_pressed("pause") or event.is_action_pressed("grid_done"):
 		stop_building()
-	elif event is InputEventKey and event.pressed and event.physical_keycode >= KEY_1 and event.physical_keycode < KEY_1 + _panel.buttons.size():
-		choose_tool(_panel.buttons.keys()[event.physical_keycode - KEY_1])
+	elif event is InputEventKey and event.pressed and event.physical_keycode >= KEY_1 and event.physical_keycode < KEY_1 + _panel.tools().size():
+		choose_tool(_panel.tools()[event.physical_keycode - KEY_1])
 	else:
 		var steps := {"move_left": Vector2i.LEFT, "move_right": Vector2i.RIGHT, "move_up": Vector2i.UP, "move_down": Vector2i.DOWN}
 		for action: String in steps:
@@ -441,6 +452,7 @@ func _build_ui() -> void:
 	_screen.learned.connect(func(_tech: String) -> void:
 		land.show_town(Game.town)
 		_show_gold())
+	ui.add_child(_banner)
 	ui.add_child(_screen)
 
 

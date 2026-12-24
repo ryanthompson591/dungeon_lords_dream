@@ -397,6 +397,7 @@ func _mouse() -> void:
 	Game.return_with_gold(0)
 	await _scene("Town")
 	var town = get_tree().current_scene
+	Game.town.unlocked["blacksmith"] = true
 	await _tap(KEY_B)
 	await _seconds(1.5)
 	await _drag(_on_town(Vector2i(1, 0)), _on_town(Vector2i(5, 0)), 3)
@@ -428,7 +429,10 @@ func _people() -> void:
 	Game.return_with_gold(0)
 	await _scene("Town")
 	var town = get_tree().current_scene
+	Game.town.unlocked["blacksmith"] = true
 	await _tap(KEY_B)
+	_expect(town._panel.tools() == ["road", "house", "cottage", "blacksmith", "erase"], "the panel shows only what is unlocked")
+	_expect(town._panel.tools().map(func(t: String): return town._panel._keys[t].text) == ["1", "2", "3", "4", "5"], "numbered in order")
 	await _seconds(1.5)
 	await _drag(_on_town(Vector2i(1, 0)), _on_town(Vector2i(6, 0)), 5)
 	await _click(town._panel.buttons["blacksmith"].get_global_rect().get_center())
@@ -445,6 +449,13 @@ func _people() -> void:
 	Game.town.new_day()
 	town._crowd.refresh(Game.town)
 	_expect(Game.town.people.size() == 7 and town._crowd.size() == 7, "the cottages fill up over a few nights")
+	town.start_building()
+	town.stop_building()
+	await _frames(2)
+	_expect(Game.town.unlocked.has("tavern") and town._banner.visible, "the tavern unlocks, with an announcement")
+	town.start_building()
+	_expect("tavern" in town._panel.tools(), "the tavern is in the build panel now")
+	town.stop_building()
 	var strayed := 0
 	var moved := {}
 	var joined: Dictionary = Game.town.joined_roads()
@@ -458,7 +469,7 @@ func _people() -> void:
 	_expect(moved.values().min() > 60, "all of them walk about")
 	await _tap(KEY_T)
 	_expect(town._screen.visible and get_tree().paused, "T opens the town screen")
-	await _click(town._screen.tabs["Learning"].get_global_rect().get_center())
+	await _click(town._screen.tabs["Tech tree"].get_global_rect().get_center())
 	var gold := Game.gold
 	await _click(town._screen.tech_buttons["masonry"].get_global_rect().get_center())
 	_expect(Game.gold == gold, "a tech needs the one before it")

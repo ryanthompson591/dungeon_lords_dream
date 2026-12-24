@@ -5,7 +5,9 @@ extends ColorRect
 
 signal learned(tech: String)
 
-const TAB_SIZE := Vector2(1040, 500)
+const TAB_SIZE := Vector2(1170, 500)
+const STEP := Vector2(236, 90) # From one step of the tree to the next.
+const CARD := Vector2(202, 76)
 
 var tabs := {} # Name -> Button
 var tech_buttons := {} # Key of TownTech.ALL -> Button
@@ -18,6 +20,7 @@ var _people := VBoxContainer.new()
 var _tree := Control.new()
 var _note := Ui.label("", 20, Color("ffb3a8"))
 var _job_icons := {}
+var _tech_states := {}
 
 
 func _ready() -> void:
@@ -39,7 +42,7 @@ func _ready() -> void:
 	_title.size_flags_horizontal = SIZE_EXPAND_FILL
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	top.add_child(_title)
-	for tab: String in ["Residents", "Learning"]:
+	for tab: String in ["Residents", "Tech tree"]:
 		var b := Ui.button(tab, show_tab.bind(tab))
 		b.toggle_mode = true
 		b.custom_minimum_size.x = 150
@@ -48,7 +51,7 @@ func _ready() -> void:
 	var close_button := Ui.button("Close (T)", close)
 	close_button.custom_minimum_size.x = 130
 	top.add_child(close_button)
-	_pages = {"Residents": _residents_page(), "Learning": _learning_page()}
+	_pages = {"Residents": _residents_page(), "Tech tree": _learning_page()}
 	for page: Control in _pages.values():
 		page.custom_minimum_size = TAB_SIZE
 		rows.add_child(page)
@@ -77,7 +80,7 @@ func _input(event: InputEvent) -> void:
 func show_tab(which: String) -> void:
 	Ui.show_choice(tabs, which)
 	tabs[which].grab_focus()
-	_note.text = ""
+	_say("Buildings unlock by themselves as the town grows. Lessons cost gold.", Ui.PARCHMENT)
 	for tab: String in _pages:
 		_pages[tab].visible = tab == which
 
@@ -126,7 +129,7 @@ func _residents_page() -> Control:
 	_facts.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	left.add_child(_facts)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.x = 330
+	scroll.custom_minimum_size.x = 400
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.focus_mode = FOCUS_ALL
 	_people.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -163,49 +166,79 @@ func _job_card(job: String) -> Control:
 	return card
 
 
-# --- Learning ----------------------------------------------------------------
+# --- Tech tree ---------------------------------------------------------------
 
 func _learning_page() -> Control:
 	var page := VBoxContainer.new()
+	_note.custom_minimum_size.y = 34
 	page.add_child(_note)
 	_tree.size_flags_vertical = SIZE_EXPAND_FILL
 	page.add_child(_tree)
 	_tree.draw.connect(_draw_links)
-	var column := 0
-	for branch: String in TownTech.BRANCHES:
-		var head := Ui.label(branch, 26, Ui.PARCHMENT, true)
-		head.position = Vector2(column * 350, 0)
-		head.size.x = 320
-		_tree.add_child(head)
-		var row := 0
-		for id: String in TownTech.BRANCHES[branch]:
-			var b := Ui.button("", _learn.bind(id))
-			b.position = Vector2(column * 350, 44 + row * 142)
-			b.custom_minimum_size = Vector2(320, 112)
-			b.add_theme_font_size_override("font_size", 18)
-			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_tree.add_child(b)
-			tech_buttons[id] = b
-			row += 1
-		column += 1
+	for id: String in TownTech.ALL:
+		var b := Ui.button("", _learn.bind(id))
+		b.position = Vector2(TownTech.ALL[id].at) * STEP + Vector2(6, 4)
+		b.custom_minimum_size = CARD
+		b.mouse_entered.connect(_explain.bind(id))
+		b.focus_entered.connect(_explain.bind(id))
+		_tree.add_child(b)
+		tech_buttons[id] = b
+		var row := HBoxContainer.new()
+		row.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 6)
+		row.mouse_filter = MOUSE_FILTER_IGNORE
+		b.add_child(row)
+		if TownTech.is_building(id):
+			row.add_child(ModelIcon.of_building(id, 60))
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = SIZE_EXPAND_FILL
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		words.add_theme_constant_override("separation", -2)
+		words.mouse_filter = MOUSE_FILTER_IGNORE
+		row.add_child(words)
+		words.add_child(Ui.label(TownTech.name_of(id).replace("Adventurers guild", "Guild"), 20))
+		_tech_states[id] = Ui.label("", 16)
+		words.add_child(_tech_states[id])
 	return page
 
 
 func _show_tech(id: String, town: TownLayout) -> void:
-	var tech: Dictionary = TownTech.ALL[id]
-	var why := TownTech.why_not(id, town, Game.gold)
-	var known := town.knows(id)
+	var step: Dictionary = TownTech.ALL[id]
+	var building := TownTech.is_building(id)
+	var has := TownTech.has(id, town)
+	var ready := has or (not building and TownTech.why_not(id, town, Game.gold) == "")
+	var state := "%d residents" % step.people
+	if has:
+		state = ("Built" if town.has_any(id) else "Unlocked") if building else "Learned"
+	elif not building:
+		state = "%d gold, %s" % [step.cost, state]
+	_tech_states[id].text = state
+	_tech_states[id].add_theme_color_override("font_color", Color("8fd08a") if has else Ui.GOLD)
 	var b: Button = tech_buttons[id]
-	b.text = "%s\n%s\n%s" % [tech.name, tech.does, "Learned" if known else "%d gold, %d residents" % [tech.cost, tech.people]]
-	var edge := Color("6fb56a") if known else (Ui.GOLD if why == "" else Color("4d4468"))
-	b.add_theme_stylebox_override("normal", Ui.box(Color("26392e") if known else Color("2c2740"), edge))
-	b.add_theme_color_override("font_color", Ui.PARCHMENT if known or why == "" else Color("8f88a8"))
+	b.add_theme_stylebox_override("normal", Ui.box(Color("26392e") if has else Color("2c2740"), Color("6fb56a") if has else (Ui.GOLD if ready else Color("4d4468"))))
+	b.get_child(0).modulate = Color.WHITE if ready else Color(1, 1, 1, 0.55)
+
+
+## Says what a step gives and what it still needs, above the tree.
+func _explain(id: String) -> void:
+	var town: TownLayout = Game.town
+	var text := "%s: %s" % [TownTech.name_of(id), TownTech.what_it_does(id)]
+	if not TownTech.has(id, town):
+		text += "   " + (TownTech.missing(id, town) if TownTech.is_building(id) else TownTech.why_not(id, town, Game.gold))
+	_say(text, Ui.PARCHMENT)
+
+
+func _say(text: String, color: Color) -> void:
+	_note.text = text
+	_note.add_theme_color_override("font_color", color)
 
 
 func _learn(id: String) -> void:
+	if TownTech.is_building(id):
+		_say("%s is ready to build. Close this and press B." % TownTech.name_of(id) if TownTech.has(id, Game.town) else TownTech.missing(id, Game.town), Ui.PARCHMENT)
+		return
 	var why := TownTech.why_not(id, Game.town, Game.gold)
-	_note.text = why
 	if why != "":
+		_say(why, Color("ffb3a8"))
 		Sfx.play("deny")
 		return
 	Game.gold -= TownTech.ALL[id].cost
@@ -214,12 +247,15 @@ func _learn(id: String) -> void:
 	Music.sting("built")
 	learned.emit(id)
 	refresh()
+	_explain(id)
 
 
 func _draw_links() -> void:
 	for id: String in tech_buttons:
-		var first := TownTech.before(id)
-		if first != "":
-			var from: Button = tech_buttons[first]
-			var x := from.position.x + from.size.x / 2
-			_tree.draw_line(Vector2(x, from.position.y + from.size.y), Vector2(x, tech_buttons[id].position.y), Color("6fb56a") if Game.town.knows(first) else Color("4d4468"), 5.0)
+		var first: String = TownTech.ALL[id].after
+		if first == "":
+			continue
+		var from: Vector2 = tech_buttons[first].position + Vector2(CARD.x, CARD.y / 2)
+		var to: Vector2 = tech_buttons[id].position + Vector2(0, CARD.y / 2)
+		var bend := from.x + (STEP.x - CARD.x) / 2
+		_tree.draw_polyline(PackedVector2Array([from, Vector2(bend, from.y), Vector2(bend, to.y), to]), Color("6fb56a") if TownTech.is_done(first, Game.town) else Color("4d4468"), 4.0)

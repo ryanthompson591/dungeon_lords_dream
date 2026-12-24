@@ -10,6 +10,8 @@ const ICON := 74
 var buttons := {} # Tool -> Button
 
 var _prices := {}
+var _keys := {}
+var _more := Ui.label("More unlock\nas the town\ngrows", 16, Color("a99fc8"))
 var _hint := Ui.label("", 22, Color("ffb3a8"))
 var _tip := Ui.label("", 20)
 
@@ -33,6 +35,7 @@ func _ready() -> void:
 	for kind: String in TownLayout.BUILDINGS:
 		_card(bar, kind, TownLayout.BUILDINGS[kind].name.replace("Adventurers guild", "Guild"), ModelIcon.of_building(kind, ICON))
 	_card(bar, "erase", "Clear", _clear_icon())
+	bar.add_child(_more)
 	var finish := Ui.button("Done\n(B)", done.emit)
 	finish.focus_mode = FOCUS_NONE
 	finish.custom_minimum_size.x = 84
@@ -56,16 +59,26 @@ func _card(bar: Container, tool: String, title: String, icon: Control) -> void:
 	stack.add_child(Ui.label(title, 17))
 	_prices[tool] = Ui.label("", 18, Ui.GOLD)
 	stack.add_child(_prices[tool])
-	var key := Ui.label(str(buttons.size() + 1), 15, Color("a99fc8"))
+	var key := Ui.label("", 15, Color("a99fc8"))
+	_keys[tool] = key
 	key.position = Vector2(8, 3)
 	b.add_child(key)
 	bar.add_child(b)
 	buttons[tool] = b
 
 
-## Updates prices, and dims whatever can't be bought now.
+## The tools on show, in order. The number keys follow the same order.
+func tools() -> Array:
+	return buttons.keys().filter(func(tool: String): return buttons[tool].visible)
+
+
+## Shows what is unlocked, updates prices, and dims whatever can't be bought now.
 func refresh(town: TownLayout, gold: int) -> void:
+	_more.visible = town.unlocked.size() < TownLayout.BUILDINGS.size()
 	for tool: String in buttons:
+		buttons[tool].visible = tool in ["road", "erase"] or town.unlocked.has(tool)
+	for tool: String in tools():
+		_keys[tool].text = str(tools().find(tool) + 1)
 		var price := 0
 		var built := false
 		if tool == "road":
