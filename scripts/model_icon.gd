@@ -41,7 +41,7 @@ func _ready() -> void:
 	stage.own_world_3d = true
 	stage.transparent_bg = true
 	stage.msaa_3d = Viewport.MSAA_4X
-	stage.render_target_update_mode = SubViewport.UPDATE_ONCE
+	stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(stage)
 	stage.add_child(_model)
 	var anim: AnimationPlayer = _model.find_child("AnimationPlayer", true, false)
@@ -63,3 +63,7 @@ func _ready() -> void:
 	stage.add_child(camera)
 	camera.look_at_from_position(look + _from.normalized() * 20.0, look)
 	texture = stage.get_texture()
+	# The model takes up its pose a moment later, so wait for that before the picture is taken.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	stage.render_target_update_mode = SubViewport.UPDATE_ONCE
