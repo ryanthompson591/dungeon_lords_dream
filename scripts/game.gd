@@ -2,6 +2,7 @@ extends Node
 ## Everything that outlives a scene: gold, the day, the dungeon, saving, fades and pausing.
 
 signal gear_changed
+signal skills_changed
 
 ## The dungeon's own currency, spent on tunnels, monsters and chests. A day's worth, nightly plus
 ## what the crawl earns, should buy about 15 tunnels, 2 monsters and a chest.
@@ -37,6 +38,7 @@ var town := TownLayout.new()
 var gear: Array = [Items.STARTING_WEAPON] # Item ids the hero owns.
 var equipped := {"weapon": Items.STARTING_WEAPON, "shield": "", "armor": "", "charm": ""}
 var sharpened := {} # Item id -> times upgraded by the blacksmith.
+var skills := {} # Skill -> points spent on it. See skills.gd.
 var potions := 0
 var slain := 0
 var bosses_beaten: Array = [] # Kinds of boss beaten at least once.
@@ -47,7 +49,7 @@ var potions_this_run := 0
 
 ## What has happened in the dungeon since the hero last slept. He can come and go, and it stays as he left it.
 ## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. doors: tiles of open doors. wounds: hitpoints lost.
-const FRESH_DAY := {"slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "blessing_used": false, "visits": 0, "fell": false}
+const FRESH_DAY := {"slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "visits": 0, "fell": false}
 var today := FRESH_DAY.duplicate(true)
 
 var phase := "dream" # The scene to resume: dream, crawl or town.
@@ -98,6 +100,28 @@ func max_hitpoints() -> int:
 ## Wounds last until he sleeps.
 func hitpoints_now() -> int:
 	return maxi(max_hitpoints() - int(today.wounds), 1)
+
+
+func skill(id: String) -> int:
+	return Skills.rank(id, level, skills)
+
+
+func skill_points() -> int:
+	return Skills.points(level, skills)
+
+
+func learn(id: String) -> bool:
+	if Skills.why_not(id, level, skills) != "":
+		return false
+	skills[id] = int(skills.get(id, 0)) + 1
+	if phase == "town":
+		save_game()
+	skills_changed.emit()
+	return true
+
+
+func max_mana() -> int:
+	return Skills.MANA + Skills.MANA_PER_LEVEL * (level - 1)
 
 
 func xp_needed() -> int:
@@ -243,6 +267,7 @@ func _reset() -> void:
 	gear = [Items.STARTING_WEAPON]
 	equipped = {"weapon": Items.STARTING_WEAPON, "shield": "", "armor": "", "charm": ""}
 	sharpened = {}
+	skills = {}
 	potions = 0
 	slain = 0
 	bosses_beaten = []
@@ -378,7 +403,7 @@ func save_game() -> void:
 	file.store_string(JSON.stringify({
 		"version": SAVE_VERSION, "phase": phase, "day": day, "gold": gold, "reverie": reverie,
 		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
-		"gear": gear, "equipped": equipped, "sharpened": sharpened, "potions": potions,
+		"gear": gear, "equipped": equipped, "sharpened": sharpened, "skills": skills, "potions": potions,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
 		"friends": friends,
 	}))
@@ -408,6 +433,8 @@ func load_game() -> bool:
 	equipped.merge(data.equipped, true) # Older saves have no armor slot.
 	for id: String in data.sharpened:
 		sharpened[id] = int(data.sharpened[id])
+	for id: String in data.get("skills", {}): # Older saves have none, so their levels become points to spend.
+		skills[id] = int(data.skills[id])
 	potions = int(data.potions)
 	for id: String in data.get("friends", {}):
 		friends[id] = {"heard": int(data.friends[id].heard), "day": int(data.friends[id].day)}
@@ -436,8 +463,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _changing:
 		return
 	var scene := get_tree().current_scene
-	if event.is_action_pressed("sheet") and scene != null and scene.name in ["Crawl", "Town", "Interior"] and not get_tree().paused:
-		sheet.open()
+	var page := "Skills" if event.is_action_pressed("skills") else ("Gear" if event.is_action_pressed("sheet") else "")
+	if page != "" and scene != null and scene.name in ["Crawl", "Town", "Interior"] and not get_tree().paused:
+		sheet.open(page)
 		get_viewport().set_input_as_handled()
 		return
 	if not event.is_action_pressed("pause"):

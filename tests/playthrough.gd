@@ -14,6 +14,8 @@ extends Node
 ## people: build for people, watch them walk the roads, and learn a town tech
 ## indoors: go into every building, trade with the smith, talk to an adventurer and sleep in bed
 ## duels:  fight many skeletons skilfully and by mashing, and report how each goes
+## skills: use every skill and spell with its key, and the skills page
+## gifted: the same fights with and without what a hero of that level has learned, to see how much it helps
 ## newfoes: the same for the other kinds of monster
 
 const MISSES := 0.25
@@ -23,6 +25,7 @@ const NEW_FOES := [[["boneling"], "dagger", true], [["burster"], "dagger", true]
 
 var _held := {}
 var _failed := false
+var _gifted := false # Whether the bot uses his skills and spells in fights.
 var _spotted := {} # Monster -> whether the bot noticed its current wind-up. Like a person, it misses some.
 
 
@@ -47,6 +50,8 @@ func _run(mode: String) -> void:
 		"land": await _land()
 		"duels": await _duels(OLD_FOES)
 		"newfoes": await _duels(NEW_FOES)
+		"skills": await _skills()
+		"gifted": await _compare_gifted()
 		"people": await _people()
 		"indoors": await _indoors()
 	DirAccess.remove_absolute(Game.save_path)
@@ -706,6 +711,211 @@ func _duels(match_ups: Array) -> void:
 				_expect(wins >= rounds * 0.75, "a careful player usually wins that")
 
 
+## Presses the key of whichever skill or spell helps now, like a player who remembers half the time.
+func _use_gifts(hero: Hero, foe: Monster) -> bool:
+	if hero.state != Hero.State.MOVE or randf() > 0.5:
+		return false
+	var near := hero._enemies_within(3.0).size()
+	for try: Array in [["mend", KEY_3, hero.hitpoints < hero.max_hitpoints * 0.5], ["whirl", KEY_F, near >= 2 or foe is Boss], ["star", KEY_4, foe.health > 60], ["frost", KEY_2, near >= 2]]:
+		var ready: bool = hero.whirl_wait() <= 0.0 if try[0] == "whirl" else (Game.skill(try[0]) > 0 and hero.mana() >= Skills.ALL[try[0]].mana)
+		if Game.skill(try[0]) > 0 and ready and try[2]:
+			await _tap(try[1])
+			return true
+	return false
+
+
+func _compare_gifted() -> void:
+	var only := OS.get_cmdline_user_args().slice(1) # Fights to run: how many monsters, or the boss. Nothing means all.
+	# [monsters, weapon, hero level, what he has learned]
+	for f: Array in [
+			[["warrior", "mage"], "sword", 3, {"roll": 1, "block": 1}],
+			[["skeleton", "mage", "skeleton"], "sword", 5, {"roll": 1, "block": 1, "whirl": 1, "bolt": 0}],
+			[["warrior", "mage", "warrior", "skeleton", "mage"], "greatsword", 8, {"roll": 2, "whirl": 2, "bolt": 1, "frost": 1}]]:
+		if only.is_empty() or str(f[0].size()) in only:
+			await _compare(" + ".join(f[0]), f[1], f[2], f[3], 16, _simple_dungeon.bind(f[0]), _at(15, 3))
+	for f: Array in [["captain", "sword", 4, {"roll": 1, "whirl": 1}], ["archmage", "greatsword", 7, {"roll": 2, "whirl": 2, "bolt": 1}], ["king", "greataxe", 11, {"roll": 3, "whirl": 3, "bolt": 2, "mend": 1}]]:
+		if only.is_empty() or f[0] in only:
+			await _compare(f[0], f[1], f[2], f[3], 12, _hall.bind(f[0]), _at(15, 6))
+
+
+func _compare(called: String, weapon: String, level: int, learned: Dictionary, rounds: int, build: Callable, goal: Vector2i) -> void:
+	for gifted: bool in [false, true]:
+		var wins := 0
+		var left := 0
+		var time := 0.0
+		for i in rounds:
+			Game._reset()
+			Game.level = level
+			Game.gain_item(weapon)
+			Game.skills = learned.duplicate() if gifted else {}
+			_gifted = gifted
+			build.call()
+			Game.phase = "crawl"
+			get_tree().change_scene_to_file("res://scenes/crawl.tscn")
+			await _scene("Crawl")
+			seed(i)
+			var hero: Hero = get_tree().current_scene.hero
+			var began := Engine.get_physics_frames()
+			await _travel(goal, true)
+			time += (Engine.get_physics_frames() - began) / 60.0
+			if hero.hitpoints > 0:
+				wins += 1
+				left += hero.hitpoints
+			else:
+				await _scene("Town")
+		print("  %s, %s, level %d, %s: won %d of %d, %d hitpoints left, %.0f s" % [called, weapon, level, "with skills" if gifted else "without", wins, rounds, left / maxi(wins, 1), time / rounds])
+	_gifted = false
+
+
+func _hall(boss: String) -> void:
+	for y in range(2, 17):
+		for x in (range(12, 19) if y < 10 else [15]):
+			Game.layout.dig(_at(x, y))
+	Game.layout.place(boss, _at(15, 5))
+
+
+## Puts a hero of this level, alone with some monsters that hold still, two metres north of him.
+func _practice(kinds: Array, level: int, learned: Dictionary) -> Array:
+	Game._reset()
+	Game.level = level
+	Game.skills = learned
+	_simple_dungeon(kinds)
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	var hero: Hero = get_tree().current_scene.hero
+	hero.position = DungeonView.tile_center(_at(15, 14))
+	var foes := get_tree().get_nodes_in_group("enemies")
+	for m: Monster in foes:
+		m.position = hero.position + Vector3(0, 0, -2)
+	_hold_still(foes)
+	await _frames(3)
+	return foes
+
+
+func _hold_still(foes: Array) -> void:
+	for m: Monster in foes:
+		m.health = 1000
+		m.state = Monster.State.STAGGER
+		m._timer = 999.0
+
+
+func _skills() -> void:
+	# Before he has learned anything, the keys do nothing.
+	var foes := await _practice(["skeleton"], 1, {})
+	var hero: Hero = get_tree().current_scene.hero
+	for key in [KEY_F, KEY_1, KEY_2, KEY_3, KEY_4]:
+		await _tap(key)
+		await _seconds(0.3)
+	_hold(KEY_L, true)
+	await _frames(5)
+	_expect(hero.state == Hero.State.MOVE and foes[0].health == 1000 and hero.mana_used == 0, "keys do nothing before he learns their skills")
+	_hold(KEY_L, false)
+	# Rolling: longer once learned, and through monsters at rank 3.
+	var lengths := []
+	for rank in [0, 1, 3]:
+		foes = await _practice(["skeleton"], 8, {"roll": rank})
+		hero = get_tree().current_scene.hero
+		if rank < 3:
+			foes[0].position.z -= 12
+			foes[0].state = Monster.State.DORMANT
+		var from := hero.position
+		_steer(Vector3.FORWARD)
+		await _tap(KEY_SPACE)
+		_steer(Vector3.ZERO)
+		await _seconds(0.6)
+		lengths.append(from.distance_to(hero.position))
+	_expect(lengths[1] > lengths[0] * 1.12, "a learned roll goes further (%.1f m, then %.1f m)" % [lengths[0], lengths[1]])
+	_expect(hero.position.z < foes[0].position.z and foes[0]._timer < 1.0 and hero.collision_mask == 5 and hero.collision_layer == 2, "at rank 3 he rolls through a monster and staggers it")
+	# Blocking.
+	for rank in [1, 3]:
+		foes = await _practice(["skeleton"], 8, {"block": rank})
+		hero = get_tree().current_scene.hero
+		_hold(KEY_L, true)
+		await _seconds(0.5)
+		_expect(hero.state == Hero.State.BLOCK, "he raises his guard")
+		var before := hero.hitpoints
+		hero.take_hit(foes[0].global_position, 40)
+		_expect(before - hero.hitpoints == {1: 20, 3: 8}[rank] and hero.state == Hero.State.BLOCK, "at rank %d it stops part of a blow" % rank)
+		await _seconds(0.5)
+		before = hero.hitpoints
+		hero.take_hit(hero.global_position + Vector3(0, 0, 2), 10)
+		_expect(before - hero.hitpoints == 10, "but nothing from behind")
+		_hold(KEY_L, false)
+		await _seconds(1.5)
+		_hold(KEY_L, true)
+		await _frames(4)
+		before = hero.hitpoints
+		hero.take_hit(foes[0].global_position, 40)
+		_expect(before - hero.hitpoints == {1: 20, 3: 0}[rank], "the last moment %s" % ("is no better yet at rank 1" if rank == 1 else "stops everything at rank 3"))
+		_expect(rank == 1 or foes[0]._timer < 2.0, "and stuns the attacker")
+		_hold(KEY_L, false)
+		await _seconds(0.3)
+	# The whirling cut hits those behind him too, then has to rest.
+	foes = await _practice(["skeleton", "warrior"], 4, {"whirl": 1})
+	hero = get_tree().current_scene.hero
+	foes[1].position = hero.position + Vector3(0, 0, 1.8)
+	await _tap(KEY_F)
+	await _seconds(0.8)
+	var health: int = foes[0].health
+	_expect(health < 1000 and foes[1].health < 1000, "the whirling cut hits in front and behind")
+	await _tap(KEY_F)
+	await _seconds(0.8)
+	_expect(foes[0].health == health, "and can't be used again at once")
+	# Spells.
+	foes = await _practice(["skeleton", "guard"], 13, {})
+	hero = get_tree().current_scene.hero
+	foes[0].position.z -= 3.0
+	foes[1].position.z -= 5.0
+	await _tap(KEY_1)
+	await _seconds(1.0)
+	_expect(foes[0].health == 1000 - int(Skills.number("bolt", "damage", 1)) and foes[1].health == 1000, "the dream bolt flies to the closest enemy")
+	_expect(hero.mana() == Game.max_mana() - 10, "and costs 10 mana")
+	foes[0].position.z = hero.position.z - 2.0
+	foes[1].position = hero.position + Vector3(1.0, 0, -2)
+	_hold_still(foes)
+	await _tap(KEY_2)
+	await _seconds(0.6)
+	_expect(foes[0].health == 1000 - int(Skills.number("frost", "damage", 1)) and foes[0]._pace() < 1.0 and foes[1]._pace() < 1.0, "the frost ring hurts and slows them")
+	await _seconds(3.2)
+	_expect(foes[0]._pace() == 1.0 and Fx.meshes(foes[0]._model).all(func(m): return m.material_overlay == null), "for 3 seconds")
+	hero.mana_used = 0
+	hero.hitpoints = 50
+	hero._invincible = 99.0
+	await _tap(KEY_3)
+	await _seconds(0.6)
+	_expect(hero.hitpoints == 75, "mend heals 25")
+	foes[0].position = hero.position + Vector3(-0.8, 0, -3)
+	foes[1].position = hero.position + Vector3(0.8, 0, -3)
+	_hold_still(foes)
+	hero.mana_used = 0
+	await _tap(KEY_4)
+	await _seconds(1.4)
+	_expect(foes[0].health == 930 and foes[1].health == 930, "the falling star hits everything around it, shield or not")
+	hero.mana_used = Game.max_mana()
+	await _tap(KEY_1)
+	await _seconds(0.5)
+	_expect(hero.mana() == 0, "no mana, no spell")
+	foes[1].position.z -= 8.0
+	foes[0].position = hero.position + Vector3(0, 0, -1.6)
+	_hold_still(foes)
+	await _tap(KEY_J)
+	await _seconds(0.7)
+	_expect(hero.mana() == Skills.MANA_PER_BLOW, "a blow that lands gives some back")
+	await _leave()
+	_expect(int(Game.today.mana_used) == Game.max_mana() - Skills.MANA_PER_BLOW, "spent mana is remembered until he sleeps")
+	# The skills page.
+	await _tap(KEY_V)
+	_expect(Game.sheet.visible and Game.sheet._page == "Skills", "V opens the skills page")
+	var points := Game.skill_points()
+	var row: Button = Game.sheet._skills.find_children("*", "Button", true, false)[0]
+	await _click(row.get_global_rect().get_center())
+	_expect(Game.skill("roll") == 1 and Game.skill_points() == points - 1, "clicking a skill spends a point on it")
+	await _tap(KEY_C)
+	_expect(Game.sheet._page == "Gear" and Game.sheet.visible, "C turns to the gear")
+	await _tap(KEY_C)
+	_expect(not Game.sheet.visible and not get_tree().paused, "and C again closes it")
+
+
 func _bosses() -> void:
 	# [boss, weapon, hero level]
 	for fight: Array in [["captain", "sword", 4], ["archmage", "greatsword", 7], ["king", "greataxe", 11]]:
@@ -812,10 +1022,14 @@ func _fight(careful: bool) -> void:
 			if threat._timer < 0.12 or threat.bolt_range <= 0:
 				await _tap(KEY_SPACE)
 		elif gap.length() > weapon_reach * 0.85:
+			if _gifted and gap.length() > 3.5 and gap.length() < Hero.SPELL_RANGE and Game.skill("bolt") > 0 and hero.mana() >= Skills.ALL.bolt.mana and hero.state == Hero.State.MOVE and hero._clear_line(foe):
+				await _tap(KEY_1)
 			_steer(gap)
 		else:
 			_steer(Vector3.ZERO)
-			if foe.state != Monster.State.RISING and not (careful and foe is BoneGuard and foe.is_guarding()):
+			if _gifted and foe.state != Monster.State.RISING and await _use_gifts(hero, foe):
+				pass
+			elif foe.state != Monster.State.RISING and not (careful and foe is BoneGuard and foe.is_guarding()):
 				await _tap(KEY_J)
 		await get_tree().physics_frame
 		frames += 1

@@ -1,8 +1,9 @@
 class_name Hud
 extends CanvasLayer
-## Hitpoint and experience bars, shield, potions, gold, the "press E" prompt and short messages, used in the crawl and in town.
+## Hitpoint and experience bars, shield, potions, gold, mana, skills, the "press E" prompt and short messages, used in the crawl and in town.
 
 const BAR := Vector2(380, 28)
+const SLOT := 52.0 # Skill pictures.
 const BOSS_BAR := Vector2(560, 16)
 
 var _bar: Control
@@ -13,6 +14,9 @@ var _potions := 0
 var _boss := ""
 var _boss_hp := 0
 var _boss_hp_max := 1
+var _skills: Control
+var _hero: Hero
+var _points := Ui.label("", 22, Ui.GOLD)
 var _gold := Ui.label("", 26, Ui.GOLD)
 var _prompt := Ui.label("", 26)
 var _message := Ui.label("", 30, Ui.PARCHMENT, true)
@@ -25,6 +29,14 @@ func _ready() -> void:
 	add_child(_bar)
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skills = Control.new()
+	_skills.draw.connect(_draw_skills)
+	add_child(_skills)
+	_skills.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_skills.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(Ui.pin(_points, Control.PRESET_BOTTOM_LEFT, 20))
+	Game.skills_changed.connect(_show_points)
+	_show_points()
 	_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(Ui.pin(_gold, Control.PRESET_TOP_RIGHT, 20))
 	add_child(Ui.pin(_prompt, Control.PRESET_CENTER_BOTTOM, 70))
@@ -37,6 +49,25 @@ func set_hero(now: int, most: int, guard: int, potions: int) -> void:
 	_guard = guard
 	_potions = potions
 	_bar.queue_redraw()
+	_show_points()
+
+
+## Shows the mana bar and what he has learned, in the bottom left corner.
+func show_skills_of(hero: Hero) -> void:
+	_hero = hero
+	hero.mana_changed.connect(_skills.queue_redraw)
+	Game.skills_changed.connect(_skills.queue_redraw)
+	_points.position.y -= SLOT + 74
+
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(_hero) and _hero.whirl_wait() > 0.0:
+		_skills.queue_redraw()
+
+
+func _show_points() -> void:
+	var n := Game.skill_points()
+	_points.text = "" if n == 0 else "%d skill point%s to spend  (V)" % [n, "" if n == 1 else "s"]
 
 
 ## An empty name hides the boss's bar.
@@ -105,6 +136,36 @@ func _draw_boss() -> void:
 	var at := bar.position + Vector2(0, -10)
 	_bar.draw_string_outline(Ui.TITLE_FONT, at, _boss, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, 24, 6, Ui.INK)
 	_bar.draw_string(Ui.TITLE_FONT, at, _boss, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, 24, Ui.PARCHMENT)
+
+
+## Drawn up from the bottom left corner of the screen. Spells he can't afford are grey.
+func _draw_skills() -> void:
+	if not is_instance_valid(_hero):
+		return
+	var font := _message.get_theme_default_font()
+	var known := Skills.ALL.keys().filter(func(id: String): return id != "roll" and Game.skill(id) > 0)
+	var at := Vector2(20, -SLOT - 40)
+	for id: String in known:
+		var spell := Skills.is_spell(id)
+		var box := Rect2(at, Vector2(SLOT, SLOT))
+		SkillIcon.picture(_skills, id, box, not spell or _hero.mana() >= Skills.ALL[id].mana)
+		if id == "whirl" and _hero.whirl_wait() > 0.0:
+			_skills.draw_rect(Rect2(at, Vector2(SLOT, SLOT * _hero.whirl_wait())), Color(0.05, 0.04, 0.1, 0.75))
+		if spell and id == _hero.chosen_spell and not Input.get_connected_joypads().is_empty():
+			_skills.draw_rect(box.grow(2), Ui.GOLD, false, 3.0)
+		var key := {"block": "RMB"}.get(id, Skills.key_name(id)) as String
+		_skills.draw_string_outline(font, at + Vector2(0, SLOT + 22), key, HORIZONTAL_ALIGNMENT_CENTER, SLOT, 20, 6, Ui.INK)
+		_skills.draw_string(font, at + Vector2(0, SLOT + 22), key, HORIZONTAL_ALIGNMENT_CENTER, SLOT, 20, Ui.PARCHMENT)
+		at.x += SLOT + 10
+	if known.any(Skills.is_spell):
+		var most := Game.max_mana()
+		var bar := Rect2(20, -SLOT - 72, 3.5 * SLOT + 30, 18)
+		_skills.draw_rect(bar.grow(3), Ui.INK)
+		_skills.draw_rect(bar, Color("23284a"))
+		_skills.draw_rect(Rect2(bar.position, Vector2(bar.size.x * _hero.mana() / most, bar.size.y)), Color("4f7fe8"))
+		var words := "%d / %d" % [_hero.mana(), most]
+		_skills.draw_string_outline(font, bar.position + Vector2(0, 15), words, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, 17, 5, Ui.INK)
+		_skills.draw_string(font, bar.position + Vector2(0, 15), words, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, 17, Ui.PARCHMENT)
 
 
 func _shield(at: Vector2, size: float, color: Color) -> void:

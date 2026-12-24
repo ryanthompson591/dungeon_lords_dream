@@ -35,6 +35,7 @@ const TRACKS_FOR := 0.5 # How much of a wind-up it keeps turning to follow the h
 const TRACKING := 4.0 # Radians a second.
 const ALERT_RANGE := 7.0 # Waking up wakes others this close, if they can see it.
 const LEADS_BY := 0.6 # How well bolts are aimed ahead of a running hero, from 0 to 1.
+const CHILLED_PACE := 0.35 # How fast everything is for a monster slowed by frost.
 const HEALTH_PER_DEPTH := 0.25
 const DAMAGE_PER_DEPTH := 0.12
 
@@ -54,6 +55,7 @@ var _sidestep := 0.0
 var _sidestep_turn := 1.0
 var _push := Vector3.ZERO
 var _facing := Vector3.BACK
+var _chill := 0.0 # Seconds left of being slowed by frost.
 var _warning: MeshInstance3D
 var _warning_paint: StandardMaterial3D
 
@@ -84,7 +86,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_timer -= delta
+	var pace := _pace()
+	_chill -= delta
+	_timer -= delta * pace
+	_anim.speed_scale = pace
 	_push = _push.move_toward(Vector3.ZERO, 40.0 * delta)
 	var hero: Hero = get_tree().get_first_node_in_group("hero")
 	var move := Vector3.ZERO
@@ -119,7 +124,7 @@ func _physics_process(delta: float) -> void:
 					_wind_up(windup_time * 0.75)
 				else:
 					state = State.CHASE
-	velocity = move + _push
+	velocity = move * pace + _push
 	velocity.y = 0.0 if is_on_floor() else -12.0
 	if state != State.DORMANT:
 		var before := global_position
@@ -173,6 +178,29 @@ func take_hit(from: Vector3, amount: int, push: float) -> void:
 	_timer = stagger_time
 	_anim.stop(true)
 	_anim.play("Hit_A", 0.05, 2.0)
+
+
+## Slows it down for a while: walking, winding up and recovering.
+func chill(seconds: float) -> void:
+	_chill = maxf(_chill, seconds)
+	Fx.frost(_model, seconds)
+
+
+## Knocks it out of whatever it is doing.
+func stun(seconds: float) -> void:
+	if state in [State.DORMANT, State.DEAD, State.SPECIAL]:
+		return
+	_warning.visible = false
+	_hits_taken = 0
+	state = State.STAGGER
+	_timer = seconds
+	_anim.stop(true)
+	_anim.play("Hit_A", 0.05, 1.0)
+
+
+## How fast time passes for it. A leap or a charge can't be slowed halfway.
+func _pace() -> float:
+	return CHILLED_PACE if _chill > 0.0 and state != State.SPECIAL else 1.0
 
 
 ## Chooses to attack, close in or back off. Returns how to move.
@@ -269,7 +297,6 @@ func _strike(hero: Hero) -> void:
 	_timer = recover_time
 	_hits_taken = 0
 	_warning.visible = false
-	_anim.speed_scale = 1.0
 	if bolt_range > 0:
 		_throw(_facing)
 		Sfx.play_at("bolt", global_position)

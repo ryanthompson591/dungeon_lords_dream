@@ -7,6 +7,7 @@ const HIT_RADIUS := 0.75
 var velocity := Vector3.ZERO
 var damage := 20
 var distance := 16.0
+var color := Color("b98cff")
 
 
 func _ready() -> void:
@@ -14,10 +15,10 @@ func _ready() -> void:
 	ball.mesh = SphereMesh.new()
 	ball.mesh.radius = 0.28
 	ball.mesh.height = 0.56
-	ball.material_override = Fx.flat(Color("b98cff"))
+	ball.material_override = Fx.flat(color)
 	add_child(ball)
 	var glow := OmniLight3D.new()
-	glow.light_color = Color("a070ff")
+	glow.light_color = color
 	glow.light_energy = 1.5
 	glow.omni_range = 4.0
 	add_child(glow)
@@ -31,15 +32,22 @@ func _physics_process(delta: float) -> void:
 		_pop()
 		return
 	global_position += step
+	if _touch():
+		_pop()
+
+
+## Hurts whatever it has reached. Returns whether that uses it up.
+func _touch() -> bool:
 	var hero: Hero = get_tree().get_first_node_in_group("hero")
 	if hero.state in [Hero.State.DODGE, Hero.State.DEAD]:
-		return
+		return false
 	if Hero._flat(hero.global_position - global_position).length() < HIT_RADIUS:
 		hero.take_hit(global_position - velocity.normalized(), damage)
-		_pop()
+		return true
+	return false
 
 
 func _pop() -> void:
 	Sfx.play_at("bolt_hit", global_position)
-	Fx.burst(get_parent(), global_position, Color("b98cff"), 10, 4.0)
+	Fx.burst(get_parent(), global_position, color, 10, 4.0)
 	queue_free()

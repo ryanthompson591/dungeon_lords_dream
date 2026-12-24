@@ -103,7 +103,36 @@ static func flash(model: Node3D, color := Color.WHITE, seconds := 0.1) -> void:
 	if is_instance_valid(model):
 		for m: MeshInstance3D in meshes(model):
 			if m.material_overlay == mat:
-				m.material_overlay = null
+				m.material_overlay = model.get_meta("ice") if model.has_meta("ice") else null
+
+
+## Puts a sheen of ice on a model for a while.
+static func frost(model: Node3D, seconds: float) -> void:
+	var ice := flat(Color(0.55, 0.85, 1.0, 0.45))
+	model.set_meta("ice", ice)
+	for m: MeshInstance3D in meshes(model):
+		m.material_overlay = ice
+	await model.get_tree().create_timer(seconds, false).timeout
+	if is_instance_valid(model) and model.has_meta("ice") and model.get_meta("ice") == ice:
+		model.remove_meta("ice")
+		for m: MeshInstance3D in meshes(model):
+			m.material_overlay = null
+
+
+## A flat ring that spreads over the floor and fades.
+static func ring(parent: Node, at: Vector3, color: Color, reach: float, seconds := 0.4) -> void:
+	var r := MeshInstance3D.new()
+	r.mesh = TorusMesh.new()
+	r.mesh.inner_radius = 0.82
+	r.mesh.outer_radius = 1.0
+	r.material_override = flat(Color(color, 0.85))
+	parent.add_child(r)
+	r.global_position = at + Vector3.UP * 0.25
+	r.scale = Vector3(0.3, 0.4, 0.3)
+	var tween := r.create_tween()
+	tween.tween_property(r, "scale", Vector3(reach, 0.4, reach), seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.parallel().tween_property(r.material_override, "albedo_color:a", 0.0, seconds).set_ease(Tween.EASE_IN)
+	tween.tween_callback(r.queue_free)
 
 
 ## Colours a model without touching others that share its materials.

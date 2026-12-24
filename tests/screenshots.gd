@@ -1,6 +1,6 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
-## Screens: title, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, sheet, camp, town, build, map, bridge, hill, residents, learning, unlock, panel,
+## Screens: title, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, sheet, skills, block, whirl, bolt, frost, star, camp, town, build, map, bridge, hill, residents, learning, unlock, panel,
 ## and the inside of each building: blacksmith, forge, tavern, talk, house, inn, church, guild, cottage
 
 func _ready() -> void:
@@ -36,6 +36,9 @@ func _run(out: String, screen: String) -> void:
 	Game.gain_item("sword")
 	Game.gain_item("lucky_coin")
 	Game.potions = 2
+	if screen in ["skills", "block", "whirl", "bolt", "frost", "star"]:
+		Game.level = 10
+		Game.skills = {"roll": 2, "block": 1, "whirl": 1, "bolt": 1}
 	if screen in ["town", "build", "map", "bridge", "hill", "residents", "learning"]:
 		var fire := TownLayout.CAMPFIRE
 		for x in range(-4, 10):
@@ -64,7 +67,7 @@ func _run(out: String, screen: String) -> void:
 		Game.sharpened = {"sword": 2}
 		Game.inside = {"forge": "blacksmith", "talk": "tavern"}.get(screen, screen)
 		screen = {"forge": "forge", "talk": "talk"}.get(screen, "interior")
-	var scene: String = {"forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "tunnel": "crawl", "sheet": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town"}.get(screen, screen)
+	var scene: String = {"forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town"}.get(screen, screen)
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
 	await _frames(8)
 	var s = get_tree().current_scene
@@ -125,6 +128,29 @@ func _run(out: String, screen: String) -> void:
 			await _seconds(1.0)
 		"sheet":
 			Game.sheet.open()
+		"skills":
+			Game.sheet.open("Skills")
+			await _seconds(0.5)
+		"block", "whirl", "bolt", "frost", "star":
+			s.hero.max_hitpoints = 9999
+			s.hero.hitpoints = 9999
+			await _stand(DungeonView.tile_center(Vector2i(15, 6) + off))
+			var foes := get_tree().get_nodes_in_group("enemies").filter(func(m): return m.global_position.distance_to(s.hero.global_position) < 8.0)
+			for i in foes.size():
+				foes[i].health = 999
+				foes[i].position = s.hero.position + (Vector3(3.2, 0, -4.0) if screen == "bolt" else Vector3(2.0 - 3.6 * i, 0, -1.6))
+				foes[i].wake()
+			await _seconds(1.5)
+			match screen:
+				"block":
+					Input.action_press("block")
+					await _seconds(0.7)
+				"whirl":
+					s.hero._whirl_buffer = 0.2
+					await _seconds(0.3)
+				_:
+					s.hero._want_spell(screen)
+					await _seconds({"bolt": 0.36, "frost": 0.38, "star": 0.62}[screen])
 		"build":
 			s.start_building()
 			s.choose_tool("road")
@@ -162,7 +188,7 @@ func _run(out: String, screen: String) -> void:
 			await _stand(Vector3(3, 0, 4))
 		"camp":
 			await _stand(Vector3(0, 0, -4))
-	if not screen in ["fight", "warriors", "mages"]:
+	if not screen in ["fight", "warriors", "mages", "whirl", "bolt", "frost", "star"]:
 		await _frames(3)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, OS.get_cmdline_user_args()[1]])

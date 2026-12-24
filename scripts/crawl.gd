@@ -48,6 +48,8 @@ func _ready() -> void:
 	hero.hitpoints_changed.connect(_show_hero)
 	hero.guard_changed.connect(_show_hero)
 	hero.drank_potion.connect(_show_hero)
+	hero.mana_used = int(Game.today.mana_used)
+	_hud.show_skills_of(hero)
 	hero.died.connect(_on_hero_died)
 	_camera.target = hero
 	_camera.snap()
@@ -178,6 +180,7 @@ func _remember() -> void:
 	Game.today.doors = doors.filter(func(d: Door): return d.is_open).map(func(d: Door): return d.get_meta("key"))
 	Game.today.wounds = hero.max_hitpoints - hero.hitpoints
 	Game.today.guard_used = hero.guard_used
+	Game.today.mana_used = hero.mana_used
 	Game.today.blessing_used = Game.today.blessing_used or (Game.town.is_working("church") and not hero.blessed)
 
 
@@ -325,13 +328,21 @@ func _on_monster_died(m: Monster) -> void:
 	if not chests.is_empty():
 		Fx.float_text(self, at + Vector3.UP * 2, "+%d to chests" % worth.chest_gold)
 	_gain_reverie(worth.reverie + int(worth.reverie > 0 and Game.town.is_working("guild")), at)
+	var before := Game.level
 	if Game.gain_xp(worth.xp) > 0:
 		hero.on_level_up()
 		Music.sting("level_up")
 		Fx.burst(self, hero.global_position + Vector3.UP, Ui.GOLD, 40, 9.0)
 		if not m is Boss:
-			_hud.say("Level %d!\nMore hitpoints, harder hits, and more %s each night." % [Game.level, Game.REVERIE])
+			_hud.say(_level_up_words(before), 6.0)
 	_show_hero()
+
+
+func _level_up_words(before: int) -> String:
+	var words := "Level %d!  Press V to spend your skill point%s." % [Game.level, "" if Game.skill_points() == 1 else "s"]
+	for id: String in Skills.new_spells(before, Game.level):
+		words += "\nNew spell: %s. Press %s to cast it." % [Skills.ALL[id].name, Skills.key_name(id)]
+	return words
 
 
 func _on_boss_beaten(boss: Boss) -> void:

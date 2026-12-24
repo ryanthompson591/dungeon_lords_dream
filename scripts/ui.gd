@@ -9,9 +9,12 @@ const TITLE_FONT := preload("res://assets/fonts/MedievalSharp.ttf")
 const CONTROLS := """Move: WASD, arrows or left stick
 Attack: left click, J or gamepad X
 Dodge: Space, K or gamepad A
+Block: hold right mouse, L or gamepad LT
+Whirling cut: F or gamepad B
+Spells: 1 to 4, or gamepad RB (RT switches)
 Interact: E or gamepad Y
 Drink potion: Q or gamepad LB
-Character: C or gamepad Back"""
+Character: C or gamepad Back     Skills: V"""
 
 
 static func label(text: String, size := 22, color := PARCHMENT, fancy := false) -> Label:

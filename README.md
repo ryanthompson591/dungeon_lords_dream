@@ -14,6 +14,9 @@ A small 3D action game made with [Godot 4.8](https://godotengine.org/download).
 5. **Sleep** and dream again, with enough new Reverie for about 15 tunnels, 2 monsters and a chest. Each level gained
    and each kind of boss beaten makes every later night bring more.
 
+Each level brings a skill point, for learning to roll, block and cut in a whirl, or for improving a spell. Spells come
+by themselves at levels 3, 5, 7 and 10. They cost mana, which comes back with sleep and with every blow that lands.
+
 Monsters get stronger, and worth more, the further they are from the cave mouth. Bosses cost far more Reverie and need a
 3 by 3 hall to fight in.
 
@@ -26,6 +29,10 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | Move | WASD or arrows | Left stick |
 | Attack the closest enemy | Left click or J | X |
 | Dodge | Space or K | A |
+| Block (hold) | Right click or L | LT |
+| Whirling cut | F | B |
+| Spells | 1 to 4 | RB casts, RT chooses |
+| Skills and spells | V | Back, then RB |
 | Interact | E | Y |
 | Pause | Esc | Start |
 | Drink a potion | Q | LB |
@@ -46,6 +53,7 @@ own house or at the inn.
 ## Where to change things
 
 - `scripts/items.gd`: every weapon, shield and charm. A new line here can turn up in chests.
+- `scripts/skills.gd`: every skill and spell, the level each comes at, and its numbers. `scripts/hero.gd` plays them out.
 - `scripts/adventurers.gd`: the named adventurers, their stories, advice and gifts.
 - `scripts/room.gd` builds the inside of each building, and `scripts/interior.gd` decides who is there and what they do.
 - `scripts/hero.gd` and `scripts/monster.gd`: speed, health and attack timing. Each monster's numbers are in the
@@ -67,7 +75,7 @@ own house or at the inn.
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, bosses, duels, newfoes, land, people, indoors
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, bosses, duels, newfoes, land, people, indoors, skills, gifted
 ```
 
 ## Art

@@ -66,6 +66,15 @@ func take_hit(from: Vector3, amount: int, _push_by: float) -> void:
 		_anim.play("Idle_Combat", 0.2)
 
 
+## Bosses are only slowed a little, and never stunned.
+func _pace() -> float:
+	return lerpf(super(), 1.0, 0.6)
+
+
+func stun(_seconds: float) -> void:
+	pass
+
+
 func _enraged() -> bool:
 	return health * 2 < full_health
 

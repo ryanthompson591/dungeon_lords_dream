@@ -10,6 +10,7 @@ func _ready() -> void:
 	_check_people()
 	_check_unlocks()
 	_check_smith_and_friends()
+	_check_skills()
 	_check_saving()
 	print("RULES: ", "PASS" if _failed == 0 else "%d FAILED" % _failed)
 	get_tree().quit(mini(_failed, 1))
@@ -223,6 +224,35 @@ func _check_unlocks() -> void:
 	check(TownLayout.BUILDINGS.keys().all(func(k: String): return TownTech.ALL.has(k)), "every building is in the tree")
 	var old := TownLayout.from_data({"roads": [], "buildings": {"guild": [9, 4]}})
 	check(old.unlocked.has("guild") and not old.unlocked.has("inn"), "buildings already standing in an older town stay unlocked")
+
+
+func _check_skills() -> void:
+	Game.save_path = "user://rules_test.json"
+	Game._reset()
+	check(Game.skill_points() == 0 and Skills.ALL.keys().all(func(id: String): return Game.skill(id) == 0), "he starts out knowing nothing")
+	Game.level = 2
+	check(Game.skill_points() == 1 and Game.learn("block") and Game.skill("block") == 1 and Game.skill_points() == 0 and not Game.learn("roll"), "a level brings one point, and a point buys one rank")
+	Game.level = 4
+	check(not Game.learn("block") and Skills.why_not("block", 4, Game.skills) == "Needs level 5", "higher ranks need higher levels")
+	check(Game.skill("bolt") == 1 and Game.skill("frost") == 0 and Game.skill_points() == 2, "the dream bolt comes by itself at level 3, for free")
+	Game.level = 6
+	check(Game.learn("bolt") and Game.skill("bolt") == 2, "a point improves a spell")
+	check(Skills.new_spells(2, 5) == ["bolt", "frost"] and Skills.new_spells(3, 4).is_empty(), "new spells are announced once")
+	for level in range(2, 17):
+		var could := Skills.ALL.keys().any(func(id: String): return Skills.why_not(id, level, {}) == "")
+		check(could, "there is something to learn at level %d" % level)
+	Game.phase = "town"
+	Game.today.mana_used = 12
+	Game.save_game()
+	var kept := Game.skills.duplicate()
+	Game._reset()
+	check(Game.load_game() and Game.skills == kept and Game.skill("bolt") == 2 and int(Game.today.mana_used) == 12, "skills and spent mana survive saving")
+	var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Game.save_path))
+	old.erase("skills")
+	old.today.erase("mana_used")
+	_write(JSON.stringify(old))
+	check(Game.load_game() and Game.level == 6 and Game.skill_points() == 5 and Game.skill("bolt") == 1 and Game.skill("frost") == 1 and int(Game.today.mana_used) == 0, "a hero from before skills gets a point for every level he has")
+	Game._reset()
 
 
 func _check_saving() -> void:
