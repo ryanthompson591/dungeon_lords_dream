@@ -7,6 +7,8 @@ var _failed := 0
 func _ready() -> void:
 	_check_dungeon()
 	_check_town()
+	_check_people()
+	_check_smith_and_friends()
 	_check_saving()
 	print("RULES: ", "PASS" if _failed == 0 else "%d FAILED" % _failed)
 	get_tree().quit(mini(_failed, 1))
@@ -104,6 +106,83 @@ func _check_land() -> void:
 	check(old.buildings["inn"] == fire + Vector2i(2, 0) and old.is_working("inn"), "a town from the smaller map keeps its place by the fire")
 
 
+func _check_people() -> void:
+	var fire := TownLayout.CAMPFIRE
+	var t := TownLayout.new()
+	for x in range(1, 10):
+		t.roads[fire + Vector2i(x, 0)] = true
+	check(t.settle(9).is_empty() and t.new_day() == 0, "nobody comes to a bare campfire")
+	check(t.build("blacksmith", fire + Vector2i(1, 1)) == -120 and t.settle().size() == 1 and t.people[0].job == "smith", "a smith comes with the blacksmith")
+	check(t.build("cottage", fire + Vector2i(3, 1)) == -60 and t.settle().is_empty(), "nobody else comes before night")
+	check(t.new_day() == 3 and t.people.size() == 3, "two people arrive a night, and everyone pays tax")
+	t.new_day()
+	t.new_day()
+	check(t.people.size() == 4, "people only come while there is room")
+	check(t.why_not_building("cottage", fire + Vector2i(5, 1), 999) == "" and t.why_not_building("blacksmith", fire + Vector2i(5, 1), 999) != "", "cottages can be built again and again")
+	check(t.cost_of("house") == 96, "a builder makes buildings 4% cheaper")
+	t.build("cottage", fire + Vector2i(5, 1))
+	check(t.buildings.has("cottage#2") and t.is_working("cottage#2"), "the second cottage works too")
+	t.settle(9)
+	check(t.people.size() == 7 and t.cost_of("house") == 92, "it brings three more")
+	var ids := {}
+	for p: Dictionary in t.people:
+		ids[p.id] = p.name
+	check(ids.size() == 7 and ids.values().size() == 7, "everyone is somebody")
+	check(TownTech.why_not("masonry", t, 999) != "" and TownTech.why_not("paving", t, 59) != "" and TownTech.why_not("paving", t, 60) == "" , "tech needs the step before it, and gold")
+	check(TownTech.why_not("signposts", TownLayout.new(), 999) != "", "tech needs residents")
+	t.learned = {"paving": true, "masonry": true, "lofts": true, "market": true}
+	check(t.income() == 14, "market day doubles tax")
+	check(t.settle(9).size() == 4, "lofts make room for two more in each cottage")
+	var copy := TownLayout.from_data(JSON.parse_string(JSON.stringify(t.to_data())))
+	check(copy.people == t.people and copy.learned == t.learned and copy._next_id == t._next_id, "people and tech survive saving")
+	check(copy.demolish("cottage") == 60 and copy.demolish("cottage#2") == 58, "clearing gives back what was paid")
+	copy.settle()
+	check(copy.people.size() == 1, "people with no home leave")
+	var old := TownLayout.from_data({"roads": [[8, 4]], "buildings": {"blacksmith": [9, 4]}})
+	check(old.people_with("smith").size() == 1, "an older town gets its people on loading")
+	Game._reset()
+	var night := Game.nightly_reverie()
+	Game.town.people = [{"id": 1, "job": "adventurer"}]
+	Game.town.learned = {"shrine": true, "militia": true, "brewing": true}
+	check(Game.nightly_reverie() == night + 11 and Game.max_hitpoints() == 120 and Game.potion_heals() == 65, "adventurers and tech help the hero")
+	Game._reset()
+
+
+func _check_smith_and_friends() -> void:
+	Game.save_path = "user://rules_test.json"
+	Game._reset()
+	Game.gold = 1000
+	Game.gain_item("round_shield")
+	Game.gain_item("leather")
+	check(not Game.can_sell("dagger") and Game.sale_price("leather") == 20, "the first dagger can't be sold")
+	for i in 3:
+		check(Game.upgrade("dagger"), "dagger upgrade %d" % (i + 1))
+	check(not Game.upgrade("dagger") and Game.gold == 1000 - 40 - 80 - 120 and Game.weapon_damage() == 25, "three upgrades is the most, each dearer")
+	Game.town.learned["forge"] = true
+	check(Game.upgrade("dagger") and not Game.upgrade("dagger"), "a hotter forge allows one more")
+	check(Game.upgrade("round_shield") and Game.guard() == 2 and Items.describe("round_shield", 1) == "Blocks 2 hits a day", "a shield blocks one more")
+	check(Game.upgrade("leather") and is_equal_approx(Game.protection(), 0.16) and Items.describe("leather", 1) == "Stops 16% of damage", "armor stops more")
+	var before := Game.gold
+	Game.sell("round_shield")
+	check(Game.gold == before + 55 and Game.guard() == 0 and not Game.sharpened.has("round_shield"), "selling pays back half the upgrades")
+	Game.gold = 0
+	check(not Game.upgrade("leather"), "upgrades cost gold")
+	var people := []
+	for i in Adventurers.ALL.size() + 1:
+		var p := {"id": i, "job": "adventurer", "name": "Nobody", "model": "ranger"}
+		Adventurers.introduce(p, people)
+		people.append(p)
+	check(people[0].name == "Wren Alder" and people[-1].name == "Nobody" and people[-2].has("character"), "each named adventurer comes once")
+	for id: String in Adventurers.ALL:
+		var a: Dictionary = Adventurers.ALL[id]
+		check(Items.ALL.has(a.gear) and a.talks.size() == 3 and a.model in Townsfolk.JOBS.adventurer.models, "%s is complete" % a.name)
+	Game.friends = {"wren": {"heard": 2, "day": 5}}
+	Game.phase = "town"
+	Game.save_game()
+	Game._reset()
+	check(Game.load_game() and Game.friends == {"wren": {"heard": 2, "day": 5}} and Game.protection() > 0.15, "friends and upgrades survive saving")
+
+
 func _check_saving() -> void:
 	Game.save_path = "user://rules_test.json"
 	Game._reset()
@@ -144,10 +223,12 @@ func _check_saving() -> void:
 	Game._lose_finds()
 	check(Game.max_hitpoints() == 125 and not "vigor_ring" in Game.gear and "greatsword" in Game.gear, "death takes only this run's finds")
 	Game.sharpened["greatsword"] = 1
+	Game.today.slain["3,4"] = 2
+	Game.today.wounds = 30
 	Game.save_game()
 	Game._reset()
 	check(Game.load_game(), "save loads")
-	check(Game.gold == 57 and Game.day == 4 and Game.reverie == 11 and Game.xp == 5 and Game.bosses_beaten == ["captain"] and Game.max_hitpoints() == 125 and Game.weapon_damage() == 45 and Game.phase == "town", "everything survives saving")
+	check(Game.gold == 57 and Game.day == 4 and Game.reverie == 11 and Game.xp == 5 and Game.today.slain["3,4"] == 2 and Game.hitpoints_now() == Game.max_hitpoints() - 30 and Game.bosses_beaten == ["captain"] and Game.max_hitpoints() == 125 and Game.weapon_damage() == 45 and Game.phase == "town", "everything survives saving")
 	_write('{"version":1,"day":3,"gold":20,"house_built":true,"rooms":[[2,2,"skeleton"]],"phase":"crawl"}')
 	check(Game.load_game() and Game.day == 3 and Game.gold == 120 and Game.phase == "dream", "a save from the first version keeps its gold")
 	_write('{"version":2,"phase":"town","day":5,"gold":70,"reverie":6,"room_limit":5,"dungeon":{"rooms":[],"tunnels":[],"doors":[]},"town":{"roads":[[8,4]],"buildings":{"inn":[9,4]}},"gear":["dagger","axe"],"equipped":{"weapon":"axe","shield":"","charm":""},"sharpened":{"axe":1},"potions":1,"slain":9,"deaths":2}')

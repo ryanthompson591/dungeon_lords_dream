@@ -18,6 +18,7 @@ static func burst(parent: Node, at: Vector3, color: Color, amount := 14, speed :
 	p.initial_velocity_max = speed
 	p.gravity = Vector3(0, -14, 0)
 	p.scale_amount_curve = _shrink()
+	p.emitting = false # Until it is in place.
 	parent.add_child(p)
 	p.global_position = at
 	p.emitting = true
@@ -103,6 +104,17 @@ static func flash(model: Node3D, color := Color.WHITE, seconds := 0.1) -> void:
 		for m: MeshInstance3D in meshes(model):
 			if m.material_overlay == mat:
 				m.material_overlay = null
+
+
+## Colours a model without touching others that share its materials.
+static func tint(model: Node3D, color: Color) -> void:
+	for m: MeshInstance3D in meshes(model):
+		for i in m.get_surface_override_material_count():
+			var mat := m.get_active_material(i)
+			if mat is BaseMaterial3D:
+				mat = mat.duplicate()
+				mat.albedo_color = color
+				m.set_surface_override_material(i, mat)
 
 
 static func loop(anim: AnimationPlayer, names: Array[String]) -> void:

@@ -2,10 +2,16 @@ extends Node3D
 ## Day: the hero fights through the dungeon he dreamed. Leave alive to keep what he finds.
 
 const INTERACT_RANGE := 2.4
+const LID_OPEN := deg_to_rad(-105)
 const MONSTER_SCENES := {
 	"skeleton": preload("res://scenes/monsters/skeleton.tscn"),
 	"warrior": preload("res://scenes/monsters/warrior.tscn"),
 	"mage": preload("res://scenes/monsters/mage.tscn"),
+	"boneling": preload("res://scenes/monsters/boneling.tscn"),
+	"burster": preload("res://scenes/monsters/burster.tscn"),
+	"ghoul": preload("res://scenes/monsters/ghoul.tscn"),
+	"guard": preload("res://scenes/monsters/guard.tscn"),
+	"gravecaller": preload("res://scenes/monsters/gravecaller.tscn"),
 	"captain": preload("res://scenes/monsters/captain.tscn"),
 	"archmage": preload("res://scenes/monsters/archmage.tscn"),
 	"king": preload("res://scenes/monsters/king.tscn"),
@@ -33,7 +39,11 @@ func _ready() -> void:
 	hero = preload("res://scenes/hero.tscn").instantiate()
 	hero.position = Vector3(0, 0, 2)
 	add_child(hero)
-	hero.blessed = Game.town.is_working("church")
+	hero.hitpoints = Game.hitpoints_now()
+	hero.guard_used = int(Game.today.guard_used)
+	hero.blessed = Game.town.is_working("church") and not Game.today.blessing_used
+	chest_gold = int(Game.today.chest_gold)
+	danger_slain = int(Game.today.danger)
 	hero.hitpoints_changed.connect(_show_hero)
 	hero.guard_changed.connect(_show_hero)
 	hero.drank_potion.connect(_show_hero)
@@ -50,27 +60,56 @@ func _ready() -> void:
 	_show_hero()
 	_show_gold()
 	_track_hero()
-	_hud.say("Your dream was real. \nKills fill the chests with gold. Open one, and get out alive.")
+	_hud.say("Kills fill the chests with gold. Open one, and get out alive." if Game.today.visits <= 1 else "Everything is as you left it.")
 
 
 func _add_thing(tile: Vector2i, kind: String, depth: int) -> void:
+	var key := "%d,%d" % [tile.x, tile.y]
 	if kind == DungeonLayout.CHEST:
 		var spot := _view.chest_spot(tile)
 		var node := _view.piece("chest", spot[0], spot[1])
 		node.scale = Vector3.ONE * 1.25
 		_view._solid(spot[0] + Vector3(0, 0.6, 0), Vector3(1.7, 1.2, 1.1), spot[1])
-		chests.append({"node": node, "open": false})
+		var opened: bool = key in Game.today.opened
+		if opened:
+			node.find_child("chest_lid", true, false).rotation.x = LID_OPEN
+		chests.append({"node": node, "open": opened, "key": key})
 		return
-	var m: Monster = MONSTER_SCENES[kind].instantiate()
-	m.position = DungeonView.tile_center(tile)
-	m.deepen(depth)
-	m.worth = DungeonLayout.MONSTERS[kind].duplicate()
-	m.worth.chest_gold = roundi(m.worth.chest_gold * DungeonLayout.worth_at(depth))
-	m.worth.xp = roundi(m.worth.xp * DungeonLayout.worth_at(depth))
+	var pack: int = DungeonLayout.MONSTERS[kind].get("pack", 1)
+	for i in range(int(Game.today.slain.get(key, 0)), pack):
+		var m: Monster = MONSTER_SCENES[kind].instantiate()
+		m.position = DungeonView.tile_center(tile) + (Vector3(0.9, 0, 0).rotated(Vector3.UP, TAU * i / pack) if pack > 1 else Vector3.ZERO)
+		m.deepen(depth)
+		m.worth = DungeonLayout.MONSTERS[kind].duplicate()
+		m.worth.chest_gold = roundi(m.worth.chest_gold * DungeonLayout.worth_at(depth))
+		m.worth.xp = roundi(m.worth.xp * DungeonLayout.worth_at(depth))
+		if i > 0: # A pack gives this once.
+			m.worth.danger = 0
+			m.worth.reverie = 0
+		m.key = key
+		_add_monster(m)
+		if m is Boss:
+			m.called_for_help.connect(_on_boss_called)
+
+
+func _add_monster(m: Monster) -> void:
+	m.paths = paths
+	m.steps = steps
 	m.died.connect(_on_monster_died)
+	if m is Gravecaller:
+		m.raising.connect(_on_raising)
 	add_child(m)
-	if m is Boss:
-		m.called_for_help.connect(_on_boss_called)
+
+
+## A gravecaller puts a fallen monster back on its feet, once each. It is worth nothing the second time.
+func _on_raising(corpse: Monster) -> void:
+	var m: Monster = MONSTER_SCENES[corpse.kind].instantiate()
+	m.position = corpse.position
+	m.health = m.health / 2
+	m.risen = true
+	corpse.queue_free()
+	_add_monster(m)
+	m.wake()
 
 
 ## Skeletons rise beside a boss that calls them. They are worth nothing.
@@ -80,10 +119,8 @@ func _on_boss_called(boss: Boss, how_many: int) -> void:
 	for side: Vector2i in spots.slice(0, how_many):
 		var m: Monster = MONSTER_SCENES.skeleton.instantiate()
 		m.position = DungeonView.tile_center(at + side)
-		m.paths = paths
-		m.steps = steps
-		m.died.connect(_on_monster_died)
-		add_child(m)
+		m.risen = true
+		_add_monster(m)
 		m.wake()
 		boss.helpers.append(m)
 
@@ -114,7 +151,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _at_exit():
 		_ending = true
 		hero.lock()
+		_remember()
 		Game.return_with_gold(carried)
+
+
+## Leaves the dungeon as it is until he comes back or sleeps.
+func _remember() -> void:
+	Game.today.chest_gold = chest_gold
+	Game.today.danger = danger_slain
+	Game.today.wounds = hero.max_hitpoints - hero.hitpoints
+	Game.today.guard_used = hero.guard_used
+	Game.today.blessing_used = Game.today.blessing_used or (Game.town.is_working("church") and not hero.blessed)
 
 
 func _track_hero() -> void:
@@ -151,12 +198,13 @@ func _chest_value() -> int:
 
 func _open(chest: Dictionary) -> void:
 	chest.open = true
+	Game.today.opened.append(chest.key)
 	var at: Vector3 = chest.node.position
 	hero.face(at)
 	hero.lock("Interact")
 	Sfx.play_at("chest", at)
 	var lid: Node3D = chest.node.find_child("chest_lid", true, false)
-	create_tween().tween_property(lid, "rotation:x", deg_to_rad(-105), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	create_tween().tween_property(lid, "rotation:x", LID_OPEN, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(0.4).timeout
 	Fx.burst(self, at + Vector3.UP, Ui.GOLD, 26, 8.0, 0.2)
 	var reverie: int = Game.REVERIE_PER_CHEST + Game.item("charm").get("chest_reverie", 0)
@@ -222,15 +270,17 @@ func _on_monster_died(m: Monster) -> void:
 	_camera.shake(0.7 if m is Boss else 0.3)
 	Game.slain += 1
 	danger_slain += worth.danger
+	if m.key != "":
+		Game.today.slain[m.key] = int(Game.today.slain.get(m.key, 0)) + 1
 	chest_gold += worth.chest_gold
 	var at := m.global_position
 	if m is Boss:
 		_on_boss_beaten(m)
-	if worth.xp == 0:
+	if m.risen:
 		return
 	if not chests.is_empty():
 		Fx.float_text(self, at + Vector3.UP * 2, "+%d to chests" % worth.chest_gold)
-	_gain_reverie(worth.reverie + int(Game.town.is_working("guild")), at)
+	_gain_reverie(worth.reverie + int(worth.reverie > 0 and Game.town.is_working("guild")), at)
 	if Game.gain_xp(worth.xp) > 0:
 		hero.on_level_up()
 		Music.sting("level_up")

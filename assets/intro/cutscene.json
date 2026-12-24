@@ -1,0 +1,403 @@
+{
+  "id": "intro",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#121216",
+      "image": "pages/page_1.png",
+      "image_no_text": "pages_no_text/page_1.png",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 1104,
+          "height": 505,
+          "suggested_hold_ms": 6000,
+          "description": "The thatcher's run-down cottage in heavy rain, with a hole in its roof",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "There was once a thatcher who mended every roof in the village...",
+              "image": "text/panel_01_text_1.png",
+              "x": 46,
+              "y": 46,
+              "width": 486,
+              "height": 93
+            }
+          ]
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 1146,
+          "y": 28,
+          "width": 746,
+          "height": 505,
+          "suggested_hold_ms": 2850,
+          "description": "The thatcher kneels indoors, catching rain in a bucket",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "...except his own.",
+              "image": "text/panel_02_text_1.png",
+              "x": 1644,
+              "y": 455,
+              "width": 230,
+              "height": 60
+            }
+          ]
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 28,
+          "y": 547,
+          "width": 564,
+          "height": 505,
+          "suggested_hold_ms": 3550,
+          "description": "His wife stares coldly, clutching her shawl",
+          "texts": [
+            {
+              "speaker": "wife",
+              "style": "speech",
+              "text": "You promised me a home.",
+              "image": "text/panel_03_text_1.png",
+              "x": 46,
+              "y": 590,
+              "width": 274,
+              "height": 124
+            }
+          ]
+        },
+        {
+          "id": "panel_04",
+          "image": "panels/panel_04.png",
+          "x": 606,
+          "y": 547,
+          "width": 1286,
+          "height": 505,
+          "suggested_hold_ms": 5650,
+          "description": "He looks into an empty coin pouch while his wife stands apart, arms folded",
+          "texts": [
+            {
+              "speaker": "thatcher",
+              "style": "speech",
+              "text": "One more week. I'll find work.",
+              "image": "text/panel_04_text_1.png",
+              "x": 910,
+              "y": 590,
+              "width": 333,
+              "height": 154
+            },
+            {
+              "speaker": "wife",
+              "style": "speech",
+              "text": "You said that last week.",
+              "image": "text/panel_04_text_2.png",
+              "x": 1564,
+              "y": 575,
+              "width": 283,
+              "height": 100
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_2",
+      "background": "#121216",
+      "image": "pages/page_2.png",
+      "image_no_text": "pages_no_text/page_2.png",
+      "panels": [
+        {
+          "id": "panel_05",
+          "image": "panels/panel_05.png",
+          "x": 28,
+          "y": 28,
+          "width": 1244,
+          "height": 484,
+          "suggested_hold_ms": 3900,
+          "description": "He walks into the village square with a bundle of straw as two men smirk",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "So he went looking for work.",
+              "image": "text/panel_05_text_1.png",
+              "x": 46,
+              "y": 46,
+              "width": 366,
+              "height": 60
+            }
+          ]
+        },
+        {
+          "id": "panel_06",
+          "image": "panels/panel_06.png",
+          "x": 1286,
+          "y": 28,
+          "width": 606,
+          "height": 484,
+          "suggested_hold_ms": 3900,
+          "description": "An old gossip whispers to the baker, who snickers",
+          "texts": [
+            {
+              "speaker": "gossip",
+              "style": "speech",
+              "text": "A thatcher with a leaking roof!",
+              "image": "text/panel_06_text_1.png",
+              "x": 1378,
+              "y": 38,
+              "width": 424,
+              "height": 130
+            }
+          ]
+        },
+        {
+          "id": "panel_07",
+          "image": "panels/panel_07.png",
+          "x": 28,
+          "y": 526,
+          "width": 746,
+          "height": 526,
+          "suggested_hold_ms": 4600,
+          "description": "A merchant laughs and a blacksmith's apprentice points at the viewer",
+          "texts": [
+            {
+              "speaker": "merchant",
+              "style": "speech",
+              "text": "Hire you? I'd sooner sleep in the rain!",
+              "image": "text/panel_07_text_1.png",
+              "x": 43,
+              "y": 546,
+              "width": 221,
+              "height": 172
+            }
+          ]
+        },
+        {
+          "id": "panel_08",
+          "image": "panels/panel_08.png",
+          "x": 788,
+          "y": 526,
+          "width": 1104,
+          "height": 526,
+          "suggested_hold_ms": 3550,
+          "description": "The thatcher bows his head while villagers jeer around him",
+          "texts": [
+            {
+              "speaker": "apprentice",
+              "style": "speech",
+              "text": "Ha ha ha!",
+              "image": "text/panel_08_text_1.png",
+              "x": 817,
+              "y": 556,
+              "width": 193,
+              "height": 72
+            },
+            {
+              "speaker": "crowd",
+              "style": "shout",
+              "text": "LOSER!",
+              "image": "text/panel_08_text_2.png",
+              "x": 1159,
+              "y": 532,
+              "width": 282,
+              "height": 148
+            },
+            {
+              "speaker": "drinker",
+              "style": "speech",
+              "text": "Loser!",
+              "image": "text/panel_08_text_3.png",
+              "x": 1560,
+              "y": 556,
+              "width": 205,
+              "height": 132
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_3",
+      "background": "#0a0a14",
+      "image": "pages/page_3.png",
+      "image_no_text": "pages_no_text/page_3.png",
+      "panels": [
+        {
+          "id": "panel_09",
+          "image": "panels/panel_09.png",
+          "x": 28,
+          "y": 28,
+          "width": 564,
+          "height": 644,
+          "suggested_hold_ms": 4250,
+          "description": "Night: he lies awake beside his sleeping wife as rain drips on him",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "That night, the rain found him again.",
+              "image": "text/panel_09_text_1.png",
+              "x": 46,
+              "y": 46,
+              "width": 267,
+              "height": 93
+            }
+          ]
+        },
+        {
+          "id": "panel_10",
+          "image": "panels/panel_10.png",
+          "x": 28,
+          "y": 686,
+          "width": 564,
+          "height": 366,
+          "suggested_hold_ms": 1800,
+          "description": "Close-up: his eyes widen in a violet glow",
+          "texts": []
+        },
+        {
+          "id": "panel_11",
+          "image": "panels/panel_11.png",
+          "x": 606,
+          "y": 28,
+          "width": 1286,
+          "height": 1024,
+          "suggested_hold_ms": 5300,
+          "description": "A glowing winged woman floats before him; her puddle reflection is a horned shadow",
+          "texts": [
+            {
+              "speaker": "winged_woman",
+              "style": "spirit",
+              "text": "Would you like to be more than a failed thatcher?",
+              "image": "text/panel_11_text_1.png",
+              "x": 1074,
+              "y": 38,
+              "width": 357,
+              "height": 177
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_4",
+      "background": "#0a0a14",
+      "image": "pages/page_4.png",
+      "image_no_text": "pages_no_text/page_4.png",
+      "panels": [
+        {
+          "id": "panel_12",
+          "image": "panels/panel_12.png",
+          "x": 28,
+          "y": 28,
+          "width": 604,
+          "height": 474,
+          "suggested_hold_ms": 4950,
+          "description": "Her face: a sweet smile, cold slit-pupilled eyes",
+          "texts": [
+            {
+              "speaker": "winged_woman",
+              "style": "spirit",
+              "text": "You can be. But you will need to dream.",
+              "image": "text/panel_12_text_1.png",
+              "x": 34,
+              "y": 48,
+              "width": 307,
+              "height": 191
+            }
+          ]
+        },
+        {
+          "id": "panel_13",
+          "image": "panels/panel_13.png",
+          "x": 646,
+          "y": 28,
+          "width": 604,
+          "height": 474,
+          "suggested_hold_ms": 2500,
+          "description": "He looks up at her, soaked and spellbound",
+          "texts": [
+            {
+              "speaker": "winged_woman",
+              "style": "spirit",
+              "text": "Deep dreams.",
+              "image": "text/panel_13_text_1.png",
+              "x": 968,
+              "y": 339,
+              "width": 286,
+              "height": 135
+            }
+          ]
+        },
+        {
+          "id": "panel_14",
+          "image": "panels/panel_14.png",
+          "x": 1264,
+          "y": 28,
+          "width": 628,
+          "height": 474,
+          "suggested_hold_ms": 3900,
+          "description": "His rough hand reaches for her pale, clawed one",
+          "texts": [
+            {
+              "speaker": "winged_woman",
+              "style": "spirit",
+              "text": "Come. Follow me to the mountains...",
+              "image": "text/panel_14_text_1.png",
+              "x": 1421,
+              "y": 41,
+              "width": 472,
+              "height": 128
+            }
+          ]
+        },
+        {
+          "id": "panel_15",
+          "image": "panels/panel_15.png",
+          "x": 28,
+          "y": 516,
+          "width": 624,
+          "height": 536,
+          "suggested_hold_ms": 1800,
+          "description": "Unseen by him, she smiles with a fang showing",
+          "texts": []
+        },
+        {
+          "id": "panel_16",
+          "image": "panels/panel_16.png",
+          "x": 666,
+          "y": 516,
+          "width": 1226,
+          "height": 536,
+          "suggested_hold_ms": 4250,
+          "description": "He follows her light toward huge mountains; the highest peak looks like a horned skull",
+          "texts": [
+            {
+              "speaker": "winged_woman",
+              "style": "spirit",
+              "text": "...and be more than you've ever dreamed.",
+              "image": "text/panel_16_text_1.png",
+              "x": 839,
+              "y": 536,
+              "width": 456,
+              "height": 231
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

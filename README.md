@@ -6,10 +6,11 @@ A small 3D action game made with [Godot 4.8](https://godotengine.org/download).
 
 1. **Dream:** dig tunnels outward from the cave mouth, tile by tile, and place monsters and chests in them. Everything
    costs Reverie, and erasing gives it back.
-2. **Crawl:** wake up and fight through that exact dungeon. Each kill adds gold to every chest. Opening one takes it all
-   and empties the rest until you kill something else. Chests sometimes hold gear or a potion too.
-3. **Return:** walk out with what you found, or die and lose it. Experience and Reverie are kept either way.
-4. **Town:** it starts as a campfire. Lay roads and put up buildings, each of which helps the hero.
+2. **Wake** in town. It starts as a campfire. Lay roads and put up buildings, each of which helps the hero.
+3. **Crawl:** walk into the cave and fight through that exact dungeon. Each kill adds gold to every chest. Opening one
+   takes it all and empties the rest until you kill something else. Chests sometimes hold gear or a potion too.
+4. **Come and go:** leave with what you found and go back in as often as you like. The dead stay dead and wounds stay with
+   you until you sleep. Die, and you lose what you found on that trip and must sleep before trying again.
 5. **Sleep** and dream again, with enough new Reverie for about 15 tunnels, 2 monsters and a chest. Each level gained
    and each kind of boss beaten makes every later night bring more.
 
@@ -30,23 +31,34 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | Drink a potion | Q | LB |
 | Character sheet | C or Tab | Back |
 | Town: build | B | RB |
+| Town: residents and learning | T | Press the left stick |
 | Building: choose a tool | Number keys or click | LB / RB |
 | Building: place / erase | Click / right-click, or Space / X | A / B |
 | Dream and building: zoom / move the map | Wheel / middle-drag | Follows the cursor |
 | Dream: wake up | Enter | Start |
 
+## Buildings
+
+Every open building can be entered (E at its door). The blacksmith upgrades weapons, shields and armor, and buys them.
+The tavern has adventurers to meet, each with a story told a part a day, or sooner over a drink. You can sleep in your
+own house or at the inn.
+
 ## Where to change things
 
 - `scripts/items.gd`: every weapon, shield and charm. A new line here can turn up in chests.
+- `scripts/adventurers.gd`: the named adventurers, their stories, advice and gifts.
+- `scripts/room.gd` builds the inside of each building, and `scripts/interior.gd` decides who is there and what they do.
 - `scripts/hero.gd` and `scripts/monster.gd`: speed, health and attack timing. Each monster's numbers are in the
   Inspector on its scene in `scenes/monsters`. `scripts/boss.gd` has the bosses' special attacks.
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
 - `scripts/town_layout.gd`: the town's size, buildings, their prices and the road price.
+- `scripts/townsfolk.gd`: the residents' jobs and names. `scripts/town_tech.gd`: what the town can learn.
 - `scripts/town_land.gd`: the town's hills, river and bridge. `scripts/town_scenery.gd` draws them and scatters the
   trees, rocks and grass.
 - `scripts/game.gd`: hitpoints, levels, Reverie income (and its name), saving and the order of the loop.
 - `scripts/dungeon_view.gd`: how tunnels are built in 3D. The dream and the crawl share it.
 
+- `assets/intro/cutscene.json`: the opening comic's pages, panel positions and timing. `scripts/intro.gd` plays it.
 - `scripts/music.gd`, `scripts/sfx.gd` and `scripts/cave_sounds.gd`: what plays when, and the dungeon's scares. An
   awake boss switches the crawl to the boss music.
 
@@ -54,7 +66,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: death, mouse, chase, chests, bosses, duels, land
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, chests, bosses, duels, newfoes, land, people, indoors
 ```
 
 ## Art

@@ -5,7 +5,7 @@ const SLOTS := {"weapon": "Weapon", "shield": "Shield", "armor": "Armor", "charm
 const STARTING_WEAPON := "dagger"
 
 ## Weapons: damage per hit, reach in metres, time is swing length (lower is faster).
-## Shields: guard is how many hits they soak up per crawl.
+## Shields: guard is how many hits they soak up per day.
 ## Armor: protection is the share of damage it stops, and outfit is what the hero is seen wearing.
 ## Tier decides how early an item can appear.
 const ALL := {
@@ -26,20 +26,30 @@ const ALL := {
 	"dream_shard": {"name": "Dream shard", "slot": "charm", "tier": 2, "chest_reverie": 2, "text": "+2 Reverie from each chest"},
 }
 
+## What the blacksmith can do for each kind of gear: how much one upgrade adds, the price of the first (the
+## second costs twice that, and so on) and how many it can take.
+const UPGRADES := {
+	"weapon": {"adds": 5, "cost": 40, "most": 3},
+	"shield": {"adds": 1, "cost": 70, "most": 2},
+	"armor": {"adds": 0.04, "cost": 50, "most": 3},
+}
+const PRICES: Array[int] = [0, 20, 45, 90] # What the blacksmith pays, by tier.
+
 const TIER_2_DANGER := 5
 const TIER_3_DANGER := 12
 
 
-static func describe(id: String) -> String:
+static func describe(id: String, upgrades := 0) -> String:
 	var it: Dictionary = ALL[id]
+	var extra: float = UPGRADES[it.slot].adds * upgrades if UPGRADES.has(it.slot) else 0.0
 	match it.slot:
 		"weapon":
 			var pace := "quick" if it.time < 0.95 else ("slow" if it.time > 1.2 else "steady")
-			return "%d damage, %s%s" % [it.damage, pace, ", two-handed" if it.get("two_handed", false) else ""]
+			return "%d damage, %s%s" % [it.damage + int(extra), pace, ", two-handed" if it.get("two_handed", false) else ""]
 		"shield":
-			return "Blocks %d hit%s per crawl" % [it.guard, "" if it.guard == 1 else "s"]
+			return "Blocks %d hit%s a day" % [it.guard + int(extra), "" if it.guard + int(extra) == 1 else "s"]
 		"armor":
-			return "Stops %d%% of damage" % roundi(it.protection * 100)
+			return "Stops %d%% of damage" % roundi((it.protection + extra) * 100)
 	return it.text
 
 

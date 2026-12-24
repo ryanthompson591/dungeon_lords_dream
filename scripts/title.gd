@@ -49,4 +49,4 @@ func _start() -> void:
 		_sure = true
 		_new.text = "Erase save and start?"
 		return
-	Game.new_game()
+	Game.change_scene("res://scenes/intro.tscn")
