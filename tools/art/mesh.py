@@ -185,8 +185,23 @@ def pack(kind, img):
     return f.getvalue()
 
 
-def simplify(verts, faces, target):
-    """Reduces a dense mesh and unwraps it, using Blender. Returns verts, faces and per-corner uv."""
+def enlarge(verts, above, by, back=False):
+    """Swells everything above a height, or undoes it."""
+    v = verts.copy()
+    y = verts[:, 1] - above
+    grown = np.where(y > 0, y / by, y) if back else y
+    k = 1 + (by - 1) * np.clip(grown / .06, 0, 1)
+    v[:, 1] = above + (grown if back else np.where(y > 0, y * by, y))
+    v[:, [0, 2]] = verts[:, [0, 2]] / k[:, None] if back else verts[:, [0, 2]] * k[:, None]
+    return v
+
+
+def simplify(verts, faces, target, face_from=None):
+    """Reduces a dense mesh and unwraps it, using Blender. Returns verts, faces and per-corner uv.
+    Above the height face_from the model is swollen meanwhile, so the head gets more of the faces and texture."""
+    if face_from:
+        v, f, uv = simplify(enlarge(verts, face_from, 2.0), faces, target)
+        return enlarge(v, face_from, 2.0, True).astype(np.float32), f, uv
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True)
     me = bpy.data.meshes.new("m")

@@ -93,107 +93,134 @@ def rigid(bone):
 FACE = vec(0, 1.63, .02)  # Between the eyes.
 
 
-def head_skin(p):
+def head(jaw=1.0, nose=1.0, lips=1.0, neck=1.0, collarbones=False):
+    """A head with his features, or somebody else's (see villagers.py)."""
+    return lambda p: head_skin(p, jaw, nose, lips, neck, collarbones)
+
+
+def head_skin(p, jaw=1.0, nose=1.0, lips=1.0, neck=1.0, collarbones=True):
     q = p - FACE
     m = mirror(q)
     d = ellipsoid(q, (0, .035, -.02), (.087, .106, .108))
-    d = join(.045, d, ellipsoid(q, (0, -.045, .02), (.070, .085, .070)))
-    d = join(.03, d, cone(m, (0, -.116, .052), (.060, -.066, -.008), .021, .022))      # jaw
-    d = join(.02, d, ellipsoid(q, (0, -.121, .066), (.026, .018, .019)))                # chin
+    d = join(.045, d, ellipsoid(q, (0, -.045, .02), (.070 * jaw, .085, .070)))
+    d = join(.03, d, cone(m, (0, -.116, .052), (.060 * jaw, -.066, -.008), .021 * jaw, .022 * jaw))      # jaw
+    d = join(.02, d, ellipsoid(q, (0, -.121, .066), (.026 * jaw, .018 * jaw, .019)))                # chin
     d = join(.02, d, ellipsoid(m, (.050, -.022, .052), (.022, .016, .024)))             # cheekbone
     d = join(.018, d, cone(m, (.012, .029, .083), (.058, .024, .058), .012, .010))      # brow
     d = cut(.018, d, ellipsoid(m, (.035, .002, .104), (.025, .012, .018)))              # eye socket
     d = join(.006, d, ellipsoid(m, (.034, .001, .070), (.024, .015, .0155)))            # eyelids over the eye
-    d = join(.014, d, cone(q, (0, .018, .087), (0, -.036, .110), .0065, .0095))         # nose
-    d = join(.008, d, ellipsoid(m, (.0095, -.041, .097), (.0085, .007, .010)))
-    d = join(.008, d, cone(m, (0, -.0765, .088), (.019, -.079, .080), .0055, .003))     # lips
-    d = join(.008, d, cone(m, (0, -.0885, .086), (.014, -.088, .080), .0062, .003))
+    d = join(.014, d, cone(q, (0, .018, .087), (0, -.036, .104 + .006 * nose), .0065 * nose, .0095 * nose))         # nose
+    d = join(.008, d, ellipsoid(m, (.0095, -.041, .097), (.0085 * nose, .007 * nose, .010)))
+    d = join(.008, d, cone(m, (0, -.0765, .088), (.019, -.079, .080), .0055 * lips, .003 * lips))     # lips
+    d = join(.008, d, cone(m, (0, -.0885, .086), (.014, -.088, .080), .0062 * lips, .003 * lips))
     d = cut(.004, d, cone(m, (0, -.0820, .098), (.022, -.0835, .087), .0028, .0018))
     ear = ellipsoid(rotate(m, (.090, -.006, -.014), y=24), (0, 0, 0), (.010, .031, .019))
     d = join(.010, d, cut(.006, ear, ellipsoid(m, (.102, -.002, -.004), (.008, .018, .009))))
     # Neck, collarbones and the bit of chest that shows at the collar.
-    d = join(.03, d, cone(p, (0, 1.40, -.012), (0, 1.54, .0), .056, .050))
+    d = join(.03, d, cone(p, (0, 1.40, -.012), (0, 1.54, .0), .056 * neck, .050 * neck))
     d = join(.05, d, ellipsoid(p, (0, 1.33, .0), (.15, .07, .085)))
+    if not collarbones:
+        return join(.05, d, cone(mirror(p), (.030, 1.445, -.022), (.150, 1.365, -.012), .036, .030))
     return join(.012, d, cone(mirror(p), (.012, 1.385, .062), (.12, 1.40, .03), .010, .009))
 
 
-def face_paint(p, n, c):
+def shade_of(tone, *k):
+    return "".join("%02x" % min(255, int(int(tone[i:i + 2], 16) * v)) for i, v in zip((0, 2, 4), k))
+
+
+def face(tone, iris="53321c", brows="2c1b13", stubble=.40, brow=1.0, lips=None, age=0.0, mood=0.0):
+    """Painted features to suit a skin tone. brow is how heavy the brows are, age adds lines, mood above 0 lifts the brows' outer ends."""
+    blush, lid, mouth = shade_of(tone, .84, .71, .70), shade_of(tone, .68, .57, .61), lips or shade_of(tone, .75, .58, .65)
+    return lambda p, n, c: face_paint(p, n, c, blush, lid, mouth, iris, brows, stubble, brow, age, mood)
+
+
+def face_paint(p, n, c, blush="9c5d40", crease="7d4b38", mouth="8b4c3c", iris="53321c", brows="2c1b13", stubble=.40, heavy=1.0, age=0.0, mood=0.0):
     q = p - FACE
     m = mirror(q)
     x, y, z = m.T
     front = z > .03
-    c = tint(c, "9c5d40", smoothstep(.030, .008, length(m - vec(.050, -.034, .068))) * .28)
-    c = tint(c, "9c5d40", smoothstep(.022, .006, length(q - vec(0, -.036, .116))) * .30)
-    c = tint(c, "8b4c3c", smoothstep(.0075, .004, np.abs(y + .083)) * smoothstep(.022, .015, x) * (z > .06) * .55)
+    c = tint(c, blush, smoothstep(.030, .008, length(m - vec(.050, -.034, .068))) * .28)
+    c = tint(c, blush, smoothstep(.022, .006, length(q - vec(0, -.036, .116))) * .30)
+    c = tint(c, mouth, smoothstep(.0075, .004, np.abs(y + .083)) * smoothstep(.022, .015, x) * (z > .06) * .55)
     c = tint(c, "4a241c", smoothstep(.0020, .0010, np.abs(y + .0822 + .06 * x)) * smoothstep(.0245, .021, x) * (z > .06))
     beard = smoothstep(-.052, -.074, y + .25 * np.maximum(0, .04 - x)) * smoothstep(-.155, -.125, y) * smoothstep(-.02, .02, z)
-    c = tint(c, "5a3f30", beard * (.40 + .30 * noise(p, 260, 9)))
+    c = tint(c, "5a3f30", beard * stubble * (1 + .75 * noise(p, 260, 9)))
+    if age:
+        lines = np.minimum(np.abs(y - .058 - .004 * np.cos(x * 60)), np.abs(y - .074 - .004 * np.cos(x * 60))) + .06 * np.maximum(0, x - .035)
+        fold = np.abs(x - .024 - .30 * np.clip(-.036 - y, 0, .06)) + 9 * np.maximum(0, y + .036) + 9 * np.maximum(0, -.075 - y)
+        crow = np.abs(np.abs(y - .001) - .5 * (x - .056)) + 9 * np.maximum(0, .058 - x) + 9 * np.maximum(0, x - .072)
+        c = tint(c, crease, smoothstep(.0028, .0008, np.minimum(np.minimum(lines, fold), crow)) * front * age)
     # Eyes are painted: a dark upper lid, the white, a brown iris and a spark of light.
     dx = x - .0345
     lid, low = .0100 - 15 * dx ** 2 - .13 * dx, -.0076 + 9 * dx ** 2 - .10 * dx
-    c = tint(c, "7d4b38", smoothstep(.024, .018, np.abs(dx)) * smoothstep(.0065, .003, np.abs(y - lid - .0055)) * front * .45)
-    c = tint(c, "7d4b38", smoothstep(.022, .014, np.abs(dx)) * smoothstep(.004, .001, np.abs(y - low + .004)) * front * .35)
+    c = tint(c, crease, smoothstep(.024, .018, np.abs(dx)) * smoothstep(.0065, .003, np.abs(y - lid - .0055)) * front * .45)
+    c = tint(c, crease, smoothstep(.022, .014, np.abs(dx)) * smoothstep(.004, .001, np.abs(y - low + .004)) * front * .35)
     soft = .0007
     inside = smoothstep(-soft, soft, lid - y) * smoothstep(-soft, soft, y - low) * front
     c = tint(c, "efe6d6", inside)
     # The gaze is level: both irises sit a touch inward and tuck under the lid.
     r = np.hypot(dx + .0012, y - .0022)
-    c = tint(c, "53321c", inside * smoothstep(.0092, .0084, r))
-    c = tint(c, "2a170d", inside * smoothstep(.0092, .0084, r) * smoothstep(-.001, .008, y))
+    c = tint(c, iris, inside * smoothstep(.0092, .0084, r))
+    c = tint(c, shade_of(iris, .5, .46, .46), inside * smoothstep(.0092, .0084, r) * smoothstep(-.001, .008, y))
     c = tint(c, "120a08", inside * smoothstep(.0044, .0036, r))
     c = tint(c, "ffffff", inside * smoothstep(.0021, .0014, np.hypot(q[:, 0] - np.sign(q[:, 0]) * .0345 - .0030, y - .0056)))
     lash = smoothstep(.0021, .0013, np.abs(y - lid - .0004) - .0008 * smoothstep(0, .02, dx)) * smoothstep(.0238, .0222, np.abs(dx))
     c = tint(c, "1f130f", lash * front)
     # Brows: thick, a little raised in the middle.
     t = np.clip((x - .011) / .050, 0, 1)
-    mid = .0335 - .010 * t ** 2 + .002 * t
-    brow = smoothstep(.0012, -.0008, np.abs(y - mid) - .0052 * (1 - .72 * t) - .001 * noise(p, 300, 8)) * smoothstep(.0095, .012, x) * smoothstep(.063, .059, x)
-    return tint(c, "2c1b13", brow * front)
+    mid = .0335 - .010 * t ** 2 + .002 * t + mood * .011 * (t - .45)
+    brow = smoothstep(.0012, -.0008, np.abs(y - mid) - .0052 * heavy * (1 - .72 * t) - .001 * noise(p, 300, 8)) * smoothstep(.0095, .012, x) * smoothstep(.063, .059, x)
+    return tint(c, brows, brow * front)
+
+
+def fall(angle, tip, width, lift=.0, turn=.0, flick=.012, begin=.05):
+    """One lock of hair. tip is the height of its end above the eyes, turn how many degrees it swings sideways as it falls."""
+    pts, radii = [], []
+    top = .042 + .098 + lift
+    for t in np.linspace(begin, 1, 10):
+        h = top + (tip - top) * t ** 1.5
+        rise = np.clip((h - .042) / (.098 + lift), 0, 1)
+        out = np.sqrt(1 - rise ** 2)                      # On the skull above its widest line, straight down below it.
+        a = np.radians(angle + turn * t ** 2)
+        r = np.array([.096 + lift, .115 + lift]) * out + flick * max(0, t - .55) / .45
+        tuck = min(max(0, .042 - h) * .16, .030)
+        pts.append(np.array([np.sin(a) * (r[0] - tuck), h, np.cos(a) * (r[1] - tuck) - .026]))
+        radii.append(width * (.55 + .45 * min(1, t / .3)) * (1 if t < .42 else ((1 - t) / .58) ** .72) + .0012)
+    return pts, radii
 
 
 def _locks():
-    """Hair as tapering locks that tumble from the crown in layers, each ending in a point."""
+    """Tapering locks that tumble from the crown in layers, each ending in a point."""
     rng = np.random.default_rng(23)
     out = []
-
-    def fall(angle, tip, width, lift=.0, turn=.0, flick=.012, begin=.05):
-        """tip is the height of the end above the eyes, turn how many degrees the lock swings sideways as it falls."""
-        pts, radii = [], []
-        top = .042 + .098 + lift
-        for t in np.linspace(begin, 1, 10):
-            h = top + (tip - top) * t ** 1.5
-            rise = np.clip((h - .042) / (.098 + lift), 0, 1)
-            out_ = np.sqrt(1 - rise ** 2)                     # On the skull above its widest line, straight down below it.
-            a = np.radians(angle + turn * t ** 2)
-            r = np.array([.096 + lift, .115 + lift]) * out_ + flick * max(0, t - .55) / .45
-            tuck = max(0, .042 - h) * .16
-            pts.append(np.array([np.sin(a) * (r[0] - tuck), h, np.cos(a) * (r[1] - tuck) - .026]))
-            radii.append(width * (.55 + .45 * min(1, t / .3)) * (1 if t < .42 else ((1 - t) / .58) ** .72) + .0012)
-        out.append((pts, radii))
     for angle in np.arange(62, 300, 17):  # long under layer, down to the nape
         back = 1 - abs(angle - 180) / 120
-        fall(angle + rng.uniform(-5, 5), -.040 - .062 * back + rng.uniform(-.014, .014), rng.uniform(.018, .023), .0, rng.uniform(-22, 22), rng.uniform(.004, .026))
+        out.append(fall(angle + rng.uniform(-5, 5), -.040 - .062 * back + rng.uniform(-.014, .014), rng.uniform(.018, .023), .0, rng.uniform(-22, 22), rng.uniform(.004, .026)))
     for angle in np.arange(66, 300, 23):  # shorter top layer, lying over it
-        fall(angle + rng.uniform(-8, 8), rng.uniform(-.035, .020), rng.uniform(.018, .024), .010, rng.uniform(-30, 30), rng.uniform(.012, .030))
+        out.append(fall(angle + rng.uniform(-8, 8), rng.uniform(-.035, .020), rng.uniform(.018, .024), .010, rng.uniform(-30, 30), rng.uniform(.012, .030)))
     for angle in np.arange(-160, 190, 40):  # loose tufts on the crown
-        fall(angle + rng.uniform(-14, 14), rng.uniform(.065, .095), .017, .018, rng.uniform(-45, 45), rng.uniform(.010, .024))
+        out.append(fall(angle + rng.uniform(-14, 14), rng.uniform(.065, .095), .017, .018, rng.uniform(-45, 45), rng.uniform(.010, .024)))
     # Fringe, parted off centre, with the brows and most of the forehead showing.
     for angle, tip, width, turn in ((-66, -.022, .019, -10), (-52, .006, .018, -16), (-38, .024, .016, -20), (-25, .040, .014, -22), (-10, .034, .012, -18), (2, .052, .011, 14),
                                     (10, .036, .013, 20), (24, .030, .015, 22), (38, .018, .017, 18), (53, .002, .018, 14), (67, -.024, .019, 8)):
-        fall(angle, tip, width, .008, turn, .010)
+        out.append(fall(angle, tip, width, .008, turn, .010))
     return out
 
 
 LOCKS = _locks()
 
 
-def hair(p):
+def mane(locks):
+    return lambda p: hair(p, locks)
+
+
+def hair(p, locks=LOCKS):
     q = p - FACE
     d = ellipsoid(q, (0, .042, -.028), (.090, .102, .106))
     d = join(.03, d, ellipsoid(q, (0, -.015, -.058), (.078, .075, .058)))
     # Clear of the face, with the hairline above the forehead.
     d = cut(.012, d, ellipsoid(q, (0, -.026, .105), (.098, .112, .115)))
-    for points, radii in LOCKS:
+    for points, radii in locks:
         lo, hi = np.min(points, 0) - .04, np.max(points, 0) + .04
         near = ((q > lo) & (q < hi)).all(1)
         if near.any():
@@ -773,9 +800,17 @@ def swing_in(q, degrees):
     return np.stack([c * x - s * y, c * y + s * x, c * z + s * w, c * w - s * z], 1)
 
 
-def sculpt(parts, faces, size, quick):
-    s = mesh.Sculpture(parts, (-1.02, -.02, -.40), (1.02, 1.90, .36))
-    v, f, uv = mesh.simplify(*s.surface(.012 if quick else .0055), faces // 2 if quick else faces)
+def toward(rest, q, t):
+    """Quaternions part of the way from rest."""
+    rest = np.array(rest, np.float64)
+    q = np.where((q @ rest)[:, None] < 0, -q, q)
+    out = mix(rest, q, t)
+    return out / np.sqrt((out ** 2).sum(1, keepdims=True))
+
+
+def sculpt(parts, faces, size, quick, top=1.90, face_from=None):
+    s = mesh.Sculpture(parts, (-1.02, -.02, -.40), (1.02, top, .36))
+    v, f, uv = mesh.simplify(*s.surface(.012 if quick else .0055), faces // 2 if quick else faces, face_from)
     n, t, images = s.bake(v, f, uv, size // 4 if quick else size)
     _, which = s._map("field", v)
     s.pool.shutdown()
@@ -788,17 +823,19 @@ def sculpt(parts, faces, size, quick):
     return (v, f, uv, n, t), images, s.glowing(which[f]), weights
 
 
-def prepare(name, quick):
+def prepare(name, quick, layers=None):
     """Sculpts one layer and saves it for build()."""
-    made = sculpt(*LAYERS[name], quick)
+    made = sculpt(*(layers or LAYERS)[name][:3], quick, *(layers or LAYERS)[name][3:])
     os.makedirs(CACHE, exist_ok=True)
     with open(os.path.join(CACHE, name + ".pickle"), "wb") as file:
         pickle.dump(made, file)
     print(name, len(made[0][1]), "faces")
 
 
-def build(path):
-    source = Glb(os.path.join(ASSETS, "Rogue.glb"))
+def build(path, layers=LAYERS, moves=None, stoop=STOOP, size=1.0, stride=1.0, source="Rogue.glb"):
+    """Writes a character: the rig, the sculpted layers and the animations, or only those named in moves.
+    A stride below 1 calms the marching walk of the original."""
+    source = Glb(os.path.join(ASSETS, source))
     ids, new, move = reshape_rig(source)
     nodes = source.json["nodes"]
     drop = {i for i, n in enumerate(nodes) if "mesh" in n}
@@ -818,7 +855,7 @@ def build(path):
     old_joints = source.json["skins"][0]["joints"]
     joints = [index[j] for j in old_joints]
     out.json["meshes"] = []
-    for name in LAYERS:
+    for name in layers:
         with open(os.path.join(CACHE, name + ".pickle"), "rb") as file:
             geometry, images, lit, weights = pickle.load(file)
         table = np.zeros((len(geometry[0]), len(joints)))
@@ -836,7 +873,7 @@ def build(path):
 
     # Skin
     rig = out.json["nodes"][index[ids["Rig"]]]
-    for i, name in enumerate(LAYERS):
+    for i, name in enumerate(layers):
         out.json["nodes"].append({"name": name, "mesh": i, "skin": 0})
         rig["children"] = rig.get("children", []) + [len(out.json["nodes"]) - 1]
     roots = set(range(len(out.json["nodes"]))) - {c for n in out.json["nodes"] for c in n.get("children", [])}
@@ -844,13 +881,17 @@ def build(path):
     world = global_matrices(out.json["nodes"])
     inv = np.stack([np.linalg.inv(world[j]).T.ravel() for j in joints])
     out.json["skins"] = [{"joints": joints, "inverseBindMatrices": out.add(inv, "MAT4")}]
+    if size != 1:
+        rig["scale"] = [size] * 3
 
     # Animations, on the bones that matter
     done, animations = {}, []
     names = {i: n.get("name") for i, n in enumerate(nodes)}
     for a in source.json["animations"]:
+        if moves and a["name"] not in moves:
+            continue
         channels, samplers = [], []
-        lying = any(k in a["name"] for k in ("Death", "Lie", "Dodge", "Jump"))
+        lying = any(k in a["name"] for k in ("Death", "Lie", "Dodge", "Jump", "Floor", "Spawn"))
         for ch in a["channels"]:
             node, kind = ch["target"]["node"], ch["target"]["path"]
             name = names[node]
@@ -864,11 +905,16 @@ def build(path):
                 values = move(name, values)
                 if np.abs(values - new[name]).max() < 1e-4:
                     continue
-            elif name in STOOP and not lying:
-                values = lean(values, STOOP[name])
+            elif name in stoop and not lying:
+                values = lean(values, stoop[name])
             elif name.startswith("upperarm") and a["name"].split("_")[0] in ("Idle", "Unarmed", "Running", "Walking", "Hit", "1H", "Interact", "PickUp"):
                 if name.endswith("l") or not "Attack" in a["name"]:
                     values = swing_in(values, -ARMS_IN if name.endswith("l") else ARMS_IN)
+            if stride < 1 and a["name"].split("_")[0] in ("Walking", "Running"):
+                if kind == "translation":
+                    values = mix(new[name], values, stride)
+                elif name.split(".")[0] in ("upperleg", "lowerleg", "foot", "hips"):
+                    values = toward(nodes[node].get("rotation", [0, 0, 0, 1]), values, stride)
             samplers.append({"input": done[smp["input"]], "output": out.add(values, "VEC3" if kind == "translation" else "VEC4"), "interpolation": "LINEAR"})
             channels.append({"sampler": len(samplers) - 1, "target": {"node": index[node], "path": kind}})
         animations.append({"name": a["name"], "channels": channels, "samplers": samplers})
