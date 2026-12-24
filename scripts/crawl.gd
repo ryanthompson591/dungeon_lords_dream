@@ -22,6 +22,7 @@ var chest_gold := 0 # In every chest. Kills add to it; opening any chest empties
 var danger_slain := 0 # Since a chest was last opened. Improves the gear inside.
 var hero: Hero
 var chests: Array[Dictionary] = []
+var doors: Array[Door] = []
 var paths := {} # Tile -> next tile toward the hero.
 var steps := {} # Tile -> how many tiles from the hero.
 var _hero_tile := Vector2i(-1, -1)
@@ -74,6 +75,17 @@ func _add_thing(tile: Vector2i, kind: String, depth: int) -> void:
 		if opened:
 			node.find_child("chest_lid", true, false).rotation.x = LID_OPEN
 		chests.append({"node": node, "open": opened, "key": key})
+		return
+	if kind == DungeonLayout.DOOR:
+		var door := Door.new()
+		door.setup(true)
+		door.position = DungeonView.tile_center(tile)
+		door.rotation.y = Game.layout.door_turn(tile)
+		door.set_meta("key", key)
+		add_child(door)
+		doors.append(door)
+		if key in Game.today.doors:
+			door.open(Vector3.ZERO, true)
 		return
 	var pack: int = DungeonLayout.MONSTERS[kind].get("pack", 1)
 	for i in range(int(Game.today.slain.get(key, 0)), pack):
@@ -133,6 +145,8 @@ func _process(_delta: float) -> void:
 		_hud.set_prompt("")
 	elif not chest.is_empty():
 		_hud.set_prompt("E   Open the chest (%d gold)" % _chest_value() if chest_gold > 0 else "Empty. Kills fill the chests with gold.")
+	elif _door_in_reach() != null:
+		_hud.set_prompt("E   Close the door" if _door_in_reach().is_open else "E   Open the door")
 	elif _at_exit():
 		_hud.set_prompt("E   Leave with %d gold" % carried if carried > 0 else "E   Leave with nothing")
 	else:
@@ -148,6 +162,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open(chest)
 		else:
 			Sfx.play("deny")
+	elif _door_in_reach() != null:
+		_use_door(_door_in_reach())
 	elif _at_exit():
 		_ending = true
 		hero.lock()
@@ -159,6 +175,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _remember() -> void:
 	Game.today.chest_gold = chest_gold
 	Game.today.danger = danger_slain
+	Game.today.doors = doors.filter(func(d: Door): return d.is_open).map(func(d: Door): return d.get_meta("key"))
 	Game.today.wounds = hero.max_hitpoints - hero.hitpoints
 	Game.today.guard_used = hero.guard_used
 	Game.today.blessing_used = Game.today.blessing_used or (Game.town.is_working("church") and not hero.blessed)
@@ -182,6 +199,23 @@ func _chest_in_reach() -> Dictionary:
 		if not c.open and _near(c.node.position):
 			return c
 	return {}
+
+
+func _door_in_reach() -> Door:
+	for d in doors:
+		if _near(d.position):
+			return d
+	return null
+
+
+func _use_door(door: Door) -> void:
+	if not door.is_open:
+		door.open(hero.global_position)
+		Sfx.play_at("place", door.global_position)
+	elif door.is_blocked():
+		Sfx.play("deny")
+	else:
+		door.close()
 
 
 func _at_exit() -> bool:

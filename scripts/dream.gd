@@ -4,7 +4,7 @@ extends Node3D
 
 const DIG := "dig"
 const ERASE := "erase"
-const TOOLS := [DIG, "skeleton", "mage", "warrior", DungeonLayout.CHEST, ERASE, "captain", "archmage", "king", "boneling", "burster", "ghoul", "guard", "gravecaller"]
+const TOOLS := [DIG, "skeleton", "mage", "warrior", DungeonLayout.CHEST, ERASE, "captain", "archmage", "king", "boneling", "burster", "ghoul", "guard", "gravecaller", DungeonLayout.DOOR]
 
 const GOOD := Color(1.0, 0.82, 0.35, 0.55)
 const BAD := Color(1.0, 0.3, 0.3, 0.45)
@@ -94,6 +94,7 @@ func choose_tool(which: String) -> void:
 		DIG: _tip.text = "Click or drag to dig. Dig side by side for wider halls.   Right-click: erase   Wheel: zoom   Middle-drag: move"
 		ERASE: _tip.text = "Click or drag to erase. You get all the %s back." % Game.REVERIE
 		DungeonLayout.CHEST: _tip.text = "Kills fill every chest with gold. Opening one empties them all, so each is a chance to cash in."
+		DungeonLayout.DOOR: _tip.text = "A shut door hides him from what waits behind it. Monsters hunting him must force it open."
 		_: _show_monster_tip()
 	_paint()
 
@@ -118,7 +119,7 @@ func use_tool() -> void:
 		_complain(why)
 		return
 	Game.reverie += Game.layout.dig(cursor) if tool == DIG else Game.layout.place(tool, cursor)
-	Sfx.play("dig" if tool == DIG else "put" if tool == DungeonLayout.CHEST else "summon")
+	Sfx.play("dig" if tool == DIG else "put" if tool in [DungeonLayout.CHEST, DungeonLayout.DOOR] else "summon")
 	_refresh()
 
 
@@ -169,6 +170,8 @@ func wake() -> void:
 		_complain("The tunnels marked in red don't join up with the cave mouth.")
 	elif not Game.layout.cramped_bosses().is_empty():
 		_complain("The boss marked in red needs its 3 by 3 hall back.")
+	elif not Game.layout.loose_doors().is_empty():
+		_complain("The door marked in red needs a tunnel with rock on both sides.")
 	else:
 		Game.wake_up()
 
@@ -236,7 +239,7 @@ func _paint() -> void:
 	var marks := []
 	if DungeonLayout.MONSTERS.has(tool):
 		_show_monster_tip()
-	for t in Game.layout.cut_off_tiles() + Game.layout.cramped_bosses():
+	for t in Game.layout.cut_off_tiles() + Game.layout.cramped_bosses() + Game.layout.loose_doors():
 		marks.append([Rect2i(t, Vector2i.ONE), LOST])
 	for t in _undrawn:
 		marks.append([Rect2i(t, Vector2i.ONE), GOOD if tool == DIG else LOST])
@@ -245,6 +248,13 @@ func _paint() -> void:
 
 
 func _show_thing(tile: Vector2i, kind: String) -> void:
+	if kind == DungeonLayout.DOOR:
+		var door := Door.new()
+		door.setup(false)
+		door.position = DungeonView.tile_center(tile)
+		door.rotation.y = Game.layout.door_turn(tile)
+		_content.add_child(door)
+		return
 	var it: Dictionary = DungeonLayout.MONSTERS.get(kind, {})
 	var is_chest := it.is_empty()
 	var m: Node3D = load("res://assets/props/chest.glb" if is_chest else "res://assets/characters/%s.glb" % it.model).instantiate()
@@ -323,5 +333,6 @@ func _tool_name(which: String) -> String:
 	match which:
 		DIG: return "Tunnel (%d)" % DungeonLayout.TUNNEL_COST
 		ERASE: return "Erase"
+		DungeonLayout.DOOR: return "Door (%d)" % DungeonLayout.DOOR_COST
 		DungeonLayout.CHEST: return "Chest (%d)" % DungeonLayout.CHEST_COST
 	return "%s (%d)" % [DungeonLayout.MONSTERS[which].name, DungeonLayout.cost_of(which)]

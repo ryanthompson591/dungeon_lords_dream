@@ -52,6 +52,11 @@ func _check_dungeon() -> void:
 	d.erase(at(13, 5))
 	check(d.cramped_bosses().size() == 1 and d.cramped_bosses()[0] == at(14, 5), "a boss that loses its hall is noticed")
 	check(DungeonLayout.depth_at(7) == 1 and DungeonLayout.depth_at(16) == 3 and DungeonLayout.worth_at(3) == 1.5, "deeper monsters are worth more")
+	check(d.why_not_place("door", at(15, 4), 99) != "" and d.why_not_place("door", at(15, 14), 2) != "" and d.why_not_place("door", at(15, 14), 3) == "" and d.place("door", at(15, 14)) == -3, "a door costs 3 and needs rock on both sides")
+	var monsters := d.monster_count()
+	check(d.loose_doors().is_empty() and monsters == d.things.size() - d.chest_count() - 1, "a door is not a monster")
+	d.dig(at(14, 14))
+	check(d.loose_doors().size() == 1, "a door with no rock beside it is noticed")
 	var day := 15 * DungeonLayout.TUNNEL_COST + 2 * DungeonLayout.cost_of("skeleton") + DungeonLayout.CHEST_COST
 	check(day == 30 and Game.FIRST_NIGHT_REVERIE == day, "15 tunnels, 2 skeletons and a chest cost one day's reverie")
 
