@@ -53,6 +53,90 @@ def guard(p):
     return join(.012, np.minimum(d, ellipsoid(p, (0, -.08, 0), (.024, .02, .02))), cone(p, (0, .07, 0), (0, .09, 0), .016, .01))
 
 
+# What the village's people carry, held at the origin like the dagger
+
+def shaft(p, low, high, r=.0165):
+    return (np.maximum(np.hypot(p[:, 0], p[:, 2]) - r - .003 * noise(p * vec(1, .2, 1), 30, 3), np.maximum(low - p[:, 1], p[:, 1] - high))) * .9
+
+
+def hammer_head(p):
+    d = box(p - vec(0, .30, 0), (.082, .040, .040), .010)
+    d = cut(.006, d, np.abs(np.abs(p[:, 0]) - .045) - .006 + 9 * np.maximum(0, .034 - np.maximum(np.abs(p[:, 1] - .30), np.abs(p[:, 2]))))
+    return np.minimum(d, cylinder(p - vec(0, .345, 0), .017, .010, .004)) + .002 * noise(p, 40, 4)
+
+
+def leather_wrap(p):
+    return np.maximum(np.hypot(p[:, 0], p[:, 2]) - .0205 - .002 * np.sin(p[:, 1] * 300 + np.arctan2(p[:, 0], p[:, 2])), np.abs(p[:, 1] + .02) - .065) * .8
+
+
+MUG = vec(.075, .0, 0)  # The hand holds the handle.
+
+
+def mug_wood(p):
+    q = p - MUG
+    a = np.arctan2(q[:, 0], q[:, 2])
+    r = np.hypot(q[:, 0], q[:, 2]) - .052 + .06 * (q[:, 1] + .07) * .25 + .003 * smoothstep(.25, .0, np.abs(np.sin(a * 5)))
+    d = np.maximum(r, np.abs(q[:, 1]) - .072)
+    d = np.maximum(d, -np.maximum(r + .010, .056 - q[:, 1]))
+    return np.minimum(d, path(p, [(.030, .045, 0), (-.012, .038, 0), (-.018, -.005, 0), (-.008, -.040, 0), (.030, -.045, 0)], [.010, .011, .011, .011, .010]))
+
+
+def mug_iron(p):
+    q = p - MUG
+    r = np.hypot(q[:, 0], q[:, 2]) - .0545 + .06 * (q[:, 1] + .07) * .25
+    return np.maximum(np.abs(r) - .003, np.abs(np.abs(q[:, 1]) - .042) - .009)
+
+
+def foam(p):
+    q = p - MUG
+    return ellipsoid(q, (0, .064, 0), (.045, .020, .045)) + .006 * noise(q, 55, 5)
+
+
+def staff_wood(p):
+    y = p[:, 1]
+    q = p.copy()
+    q[:, 0] += .010 * np.sin(y * 5)
+    d = shaft(q, -.78, .62, .017 + .006 * smoothstep(.2, .6, y))
+    d = d - .006 * smoothstep(.5, .9, noise(p * vec(1, .4, 1), 14, 6))
+    # The top splits into three roots that close around a stone.
+    for a in (0, 120, 240):
+        x, z = np.sin(np.radians(a)), np.cos(np.radians(a))
+        d = join(.012, d, path(q, [(0, .58, 0), (.050 * x, .66, .050 * z), (.056 * x, .75, .056 * z), (.020 * x, .82, .020 * z)], [.020, .014, .011, .004]))
+    return d
+
+
+def staff_stone(p):
+    q = p + vec(.010 * np.sin(3.55), -.725, 0)
+    near, second, _ = cells(q, 42, 6)
+    return length(q) - .040 + .003 * smoothstep(.12, .0, second - near)
+
+
+def violet(p, n, ao, edge):
+    return mix(hexcol("3a4ab8"), hexcol("a8d8ff"), smoothstep(-.5, .6, noise(p, 30, 5))[:, None])
+
+
+def bow_wood(p):
+    pts, radii = [], []
+    for t in np.linspace(-1, 1, 15):
+        pts.append((0, t * .62, .02 - .20 * abs(t) ** 1.7 + .075 * max(0, abs(t) - .82) / .18))
+        radii.append(.0165 - .0095 * abs(t))
+    return path(p, pts, radii)
+
+
+def bow_string(p):
+    return cone(p, (0, -.60, -.100), (0, .60, -.100), .0022, .0022)
+
+
+def axe_head(p):
+    x, y = p[:, 0], p[:, 1] - .62
+    m = np.abs(x)
+    edge = np.hypot(m - .02, y) - .165
+    d = np.maximum(edge, np.abs(y) - .035 - .42 * np.maximum(0, m - .02))
+    d = np.maximum(d, np.abs(p[:, 2]) - .024 + .125 * m)
+    d = np.minimum(d * .8, box(p - vec(0, .62, 0), (.030, .055, .028), .008))
+    return np.minimum(d, cone(p, (0, .68, 0), (0, .80, 0), .014, .002)) + .0015 * noise(p, 45, 4)
+
+
 # Wall torch: hangs on a wall behind it at z = 0, the flame is above (0, .62, .3)
 
 def torch_iron(p):
@@ -209,6 +293,18 @@ MODELS = {
     "dagger_rusty": ("weapons", [
         ("dagger_rusty", [Part(blade, paint("8d8f92", wear=1.0, dirt=.4, blotch=.25, extra=rusty(.75)), rough=.5, metal=.6), Part(hilt, paint("4c3020", wear=.8), rough=.8), Part(guard, METAL, rough=.55, metal=.6)],
          (-.09, -.12, -.05), (.09, .46, .05), .0025, 1400, 512, STILL)]),
+    "smith_hammer": ("weapons", [
+        ("smith_hammer", [Part(hammer_head, METAL, rough=.5, metal=.6), Part(lambda p: shaft(p, -.10, .33), WOOD), Part(leather_wrap, paint("4c3020", wear=.8), rough=.8)],
+         (-.10, -.12, -.06), (.10, .38, .06), .0032, 900, 512, STILL)]),
+    "mug": ("weapons", [
+        ("mug", [Part(mug_wood, WOOD), Part(mug_iron, METAL, rough=.5, metal=.6), Part(foam, paint("b8a888", wear=.3))], (-.04, -.09, -.07), (.14, .10, .07), .0028, 1000, 512, STILL)]),
+    "staff": ("weapons", [
+        ("staff", [Part(staff_wood, WOOD), Part(staff_stone, violet, glow=True)], (-.09, -.80, -.09), (.09, .85, .09), .005, 1400, 512, STILL)]),
+    "bow": ("weapons", [
+        ("bow", [Part(bow_wood, WOOD), Part(leather_wrap, paint("4c3020", wear=.8), rough=.8), Part(bow_string, paint("b0a484"))], (-.03, -.66, -.25), (.03, .66, .06), .003, 1000, 512, STILL)]),
+    "axe_war": ("weapons", [
+        ("axe_war", [Part(axe_head, METAL, rough=.45, metal=.6), Part(lambda p: shaft(p, -.24, .66, .018), WOOD), Part(leather_wrap, paint("4c3020", wear=.8), rough=.8)],
+         (-.20, -.26, -.05), (.20, .82, .05), .0045, 1400, 512, STILL)]),
     "torch": ("props", [
         ("torch", [Part(torch_iron, METAL, rough=.6, metal=.5), Part(torch_shaft, WOOD), Part(torch_coal, ember, glow=True)],
          (-.16, -.16, -.02), (.16, .62, .46), .006, 2200, 512, STILL)]),

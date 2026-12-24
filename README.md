@@ -73,8 +73,8 @@ godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also:
 ## Art
 
 The Dreamer, tunnels, chest, torch, timber, bones and rusty dagger are sculpted by the scripts in `tools/art`
-(`hero.py`, `tunnels.py`, `props.py`). To change one, edit the script and run it with Python after
-`pip install numpy scipy scikit-image pillow bpy`. `tests/art_scene.tscn` and `tests/art_poses.tscn` take pictures of
+(`hero.py`, `villagers.py`, `monsters.py`, `tunnels.py`, `props.py`). To change one, edit the script and run it with Python after
+`pip install numpy scipy scikit-image pillow bpy`. `tests/art_scene.tscn`, `tests/art_poses.tscn` and `tests/art_people.tscn` take pictures of
 the results. After importing a new model, run `tools/art/shrink_imports.sh` and import again to keep the game small.
 
 ## Credits
