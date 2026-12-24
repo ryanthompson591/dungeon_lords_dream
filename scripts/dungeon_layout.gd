@@ -4,17 +4,23 @@ extends RefCounted
 ## in them. Digging side by side makes wider halls. Everything costs reverie, and erasing gives it back.
 ## Pure rules with no visuals, shared by the dream (editing) and the crawl (playing).
 
-const SIZE := Vector2i(31, 20)
-const ENTRANCE := Rect2i(14, 17, 3, 3)
+const SIZE := Vector2i(61, 41)
+const ENTRANCE := Rect2i(29, 38, 3, 3)
 const CHEST := "chest"
 const TUNNEL_COST := 1
 const CHEST_COST := 5
+## Monsters this many steps further from the cave mouth are one depth stronger, and worth more.
+const DEPTH_TILES := 8
 
 ## Chest gold is what each kill adds to every chest. Danger improves the gear they hold.
+## Killing a monster gives back a little reverie. Bosses need a hall to fight in, one of each at most.
 const MONSTERS := {
-	"skeleton": {"name": "Skeleton", "cost": 5, "danger": 1, "chest_gold": 15, "xp": 10},
-	"mage": {"name": "Mage", "cost": 7, "danger": 2, "chest_gold": 24, "xp": 16},
-	"warrior": {"name": "Warrior", "cost": 9, "danger": 3, "chest_gold": 35, "xp": 25},
+	"skeleton": {"name": "Skeleton", "cost": 5, "danger": 1, "chest_gold": 15, "xp": 10, "reverie": 1},
+	"mage": {"name": "Mage", "cost": 7, "danger": 2, "chest_gold": 24, "xp": 16, "reverie": 1},
+	"warrior": {"name": "Warrior", "cost": 9, "danger": 3, "chest_gold": 35, "xp": 25, "reverie": 1},
+	"captain": {"name": "Bone Captain", "cost": 40, "danger": 8, "chest_gold": 150, "xp": 90, "reverie": 5, "boss": true},
+	"archmage": {"name": "Archmage", "cost": 70, "danger": 12, "chest_gold": 270, "xp": 160, "reverie": 9, "boss": true},
+	"king": {"name": "Hollow King", "cost": 120, "danger": 20, "chest_gold": 500, "xp": 300, "reverie": 15, "boss": true},
 }
 
 const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
@@ -25,6 +31,20 @@ var things := {} # Vector2i -> CHEST or a key of MONSTERS
 
 static func cost_of(kind: String) -> int:
 	return CHEST_COST if kind == CHEST else MONSTERS[kind].cost
+
+
+static func is_boss(kind: String) -> bool:
+	return kind != CHEST and MONSTERS[kind].get("boss", false)
+
+
+## How deep a tile is, from 1 at the cave mouth, given its steps from there.
+static func depth_at(steps_away: int) -> int:
+	return 1 + steps_away / DEPTH_TILES
+
+
+## What a monster this deep is worth, compared with one by the cave mouth.
+static func worth_at(depth: int) -> float:
+	return 1.0 + 0.25 * (depth - 1)
 
 
 # --- Reading the map ---------------------------------------------------------
@@ -80,6 +100,24 @@ func cut_off_tiles() -> Array[Vector2i]:
 	return out
 
 
+## Bosses that have lost the hall around them.
+func cramped_bosses() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for t: Vector2i in things:
+		if is_boss(things[t]) and not has_hall(t):
+			out.append(t)
+	return out
+
+
+## True if the 3 by 3 tiles around this one are all dug.
+func has_hall(tile: Vector2i) -> bool:
+	for x in [-1, 0, 1]:
+		for y in [-1, 0, 1]:
+			if not is_floor(tile + Vector2i(x, y)):
+				return false
+	return true
+
+
 # --- Editing -----------------------------------------------------------------
 
 ## Returns "" if a tunnel can be dug here, otherwise the reason it can't.
@@ -106,6 +144,11 @@ func why_not_place(kind: String, tile: Vector2i, reverie: int) -> String:
 		return "Dig a tunnel here first."
 	if things.get(tile, "") == kind:
 		return "There is already one here."
+	if is_boss(kind):
+		if kind in things.values():
+			return "There can only be one %s." % MONSTERS[kind].name
+		if not has_hall(tile):
+			return "A boss needs a hall. Dig 3 by 3 tiles around this spot."
 	var refund := cost_of(things[tile]) if things.has(tile) else 0
 	if reverie + refund < cost_of(kind):
 		return "That costs %d Reverie. You have %d." % [cost_of(kind), reverie]
@@ -135,20 +178,24 @@ func erase(tile: Vector2i) -> int:
 
 
 # --- Saving ------------------------------------------------------------------
+# Tiles are saved relative to the cave mouth, so the map can grow without breaking saves.
 
 func to_data() -> Dictionary:
 	var data := {"tunnels": [], "things": []}
+	var mouth := ENTRANCE.get_center()
 	for t: Vector2i in tunnels:
-		data.tunnels.append([t.x, t.y])
+		data.tunnels.append([t.x - mouth.x, t.y - mouth.y])
 	for t: Vector2i in things:
-		data.things.append([t.x, t.y, things[t]])
+		data.things.append([t.x - mouth.x, t.y - mouth.y, things[t]])
 	return data
 
 
-static func from_data(data: Dictionary) -> DungeonLayout:
+## `saved_mouth` is where the cave mouth is in the data's own coordinates.
+static func from_data(data: Dictionary, saved_mouth := Vector2i.ZERO) -> DungeonLayout:
 	var out := DungeonLayout.new()
+	var shift := ENTRANCE.get_center() - saved_mouth
 	for t: Array in data.tunnels:
-		out.tunnels[Vector2i(int(t[0]), int(t[1]))] = true
+		out.tunnels[Vector2i(int(t[0]), int(t[1])) + shift] = true
 	for t: Array in data.things:
-		out.things[Vector2i(int(t[0]), int(t[1]))] = str(t[2])
+		out.things[Vector2i(int(t[0]), int(t[1])) + shift] = str(t[2])
 	return out

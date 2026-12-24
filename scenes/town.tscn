@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/town.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/follow_camera.gd" id="4"]
-[ext_resource type="Script" path="res://scripts/grid_overlay.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/town_scenery.gd" id="5"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -20,12 +20,12 @@ script = ExtResource("1")
 environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.95, 0.6, 0)
+rotation = Vector3(-0.8, 0.75, 0)
 light_color = Color(1, 0.93, 0.8, 1)
 light_energy = 0.62
 shadow_enabled = true
-directional_shadow_mode = 0
-directional_shadow_max_distance = 70.0
+directional_shadow_mode = 1
+directional_shadow_max_distance = 130.0
 
 [node name="Hud" type="CanvasLayer" parent="."]
 script = ExtResource("3")
@@ -34,5 +34,5 @@ script = ExtResource("3")
 current = true
 script = ExtResource("4")
 
-[node name="Grid" type="Node3D" parent="."]
+[node name="Land" type="Node3D" parent="."]
 script = ExtResource("5")

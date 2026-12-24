@@ -8,7 +8,8 @@ signal gear_changed
 const REVERIE := "Reverie"
 const FIRST_NIGHT_REVERIE := 30
 const NIGHTLY_REVERIE := 25
-const REVERIE_PER_KILL := 1
+const NIGHTLY_PER_LEVEL := 3
+const NIGHTLY_PER_BOSS := 6 # For each kind of boss beaten at least once.
 const REVERIE_PER_CHEST := 2
 
 const HITPOINTS := 100
@@ -21,7 +22,8 @@ const POTION_COST := 15
 const MOST_POTIONS := 3
 const POTION_HEALS := 40
 const MOST_SHARPENED := 3
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
+const VERSION_3_MOUTH := Vector2i(15, 18) # Where the cave mouth was on the smaller map.
 
 var save_path := "user://save.json"
 
@@ -33,10 +35,11 @@ var xp := 0 # Toward the next level.
 var layout := DungeonLayout.new()
 var town := TownLayout.new()
 var gear: Array = [Items.STARTING_WEAPON] # Item ids the hero owns.
-var equipped := {"weapon": Items.STARTING_WEAPON, "shield": "", "charm": ""}
+var equipped := {"weapon": Items.STARTING_WEAPON, "shield": "", "armor": "", "charm": ""}
 var sharpened := {} # Weapon id -> times sharpened by the blacksmith.
 var potions := 0
 var slain := 0
+var bosses_beaten: Array = [] # Kinds of boss beaten at least once.
 var deaths := 0
 var found_this_run: Array = [] # Gear that is lost if the hero dies before leaving.
 var potions_this_run := 0
@@ -96,6 +99,11 @@ func gain_xp(amount: int) -> int:
 		xp -= xp_needed()
 		level += 1
 	return level - before
+
+
+## What a night's sleep brings. It grows with the hero, to pay for deeper tunnels and bosses.
+func nightly_reverie() -> int:
+	return NIGHTLY_REVERIE + NIGHTLY_PER_LEVEL * (level - 1) + NIGHTLY_PER_BOSS * bosses_beaten.size()
 
 
 func weapon_damage() -> int:
@@ -159,10 +167,11 @@ func _reset() -> void:
 	layout = DungeonLayout.new()
 	town = TownLayout.new()
 	gear = [Items.STARTING_WEAPON]
-	equipped = {"weapon": Items.STARTING_WEAPON, "shield": "", "charm": ""}
+	equipped = {"weapon": Items.STARTING_WEAPON, "shield": "", "armor": "", "charm": ""}
 	sharpened = {}
 	potions = 0
 	slain = 0
+	bosses_beaten = []
 	deaths = 0
 	town_message = ""
 	hero_died = false
@@ -210,8 +219,8 @@ func sleep() -> void:
 	day += 1
 	if town.is_working("inn"):
 		gold += INN_RENT
-	reverie += NIGHTLY_REVERIE
-	_enter("dream", "Night falls, and the dungeon dreams.")
+	reverie += nightly_reverie()
+	_enter("dream", "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE])
 
 
 func _enter(next_phase: String, words: String) -> void:
@@ -262,7 +271,7 @@ func save_game() -> void:
 		"version": SAVE_VERSION, "phase": phase, "day": day, "gold": gold, "reverie": reverie,
 		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
 		"gear": gear, "equipped": equipped, "sharpened": sharpened, "potions": potions,
-		"slain": slain, "deaths": deaths,
+		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths,
 	}))
 
 
@@ -287,7 +296,7 @@ func load_game() -> bool:
 	phase = data.phase
 	town = TownLayout.from_data(data.town)
 	gear = data.gear
-	equipped = data.equipped
+	equipped.merge(data.equipped, true) # Older saves have no armor slot.
 	for id: String in data.sharpened:
 		sharpened[id] = int(data.sharpened[id])
 	potions = int(data.potions)
@@ -301,6 +310,10 @@ func load_game() -> bool:
 	reverie = int(data.reverie)
 	level = int(data.level)
 	xp = int(data.xp)
+	if int(data.version) < 4:
+		layout = DungeonLayout.from_data(data.dungeon, VERSION_3_MOUTH)
+		return true
+	bosses_beaten = data.bosses_beaten
 	layout = DungeonLayout.from_data(data.dungeon)
 	return true
 
@@ -349,5 +362,7 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 	var resume := Ui.button("Resume", set_paused.bind(false))
 	resume.name = "Resume"
 	box.add_child(resume)
+	box.add_child(Ui.volume("Music", "Music"))
+	box.add_child(Ui.volume("Sounds", "Sfx"))
 	box.add_child(Ui.button("Quit to title", change_scene.bind("res://scenes/title.tscn")))
 	box.add_child(Ui.button("Quit game", get_tree().quit))

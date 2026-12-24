@@ -5,9 +5,10 @@ var _sure := false
 
 
 func _ready() -> void:
+	Music.play("title")
 	var layout := DungeonLayout.new()
 	for y in range(9, 17):
-		layout.dig(Vector2i(15, y))
+		layout.dig(Vector2i(DungeonLayout.ENTRANCE.get_center().x, y))
 	for x in range(8, 24):
 		layout.dig(Vector2i(x, 12))
 		layout.dig(Vector2i(x, 11))

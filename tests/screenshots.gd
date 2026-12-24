@@ -1,6 +1,6 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
-## Screens: title, dream, crawl, tunnel, fight, warriors, mages, chest, sheet, camp, town, build
+## Screens: title, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, chest, sheet, camp, town, build, map, bridge, hill
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -10,12 +10,18 @@ func _ready() -> void:
 
 func _run(out: String, screen: String) -> void:
 	Game.save_path = "user://screenshots_%s.json" % screen
+	var off := DungeonLayout.ENTRANCE.get_center() - Vector2i(15, 18) # The tiles below count the cave mouth as (15, 18).
 	for leg: Array in [[Vector2i(15, 16), Vector2i(15, 6)], [Vector2i(8, 11), Vector2i(23, 11)], [Vector2i(8, 11), Vector2i(8, 4)], [Vector2i(23, 11), Vector2i(23, 7)], [Vector2i(12, 6), Vector2i(18, 6)], [Vector2i(12, 5), Vector2i(18, 5)], [Vector2i(12, 4), Vector2i(18, 4)]]:
 		for x in range(mini(leg[0].x, leg[1].x), maxi(leg[0].x, leg[1].x) + 1):
 			for y in range(mini(leg[0].y, leg[1].y), maxi(leg[0].y, leg[1].y) + 1):
-				Game.layout.dig(Vector2i(x, y))
+				Game.layout.dig(Vector2i(x, y) + off)
 	for t: Array in [["skeleton", 15, 13], ["skeleton", 11, 11], ["skeleton", 19, 11], ["mage", 23, 9], ["mage", 8, 8], ["warrior", 14, 5], ["warrior", 17, 5], ["chest", 8, 4], ["chest", 23, 7], ["chest", 15, 4]]:
-		Game.layout.place(t[0], Vector2i(t[1], t[2]))
+		Game.layout.place(t[0], Vector2i(t[1], t[2]) + off)
+	if screen in ["captain", "archmage", "king"]:
+		Game.layout.things.erase(Vector2i(14, 5) + off)
+		Game.layout.things.erase(Vector2i(17, 5) + off)
+		Game.layout.things.erase(Vector2i(15, 4) + off)
+		Game.layout.place(screen, Vector2i(15, 5) + off)
 	Game.level = 2
 	Game.xp = 25
 	Game.gold = 340
@@ -23,12 +29,17 @@ func _run(out: String, screen: String) -> void:
 	Game.gain_item("sword")
 	Game.gain_item("lucky_coin")
 	Game.potions = 2
-	if screen in ["town", "build"]:
-		for x in range(3, 13):
-			Game.town.roads[Vector2i(x, 5)] = true
-		Game.town.roads[Vector2i(7, 3)] = true
-		Game.town.buildings = {"house": Vector2i(8, 3), "blacksmith": Vector2i(9, 6), "tavern": Vector2i(4, 6), "church": Vector2i(4, 3), "guild": Vector2i(11, 3), "inn": Vector2i(1, 1)}
-	var scene: String = {"fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "tunnel": "crawl", "sheet": "crawl", "build": "town", "camp": "town"}.get(screen, screen)
+	if screen in ["town", "build", "map", "bridge", "hill"]:
+		var fire := TownLayout.CAMPFIRE
+		for x in range(-4, 10):
+			Game.town.roads[fire + Vector2i(x, 1)] = true
+		for y in range(2, 9):
+			Game.town.roads[fire + Vector2i(-4, y)] = true
+		for x in range(14, 17):
+			Game.town.roads[fire + Vector2i(x, 1)] = true
+		for kind: Array in [["house", 1, -1], ["blacksmith", 2, 2], ["tavern", -3, 2], ["church", -3, -1], ["guild", 5, -1], ["inn", -6, 5]]:
+			Game.town.buildings[kind[0]] = fire + Vector2i(kind[1], kind[2])
+	var scene: String = {"fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "tunnel": "crawl", "sheet": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "hill": "town"}.get(screen, screen)
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
 	await _frames(8)
 	var s = get_tree().current_scene
@@ -45,21 +56,38 @@ func _run(out: String, screen: String) -> void:
 				if m.global_position.distance_to(s.hero.global_position) < 5.0:
 					m.take_hit(s.hero.global_position, 19, 5.0)
 			await get_tree().create_timer(0.25).timeout
+		"captain", "archmage", "king":
+			var boss: Boss = get_tree().get_nodes_in_group("enemies").filter(func(m): return m is Boss)[0]
+			s.hero.max_hitpoints = 9999
+			s.hero.hitpoints = 9999
+			await _stand(boss.position + Vector3(-3, 0, 4))
+			boss._begin({"captain": "charge", "archmage": "fan", "king": "eruption"}[screen])
+			await get_tree().create_timer(0.7 if screen == "captain" else 1.2).timeout
 		"chest":
 			await _stand(s.chests[0].node.position + Vector3(0, 0, 1.7))
 			s.chest_gold = 74
 			s._open(s.chests[0])
 			await get_tree().create_timer(0.7).timeout
 		"tunnel":
-			await _stand(DungeonView.tile_center(Vector2i(15, 15)))
+			await _stand(DungeonView.tile_center(Vector2i(15, 15) + off))
 			await get_tree().create_timer(0.5).timeout
 		"sheet":
 			Game.sheet.open()
 		"build":
 			s.start_building()
 			s.choose_tool("road")
-			s._move_cursor(Vector2i(7, 7))
+			s._move_cursor(TownLayout.CAMPFIRE + Vector2i(0, 3))
 			await get_tree().create_timer(1.5).timeout
+		"map":
+			s.start_building()
+			s._pan(Vector2(0, 14))
+			s._zoom_by(2.0)
+			s.choose_tool("inn")
+			await get_tree().create_timer(1.5).timeout
+		"bridge":
+			await _stand(Vector3(30, 0.5, 3))
+		"hill":
+			await _stand(Vector3(-36, 8, -8))
 		"town":
 			await _stand(Vector3(3, 0, 4))
 		"camp":
@@ -74,6 +102,8 @@ func _run(out: String, screen: String) -> void:
 func _stand(at: Vector3) -> void:
 	var s = get_tree().current_scene
 	s.hero.position = at
+	if s.name == "Town":
+		s._free_hero()
 	s._camera.snap()
 	await _frames(2)
 

@@ -2,8 +2,9 @@ class_name TownLayout
 extends RefCounted
 ## What has been built around the campfire. A building only opens once roads join it to the fire.
 
-const SIZE := Vector2i(15, 10)
-const CAMPFIRE := Vector2i(7, 4)
+const SIZE := Vector2i(43, 30)
+const CAMPFIRE := Vector2i(21, 9)
+const FIRST_CAMPFIRE := Vector2i(7, 4) # Where it was on the first, smaller map, in saves that don't say.
 const ROAD_COST := 1
 const FOOTPRINT := 2 # Every building covers 2x2 tiles.
 
@@ -26,8 +27,30 @@ var roads := {} # Vector2i -> true
 var buildings := {} # kind -> top-left tile
 
 
+static func tile_center(tile: Vector2i) -> Vector3:
+	return Vector3(tile.x - CAMPFIRE.x, 0, tile.y - CAMPFIRE.y) * TownLand.TILE
+
+
+static func building_center(corner: Vector2i) -> Vector3:
+	return tile_center(corner) + Vector3(0.5, 0, 0.5) * TownLand.TILE
+
+
+static func tile_at(point: Vector3) -> Vector2i:
+	return CAMPFIRE + Vector2i(roundi(point.x / TownLand.TILE), roundi(point.z / TownLand.TILE))
+
+
+## The buildable land in metres.
+static func world_rect() -> Rect2:
+	return Rect2((-Vector2(CAMPFIRE) - Vector2.ONE * 0.5) * TownLand.TILE, Vector2(SIZE) * TownLand.TILE)
+
+
 static func rect_of(corner: Vector2i) -> Rect2i:
 	return Rect2i(corner, Vector2i.ONE * FOOTPRINT)
+
+
+## Laid road, or the bridge.
+func is_road(tile: Vector2i) -> bool:
+	return roads.has(tile) or TownLand.is_bridge(tile)
 
 
 ## Which building covers a tile, or "".
@@ -40,9 +63,15 @@ func building_at(tile: Vector2i) -> String:
 
 func why_not_road(tile: Vector2i, gold: int) -> String:
 	if not Rect2i(Vector2i.ZERO, SIZE).has_point(tile):
-		return "That is outside the clearing."
+		return "That is too far from the campfire."
+	if TownLand.is_bridge(tile):
+		return "The bridge already works as a road."
 	if tile == CAMPFIRE or roads.has(tile) or building_at(tile) != "":
 		return "Something is already here."
+	if TownLand.is_water(tile):
+		return "The river is in the way. Cross it at the bridge."
+	if TownLand.climb(tile, 1) > TownLand.STEEP_ROAD:
+		return "The hill is too steep here."
 	if gold < ROAD_COST:
 		return "Each road tile costs %d gold." % ROAD_COST
 	return ""
@@ -53,7 +82,7 @@ func why_not_building(kind: String, corner: Vector2i, gold: int) -> String:
 		return "You already have this building."
 	var rect := rect_of(corner)
 	if not Rect2i(Vector2i.ZERO, SIZE).encloses(rect):
-		return "That is outside the clearing."
+		return "That is too far from the campfire."
 	if rect.has_point(CAMPFIRE):
 		return "Leave room for the campfire."
 	for x in FOOTPRINT:
@@ -61,6 +90,10 @@ func why_not_building(kind: String, corner: Vector2i, gold: int) -> String:
 			var t := corner + Vector2i(x, y)
 			if roads.has(t) or building_at(t) != "":
 				return "Something is already here."
+			if TownLand.is_water(t) or TownLand.is_bridge(t):
+				return "The river is in the way."
+	if TownLand.climb(corner, FOOTPRINT) > TownLand.STEEP_BUILDING:
+		return "The hill is too steep here."
 	if gold < BUILDINGS[kind].cost:
 		return "%s costs %d gold. You have %d." % [BUILDINGS[kind].name, BUILDINGS[kind].cost, gold]
 	return ""
@@ -74,7 +107,7 @@ func joined_roads() -> Dictionary:
 		var tile: Vector2i = queue.pop_back()
 		for side in DungeonLayout.SIDES:
 			var n := tile + side
-			if roads.has(n) and not seen.has(n):
+			if is_road(n) and not seen.has(n):
 				seen[n] = true
 				queue.append(n)
 	return seen
@@ -94,7 +127,7 @@ func is_working(kind: String) -> bool:
 
 
 func to_data() -> Dictionary:
-	var data := {"roads": [], "buildings": {}}
+	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}}
 	for t: Vector2i in roads:
 		data.roads.append([t.x, t.y])
 	for kind: String in buildings:
@@ -104,8 +137,11 @@ func to_data() -> Dictionary:
 
 static func from_data(data: Dictionary) -> TownLayout:
 	var out := TownLayout.new()
+	# Tiles are counted from the map's corner, so shift towns saved when the map was another size.
+	var was: Array = data.get("campfire", [FIRST_CAMPFIRE.x, FIRST_CAMPFIRE.y])
+	var shift := CAMPFIRE - Vector2i(int(was[0]), int(was[1]))
 	for t: Array in data.roads:
-		out.roads[Vector2i(int(t[0]), int(t[1]))] = true
+		out.roads[Vector2i(int(t[0]), int(t[1])) + shift] = true
 	for kind: String in data.buildings:
-		out.buildings[kind] = Vector2i(int(data.buildings[kind][0]), int(data.buildings[kind][1]))
+		out.buildings[kind] = Vector2i(int(data.buildings[kind][0]), int(data.buildings[kind][1])) + shift
 	return out
