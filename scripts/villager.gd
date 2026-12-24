@@ -3,7 +3,8 @@ extends Node3D
 ## Someone from the town's list of people, out for a walk along the roads. They stop to chat, to
 ## look at the hero, and to spend a while indoors. TownCrowd tells them where the roads go.
 
-const SPEED := 1.7
+const SPEED := 1.4
+const STRIDE := 0.92 # Metres a second that the walking animation covers, so that feet don't slide.
 const NOTICE := 2.2 # How close the hero comes before they stop and look at him.
 const PATIENCE := 4.0 # Seconds they stand and look before going on their way.
 const SIDE := 0.7 # They keep to the right side of the road.
@@ -100,6 +101,6 @@ func _turn(to: Vector3, delta: float) -> void:
 
 func _play(anim: String) -> void:
 	if _anim.current_animation != anim:
-		_anim.play(anim, 0.25)
+		_anim.play(anim, 0.25, SPEED / STRIDE if anim == "Walking_A" else 1.0)
 		if not anim in ["Idle", "Walking_A"]:
 			_anim.queue("Idle")

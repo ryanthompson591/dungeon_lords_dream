@@ -295,6 +295,9 @@ static func from_data(data: Dictionary) -> TownLayout:
 	out.people = data.get("people", [])
 	for p: Dictionary in out.people:
 		p.id = int(p.id)
+		var models: Array = Townsfolk.JOBS[p.job].models
+		if not p.model in models:
+			p.model = models[p.id % models.size()] # The job has a new look since the town was saved.
 	for tech: String in data.get("learned", []):
 		out.learned[tech] = true
 	out._next_id = int(data.get("next_id", 1))
