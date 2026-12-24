@@ -7,11 +7,18 @@
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.62, 0.8, 0.92, 1)
+background_color = Color(0.46, 0.44, 0.52, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.8, 0.86, 1, 1)
-ambient_light_energy = 0.32
+ambient_light_color = Color(0.68, 0.72, 1, 1)
+ambient_light_energy = 0.34
 tonemap_mode = 2
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.46, 0.44, 0.52, 1)
+fog_density = 0.8
+fog_sky_affect = 0.0
+fog_depth_begin = 50.0
+fog_depth_end = 260.0
 
 [node name="Town" type="Node3D"]
 script = ExtResource("1")
@@ -20,9 +27,9 @@ script = ExtResource("1")
 environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.8, 0.75, 0)
-light_color = Color(1, 0.93, 0.8, 1)
-light_energy = 0.62
+rotation = Vector3(-0.66, 0.75, 0)
+light_color = Color(1, 0.84, 0.62, 1)
+light_energy = 0.66
 shadow_enabled = true
 directional_shadow_mode = 1
 directional_shadow_max_distance = 130.0

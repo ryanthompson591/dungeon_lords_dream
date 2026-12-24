@@ -39,7 +39,7 @@ func _run(out: String, screen: String) -> void:
 	if screen in ["skills", "block", "whirl", "bolt", "frost", "star"]:
 		Game.level = 10
 		Game.skills = {"roll": 2, "block": 1, "whirl": 1, "bolt": 1}
-	if screen in ["town", "build", "map", "bridge", "hill", "residents", "learning"]:
+	if screen in ["town", "build", "map", "bridge", "hill", "cave", "residents", "learning"]:
 		var fire := TownLayout.CAMPFIRE
 		for x in range(-4, 10):
 			Game.town.roads[fire + Vector2i(x, 1)] = true
@@ -67,7 +67,7 @@ func _run(out: String, screen: String) -> void:
 		Game.sharpened = {"sword": 2}
 		Game.inside = {"forge": "blacksmith", "talk": "tavern"}.get(screen, screen)
 		screen = {"forge": "forge", "talk": "talk"}.get(screen, "interior")
-	var scene: String = {"forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town"}.get(screen, screen)
+	var scene: String = {"forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town"}.get(screen, screen)
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
 	await _frames(8)
 	var s = get_tree().current_scene
@@ -164,6 +164,8 @@ func _run(out: String, screen: String) -> void:
 			await get_tree().create_timer(1.5).timeout
 		"bridge":
 			await _stand(Vector3(30, 0.5, 3))
+		"cave":
+			await _stand(Vector3(1.5, 0.5, -28))
 		"hill":
 			await _stand(Vector3(-36, 8, -8))
 		"panel":
@@ -188,6 +190,8 @@ func _run(out: String, screen: String) -> void:
 			await _stand(Vector3(3, 0, 4))
 		"camp":
 			await _stand(Vector3(0, 0, -4))
+	if screen in ["town", "bridge", "cave", "hill"]:
+		s._banner.visible = false # So that it doesn't cover the view.
 	if not screen in ["fight", "warriors", "mages", "whirl", "bolt", "frost", "star"]:
 		await _frames(3)
 	await RenderingServer.frame_post_draw

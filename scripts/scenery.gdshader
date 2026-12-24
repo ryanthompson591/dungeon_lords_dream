@@ -1,12 +1,13 @@
 shader_type spatial;
-// Trees, rocks and mountains. The models have flat, bright colours, so this uses them only to tell
-// stone from leaves, and paints both with the same textures as the ground.
+// Trees, rocks and mountains, painted with the same textures as the ground. The models' vertex colours
+// say what is what: red is leaves, blue is bark, neither is stone. Green is how much light reaches there.
 
-uniform sampler2D atlas : source_color, filter_linear_mipmap;
 uniform sampler2D grass : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 leaf_dark : source_color = vec3(0.13, 0.2, 0.1);
 uniform vec3 leaf_light : source_color = vec3(0.3, 0.38, 0.15);
+uniform vec3 bark_dark : source_color = vec3(0.13, 0.1, 0.08);
+uniform vec3 bark_light : source_color = vec3(0.4, 0.33, 0.27);
 uniform vec3 hero; // Trees between him and the camera thin out.
 
 varying vec3 at;
@@ -36,22 +37,15 @@ void fragment() {
 			discard;
 		}
 	}
-	vec3 base = texture(atlas, UV).rgb;
-	float high = max(base.r, max(base.g, base.b));
-	float low = min(base.r, min(base.g, base.b));
-	float colorful = (high - low) / max(high, 0.01);
-	float leafy = smoothstep(0.35, 0.5, colorful) * step(base.b, base.g) * step(base.r * 0.75, base.g);
-	float light = dot(base, vec3(0.3, 0.6, 0.1));
-
 	vec4 turf = from_all_sides(grass, 3.4);
 	vec4 stone = from_all_sides(rock, 4.5);
 	float sunlit = clamp(facing.y * 0.6 + 0.25 + turf.a * 0.45, 0.0, 1.0);
 	vec3 leaves = mix(leaf_dark, leaf_light, sunlit) * (0.45 + turf.a * 0.8) * mix(0.75, 1.2, tint);
-	vec3 slab = stone.rgb * mix(0.85, 1.25, light) * mix(0.9, 1.1, tint);
+	vec3 slab = stone.rgb * mix(0.9, 1.1, tint);
 	// Moss gathers on the tops of rocks.
 	slab = mix(slab, turf.rgb, smoothstep(0.75, 0.95, facing.y + stone.a * 0.15 - 0.12) * 0.55);
-	vec3 other = mix(base, vec3(light), 0.45) * 0.8;
-	ALBEDO = mix(mix(other, slab, 1.0 - smoothstep(0.3, 0.45, colorful)), leaves, leafy);
+	vec3 wood = mix(bark_dark, bark_light, stone.a * 0.6 + turf.a * 0.4) * mix(0.8, 1.2, tint);
+	ALBEDO = mix(mix(slab, wood, COLOR.b), leaves, COLOR.r) * mix(0.25, 1.05, COLOR.g);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 }

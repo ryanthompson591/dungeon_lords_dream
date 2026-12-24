@@ -252,26 +252,27 @@ def write(out, name, geometry, images, lit, skin=None, shine=0.0):
     materials += [
         {"name": name.lower(), "pbrMetallicRoughness": {"baseColorTexture": {"index": t0}, "metallicRoughnessTexture": {"index": t0 + 2}},
          "normalTexture": {"index": t0 + 1}, "occlusionTexture": {"index": t0 + 2}, "doubleSided": skin is not None},
-        {"name": name.lower() + "_glow", "pbrMetallicRoughness": {"baseColorTexture": {"index": t0}, "metallicFactor": 0}, "emissiveTexture": {"index": t0}, "emissiveFactor": [1, 1, 1]}]
+        {"name": name.lower() + "_glow", "pbrMetallicRoughness": {"baseColorTexture": {"index": t0}, "baseColorFactor": [.3, .3, .3, 1], "metallicFactor": 0}, "emissiveTexture": {"index": t0}, "emissiveFactor": [1, 1, 1]}]
     if shine:
         materials[m0].update({"emissiveTexture": {"index": t0}, "emissiveFactor": [shine] * 3})
     return {"name": name, "primitives": [
         {"attributes": attributes, "material": m0 + m, "indices": out.add(inverse[sel].ravel(), "SCALAR", 5125, 34963)} for m, sel in ((0, ~lit), (1, lit)) if sel.any()]}
 
 
-def save_static(path, pieces):
+def save_static(path, pieces, size=1.0):
     """Sculpts, bakes and saves something that doesn't bend, as one or more pieces that can move separately.
-    pieces: (name, parts, low corner, high corner, step, faces, texture size, pivot)"""
+    pieces: (name, parts, low corner, high corner, step, faces, texture size, pivot)
+    size: how much larger it is saved than it was sculpted."""
     out = Glb()
     out.json["meshes"] = []
-    for name, parts, lo, hi, step, faces, size, pivot in pieces:
+    for name, parts, lo, hi, step, faces, texture, pivot in pieces:
         s = Sculpture(parts, lo, hi)
         v, f, uv = simplify(*s.surface(step), faces)
-        n, t, images = s.bake(v, f, uv, size)
-        lit = s.glowing(s._map("field", v)[1][f])
+        n, t, images = s.bake(v, f, uv, texture)
+        lit = s.glowing(s._map("field", v[f].mean(1))[1][:, None])
         s.pool.shutdown()
-        v = v - np.array(pivot, np.float32)
-        out.json["nodes"].append({"name": name, "mesh": len(out.json["meshes"]), "translation": [float(x) for x in pivot]})
+        v = (v - np.array(pivot, np.float32)) * np.float32(size)
+        out.json["nodes"].append({"name": name, "mesh": len(out.json["meshes"]), "translation": [float(x) * size for x in pivot]})
         out.json["meshes"].append(write(out, name, (v, f, uv, n, t), images, lit))
         print(name, len(f), "faces")
     # Godot saves each picture as <file>_<picture>.jpg, so don't repeat the file's name.

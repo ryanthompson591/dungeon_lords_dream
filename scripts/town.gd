@@ -409,14 +409,15 @@ func _show_town() -> void:
 		_built.remove_child(c)
 		c.queue_free()
 	for kind: String in Game.town.buildings:
-		var info: Dictionary = TownLayout.BUILDINGS[TownLayout.kind_of(kind)]
+		var sort := TownLayout.kind_of(kind)
+		var info: Dictionary = TownLayout.BUILDINGS[sort]
 		var at := land.on_ground(TownLayout.building_center(Game.town.buildings[kind]))
-		_piece(info.model, at, info.scale, 0.0, _built)
+		_piece(sort, at, 1.0, 0.0, _built)
 		_solid(at + Vector3.UP * 2, Vector3(4.9, 4, 4.9), _built)
 		var working: bool = Game.town.is_working(kind)
 		if working and info.has("many"):
 			continue # A sign on every cottage would be a crowd of signs.
-		_sign(info.name if working else info.name + "\nneeds a road to the fire", at + Vector3(0, 1.45 * info.scale + 0.8, 0), Ui.PARCHMENT if working else Color("ffb3a8"))
+		_sign(info.name if working else info.name + "\nneeds a road to the fire", at + Vector3(0, info.tall + 0.5, 0), Ui.PARCHMENT if working else Color("ffb3a8"))
 
 
 func _sign(text: String, at: Vector3, color: Color) -> void:
@@ -459,16 +460,19 @@ func _build_ui() -> void:
 # --- Scenery -----------------------------------------------------------------
 
 func _build_scenery() -> void:
-	_wild_piece("building_mine_red", land.on_ground(CAVE) + Vector3(0, 0, -4.5), 6.0)
+	_piece("cave", land.on_ground(CAVE) + Vector3(0, 0, -2.3), 1.0)
+	var dream := OmniLight3D.new() # The dream shines out of the cave.
+	dream.position = land.on_ground(CAVE) + Vector3(0, 1.3, -1.6)
+	dream.light_color = Color("7a4dff")
+	dream.light_energy = 1.6
+	dream.omni_range = 5.0
+	add_child(dream)
 	_solid(CAVE + Vector3(0, 2, -4), Vector3(10, 4, 9))
 	for at: Vector3 in [Vector3(-9.5, 0, -33.5), Vector3(9.5, 0, -33.5)]:
-		_wild_piece("rock_single_E", land.on_ground(at), 9.0, at.x)
+		_wild_piece("rock_c", land.on_ground(at), 9.0, at.x)
 		_solid(at + Vector3.UP, Vector3(4, 2, 3))
 
-	for turn: float in [0.4, 1.6, 2.7]:
-		_piece("resource_lumber", Vector3.ZERO, 1.6, turn)
-	for i in 8:
-		_wild_piece("rock_single_A", Vector3(1.05, 0, 0).rotated(Vector3.UP, TAU * i / 8), 1.8, i)
+	_piece("campfire", Vector3.ZERO, 1.0)
 	var fire := Fx.flame(3.0)
 	fire.position = Vector3(0, 0.4, 0)
 	add_child(fire)

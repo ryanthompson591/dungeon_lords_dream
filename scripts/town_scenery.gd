@@ -14,6 +14,7 @@ const CLEARING := Rect2(-24, -36, 48, 55)
 
 const GRASS_TINTS: Array[Color] = [Color("7f9a3f"), Color("8ea447"), Color("a5a854"), Color("6f8f3c")]
 const REED_TINTS: Array[Color] = [Color("8d9c50"), Color("a8a35c"), Color("738f48")]
+const CAVE_FLOOR := Rect2(-2, -38, 4, 5.2) # No grass grows in the mouth of the cave.
 const PETALS: Array[Color] = [Color("e8e2d0"), Color("d9b84a"), Color("a98bc9"), Color("c96a5a")]
 
 static var _natural := PackedFloat32Array() # Worked out once, as the land never changes.
@@ -302,9 +303,9 @@ func _make_bridge() -> void:
 		var mesh := BoxMesh.new()
 		mesh.size = size
 		parts[color].append_from(mesh, 0, Transform3D(Basis.from_euler(turn), at))
-	var planks: Array[Color] = [Color("8a6440"), Color("785536"), Color("9a7350"), Color("6b4b30")]
-	var beam := Color("4f3826")
-	var stone := Color("8d877c")
+	var planks: Array[Color] = [Color("6e5036"), Color("5f452e"), Color("7a5c42"), Color("553d2a")]
+	var beam := Color("3d2c1f")
+	var stone := Color("76716a")
 	# Planks across, following the arch.
 	var n := roundi(area.size.x / 0.42)
 	for i in n:
@@ -400,7 +401,7 @@ func _plant_grass() -> void:
 				continue
 			kind = "reed"
 			tints = REED_TINTS
-		elif river < TownLand.RIVER_HALF + TownLand.BANK or thick + _rng.randf_range(-0.45, 0.45) < 0.05 or Vector2(x, z).length() < 2.2:
+		elif river < TownLand.RIVER_HALF + TownLand.BANK or thick + _rng.randf_range(-0.45, 0.45) < 0.05 or Vector2(x, z).length() < 2.2 or CAVE_FLOOR.has_point(Vector2(x, z)):
 			continue
 		elif thick < 0.3 and _rng.randf() < 0.07:
 			kind = "flower"
@@ -462,6 +463,7 @@ func _plant_trees_and_rocks() -> void:
 	var add := func(piece: String, x: float, z: float, size: float, solid := 0.0) -> void:
 		var where := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(x, -0.05 * size, z))
 		pieces.get_or_add(piece, []).append([where, Color.WHITE, solid])
+	var trees := ["pine_a", "pine_b", "pine_c", "pine_a", "pine_c", "oak", "dead_a", "dead_b"]
 	# On the map: at most one tree or boulder to a tile, so building there clears it neatly.
 	for tx in TownLayout.SIZE.x:
 		for ty in TownLayout.SIZE.y:
@@ -473,32 +475,33 @@ func _plant_trees_and_rocks() -> void:
 			var clear := CLEARING.has_point(Vector2(x, z)) or TownLand.bridge_rect().grow_individual(9, 3, 9, 3).has_point(Vector2(x, z))
 			if river < TownLand.RIVER_HALF + 0.7:
 				if river > 1.5 and _rng.randf() < 0.3 and not clear: # Stones breaking the water.
-					add.call("rock_single_" + ["A", "C", "E"][_rng.randi() % 3], x, z, _rng.randf_range(4, 8))
+					add.call("rock_" + ["a", "b", "c"][_rng.randi() % 3], x, z, _rng.randf_range(4, 8))
 			elif not clear and river > TownLand.RIVER_HALF + 1.6 and wood + _rng.randf_range(-0.3, 0.3) > 0.24:
-				add.call("tree_single_" + ["A", "B"][_rng.randi() % 2], x, z, _rng.randf_range(3.6, 5.4), 0.45)
+				add.call(trees[_rng.randi() % trees.size()], x, z, _rng.randf_range(3.8, 6.0), 0.45)
 			elif not clear and _rng.randf() < (0.25 if TownLand.climb(Vector2i(tx, ty), 1) > 1.8 else 0.035):
 				var size := _rng.randf_range(6, 11)
-				add.call("rock_single_" + ["C", "E"][_rng.randi() % 2], x, z, size, size * 0.17)
+				add.call("rock_" + ["b", "c"][_rng.randi() % 2], x, z, size, size * 0.17)
 			elif _rng.randf() < 0.16 and at.length() > 4.0:
-				add.call("rock_single_" + ["A", "C", "E"][_rng.randi() % 3], x, z, _rng.randf_range(1.2, 3.0))
+				add.call("rock_" + ["a", "b", "c"][_rng.randi() % 3], x, z, _rng.randf_range(1.2, 3.0))
 	# Beyond the map: thick woods, kept back on the south side so they don't block the camera.
 	for i in 420:
 		var x := _rng.randf_range(map.position.x - 34, map.end.x + 34)
 		var z := _rng.randf_range(map.position.y - 8, map.end.y + 34)
 		if map.grow_individual(8, 9, 8, 10).has_point(Vector2(x, z)) or TownLand.river_distance(x, z) < 9.0:
 			continue
-		add.call(["trees_A_medium", "trees_B_medium", "trees_A_large"][_rng.randi() % 3], x, z, _rng.randf_range(4.5, 6.5))
+		for k in 4:
+			var out := Vector2(_rng.randf_range(1.5, 4.5), 0).rotated(TAU * (k + _rng.randf() * 0.7) / 4)
+			add.call(trees[_rng.randi() % 5], x + out.x, z + out.y, _rng.randf_range(4.5, 7.0))
 	# Mountains along the north, with a gap for the river.
-	var ridge := ["mountain_B_grass", "mountain_A", "mountain_C_grass_trees", "mountain_A_grass", "mountain_B"]
+	var ridge := ["peak_b", "peak_a", "peak_c", "peak_b", "peak_a"]
 	for i in 34:
 		var x := (i / 2 - 8) * 11.0 + (i % 2) * 5.5
 		var z := map.position.y - (17.0 if i % 2 else 25.0)
 		if TownLand.river_distance(x, z) > 11.0:
 			add.call(ridge[i % ridge.size()], x, z, _rng.randf_range(7.0, 10.0))
 	# The river springs from behind the last of them.
-	add.call("mountain_B", TownLand.river_x(map.position.y - 36.0), map.position.y - 36.0, 13.0)
+	add.call("peak_a", TownLand.river_x(map.position.y - 36.0), map.position.y - 36.0, 13.0)
 	wild.shader = preload("res://scripts/scenery.gdshader")
-	wild.set_shader_parameter("atlas", preload("res://assets/town/hexagons_medieval.png"))
 	wild.set_shader_parameter("grass", preload("res://assets/ground/grass.png"))
 	wild.set_shader_parameter("rock", preload("res://assets/ground/rock.png"))
 	for piece: String in pieces:
