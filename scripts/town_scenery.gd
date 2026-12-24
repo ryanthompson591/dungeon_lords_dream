@@ -3,7 +3,6 @@ extends Node3D
 ## Draws the country in TownLand and makes it solid: ground, river, bridge, trees, rocks and grass.
 ## Ground levels itself under buildings, roads are trodden into it, and plants make way for both.
 
-const PIECES := "res://assets/town/%s.gltf"
 const MARGIN := 40 # Metres of land drawn beyond the map.
 const SKIRT := 3.5 # How far the ground takes to rise or fall to a building's level.
 const EDGE_WALL := 5.0 # Height of the invisible wall around the map and the river.
@@ -113,6 +112,7 @@ func show_town(town: TownLayout, everything := false) -> void:
 		if _roads.has(tile) != town.roads.has(tile):
 			changed[tile] = true
 	_roads = town.roads.duplicate()
+	_material.set_shader_parameter("paved", 1.0 if town.knows("paving") else 0.0)
 	if town.buildings != _buildings:
 		_buildings = town.buildings.duplicate()
 		_level_ground()
@@ -502,6 +502,6 @@ func _plant_trees_and_rocks() -> void:
 	wild.set_shader_parameter("grass", preload("res://assets/ground/grass.png"))
 	wild.set_shader_parameter("rock", preload("res://assets/ground/rock.png"))
 	for piece: String in pieces:
-		var model: Node = load(PIECES % piece).instantiate()
+		var model: Node = load(TownLayout.PIECES % piece).instantiate()
 		_scatter(Fx.meshes(model)[0].mesh, pieces[piece], false, true, wild)
 		model.free()
