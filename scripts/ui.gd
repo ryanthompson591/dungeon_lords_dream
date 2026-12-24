@@ -48,8 +48,26 @@ static func button(text: String, action: Callable) -> Button:
 	b.add_theme_stylebox_override("hover", box(Color("443b63"), GOLD))
 	b.add_theme_stylebox_override("pressed", box(Color("5a4e82"), GOLD))
 	b.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, GOLD, 3))
+	b.pressed.connect(Sfx.play.bind("click"))
 	b.pressed.connect(action)
 	return b
+
+
+## A labelled volume slider for one of the audio buses.
+static func volume(text: String, bus: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var name_ := label(text, 22)
+	name_.custom_minimum_size.x = 90
+	row.add_child(name_)
+	var slider := HSlider.new()
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.value = Music.volume(bus)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.value_changed.connect(Music.set_volume.bind(bus))
+	row.add_child(slider)
+	return row
 
 
 static func panel() -> PanelContainer:

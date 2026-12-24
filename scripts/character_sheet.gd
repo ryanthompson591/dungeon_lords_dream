@@ -93,7 +93,7 @@ func refresh() -> void:
 
 func _wear(id: String) -> void:
 	Game.equip(id)
-	Sfx.play("place", -4)
+	Sfx.play("equip")
 	refresh()
 	for b: Button in _gear.find_children("*", "Button", true, false):
 		if Items.ALL[id].name in b.text:

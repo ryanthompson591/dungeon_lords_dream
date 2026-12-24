@@ -39,7 +39,8 @@ func _ready() -> void:
 	_refresh()
 	choose_tool(DIG)
 	_aim_camera()
-	Sfx.play("dream", -4, 0.0)
+	Music.play("dream")
+	Music.sting("asleep")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -101,7 +102,7 @@ func use_tool() -> void:
 		_complain(why)
 		return
 	Game.reverie += Game.layout.dig(cursor) if tool == DIG else Game.layout.place(tool, cursor)
-	Sfx.play("place", -6 if tool == DIG else 0)
+	Sfx.play("dig" if tool == DIG else "put" if tool == DungeonLayout.CHEST else "summon")
 	_refresh()
 
 
@@ -126,7 +127,7 @@ func _drag(from: Vector2i) -> void:
 			Game.reverie += Game.layout.dig(from)
 			changed = true
 	if changed:
-		Sfx.play("place", -6)
+		Sfx.play("erase" if tool == ERASE else "dig")
 		_refresh()
 
 
@@ -136,7 +137,7 @@ func _erase() -> void:
 		_complain("The cave mouth can't be forgotten." if Game.layout.is_floor(cursor) else "There is nothing here to forget.")
 		return
 	Game.reverie += back
-	Sfx.play("place", -4)
+	Sfx.play("erase")
 	_refresh()
 
 

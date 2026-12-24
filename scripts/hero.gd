@@ -31,6 +31,7 @@ const DAMAGE_SPREAD := 0.15 # Hits vary by this much either way.
 const LEVEL_UP_HEALS := 30
 const BLESSED_HITPOINTS := 30
 const INPUT_BUFFER := 0.18
+const STRIDE := 1.75 # Metres between footsteps.
 
 var can_fight := true
 var max_hitpoints := 100
@@ -49,6 +50,7 @@ var _invincible := 0.0
 var _push := Vector3.ZERO
 var _attack_buffer := 0.0
 var _dodge_buffer := 0.0
+var _walked := 0.0
 
 @onready var _model: Node3D = $Model
 @onready var _anim: AnimationPlayer = $Model.find_child("AnimationPlayer", true, false)
@@ -62,6 +64,10 @@ func _ready() -> void:
 	Game.gear_changed.connect(_on_gear_changed)
 	Fx.loop(_anim, ["Idle", "Running_A"])
 	_play("Idle")
+	# Sounds come from where they are around the hero, not around the camera high above.
+	var ears := AudioListener3D.new()
+	add_child(ears)
+	ears.make_current()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -122,6 +128,11 @@ func _physics_process(delta: float) -> void:
 	velocity = move + _push
 	velocity.y = 0.0 if is_on_floor() else -12.0
 	move_and_slide()
+	if state == State.MOVE:
+		_walked += _flat(get_real_velocity()).length() * delta
+		if _walked > STRIDE:
+			_walked = 0.0
+			Sfx.play("step" if can_fight else "step_grass")
 	_model.rotation.y = lerp_angle(_model.rotation.y, atan2(_facing.x, _facing.z), 1.0 - exp(-22.0 * delta))
 
 
@@ -134,7 +145,7 @@ func take_hit(from: Vector3, damage := 1) -> void:
 		guard_used += 1
 		guard_changed.emit()
 		_invincible = invincible_after_hit
-		Sfx.play("hammer")
+		Sfx.play("block")
 		Fx.float_text(get_parent(), global_position + Vector3.UP * 2.2, "Blocked", Color("9fd0ff"))
 		return
 	hitpoints = maxi(hitpoints - damage, 0)
@@ -142,7 +153,7 @@ func take_hit(from: Vector3, damage := 1) -> void:
 	if hitpoints == 0 and blessed:
 		blessed = false
 		hitpoints = BLESSED_HITPOINTS
-		Sfx.play("fanfare")
+		Music.sting("level_up")
 		Fx.float_text(get_parent(), global_position + Vector3.UP * 2.2, "Not yet", Color("fff3b0"))
 		Fx.burst(get_parent(), global_position + Vector3.UP, Color("fff3b0"), 30, 8.0)
 	hitpoints_changed.emit()
@@ -218,7 +229,7 @@ func _try_attack() -> bool:
 	state = State.ATTACK
 	_timer = _swing_time(step)
 	_hit_done = false
-	Sfx.play("swing")
+	Sfx.play("swing_heavy" if Game.item("weapon").get("two_handed", false) else "swing")
 	var anim: String = step.heavy_anim if Game.item("weapon").get("two_handed", false) else step.anim
 	_play(anim, _anim.get_animation(anim).length / _swing_time(step), true)
 	return true
@@ -233,7 +244,7 @@ func _drink() -> void:
 		return
 	Game.potions -= 1
 	heal(Game.POTION_HEALS)
-	Sfx.play("chest", -4, 0.2)
+	Sfx.play("potion")
 	Fx.burst(get_parent(), global_position + Vector3.UP, Color("5fe08a"), 18)
 	drank_potion.emit()
 

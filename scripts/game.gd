@@ -349,5 +349,7 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 	var resume := Ui.button("Resume", set_paused.bind(false))
 	resume.name = "Resume"
 	box.add_child(resume)
+	box.add_child(Ui.volume("Music", "Music"))
+	box.add_child(Ui.volume("Sounds", "Sfx"))
 	box.add_child(Ui.button("Quit to title", change_scene.bind("res://scenes/title.tscn")))
 	box.add_child(Ui.button("Quit game", get_tree().quit))

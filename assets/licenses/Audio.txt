@@ -1,0 +1,10 @@
+Music (assets/music)
+Composed for this game and rendered by tools/make_music.py with the FluidR3 GM soundfont,
+copyright (c) 2000-2002, 2008 Frank Wen, released under the MIT license.
+
+Sound effects and ambience (assets/audio)
+Layered by tools/make_sfx.py from recordings released as CC0 1.0 (public domain, no credit required):
+- Kenney (kenney.nl): RPG Audio and Impact Sounds.
+- Authors on OpenGameArt (opengameart.org), as collected and labelled CC0 by the npm package game-sound-effects.
+- SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), from the npm package @fastmotion/sfx.
+https://creativecommons.org/publicdomain/zero/1.0/

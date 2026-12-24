@@ -41,6 +41,7 @@ func _ready() -> void:
 		_add_thing(tile, layout.things[tile])
 	_add_exit_glow()
 	_add_lantern()
+	add_child(CaveSounds.new())
 	_show_hero()
 	_show_gold()
 	_track_hero()
@@ -125,7 +126,7 @@ func _open(chest: Dictionary) -> void:
 	var at: Vector3 = chest.node.position
 	hero.face(at)
 	hero.lock("Interact")
-	Sfx.play("chest")
+	Sfx.play_at("chest", at)
 	var lid: Node3D = chest.node.find_child("chest_gold_lid", true, false)
 	create_tween().tween_property(lid, "rotation:x", deg_to_rad(-105), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(0.4).timeout
@@ -188,7 +189,7 @@ func _on_monster_died(m: Monster) -> void:
 	_gain_reverie(Game.REVERIE_PER_KILL + int(Game.town.is_working("guild")), at)
 	if Game.gain_xp(worth.xp) > 0:
 		hero.on_level_up()
-		Sfx.play("fanfare")
+		Music.sting("level_up")
 		Fx.burst(self, hero.global_position + Vector3.UP, Ui.GOLD, 40, 9.0)
 		_hud.say("Level %d!\nMore hitpoints, and you hit harder." % Game.level)
 	_show_hero()
@@ -197,7 +198,8 @@ func _on_monster_died(m: Monster) -> void:
 func _on_hero_died() -> void:
 	_ending = true
 	_camera.shake(0.4)
-	Sfx.play("death")
+	Music.play("")
+	Music.sting("fallen")
 	_hud.set_gold("")
 	await get_tree().create_timer(1.6).timeout
 	Game.die_in_dungeon(carried)

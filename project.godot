@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 [autoload]
 
 Sfx="*res://scripts/sfx.gd"
+Music="*res://scripts/music.gd"
 Game="*res://scripts/game.gd"
 
 [display]

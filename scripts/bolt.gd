@@ -40,5 +40,6 @@ func _physics_process(delta: float) -> void:
 
 
 func _pop() -> void:
+	Sfx.play_at("bolt_hit", global_position)
 	Fx.burst(get_parent(), global_position, Color("b98cff"), 10, 4.0)
 	queue_free()

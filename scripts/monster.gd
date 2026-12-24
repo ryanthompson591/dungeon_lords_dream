@@ -79,7 +79,7 @@ func _physics_process(delta: float) -> void:
 				state = State.RISING
 				_timer = 1.25
 				_anim.play("Skeletons_Awaken_Floor", 0.1, 2.3 / 1.25)
-				Sfx.play("bones", -3)
+				Sfx.play_at("bones", global_position)
 		State.RISING:
 			if _timer <= 0.0:
 				state = State.CHASE
@@ -119,7 +119,7 @@ func take_hit(from: Vector3, amount: int, push: float) -> void:
 		_timer = stagger_time
 	health -= amount
 	_push = Hero._flat(global_position - from).normalized() * push
-	Sfx.play("hit")
+	Sfx.play_at("hit", global_position)
 	# Damage number: bigger and warmer for the finishing blow of a combo.
 	var big := push > 7.0
 	Fx.float_text(get_parent(), global_position + Vector3(randf_range(-0.5, 0.5), 2.2, 0), str(amount), Color("ff9a3c") if big else Color.WHITE, 1.35 if big else 1.0)
@@ -201,7 +201,7 @@ func _wind_up(time: float) -> void:
 	state = State.WINDUP
 	_timer = time
 	_warning.visible = true
-	Sfx.play("alert", -6)
+	Sfx.play_at("charge" if bolt_range > 0 else "alert", global_position)
 	# The blade falls about 45% of the way through this animation.
 	var anim := "Spellcast_Shoot" if bolt_range > 0 else "1H_Melee_Attack_Chop"
 	_anim.stop(true)
@@ -221,9 +221,9 @@ func _strike(hero: Hero) -> void:
 		bolt.distance = bolt_range * 1.6
 		get_parent().add_child(bolt)
 		bolt.global_position = global_position + _facing * 0.8 + Vector3.UP * 1.1
-		Sfx.play("dodge", 0.0, 0.2)
+		Sfx.play_at("bolt", global_position)
 		return
-	Sfx.play("swing", -4)
+	Sfx.play_at("swing", global_position, -2)
 	var gap := Hero._flat(hero.global_position - global_position)
 	if gap.length() <= attack_range + 0.2 and _facing.angle_to(gap) <= deg_to_rad(attack_half_angle):
 		hero.take_hit(global_position, damage)
@@ -237,7 +237,7 @@ func _die() -> void:
 	collision_mask = 1
 	_anim.stop(true)
 	_anim.play("Death_C_Skeletons", 0.05, 1.6)
-	Sfx.play("bones")
+	Sfx.play_at("shatter", global_position)
 	died.emit(self)
 
 

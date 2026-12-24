@@ -58,6 +58,8 @@ func _ready() -> void:
 	_camera.target = hero
 	_camera.snap()
 	_build_ui()
+	Music.play("town")
+	add_child(Sfx.loop_at("campfire", Vector3.UP))
 	_show_gold()
 	if Game.town.roads.is_empty() and Game.town.buildings.is_empty():
 		Game.town_message += "\nThere is only a campfire here. Press B to build, or sleep by the fire."
@@ -148,7 +150,7 @@ func _sharpen() -> void:
 	if _pay(_sharpen_cost()):
 		Game.sharpened[Game.equipped.weapon] = extra + 1
 		Game.save_game()
-		Sfx.play("hammer")
+		Sfx.play("sharpen")
 		_hud.say("%s now does %d damage." % [Game.item("weapon").name, Game.weapon_damage()])
 
 
@@ -266,12 +268,12 @@ func use_tool(complain := true) -> void:
 	if tool == ROAD:
 		town.roads[cursor] = true
 		Game.gold -= TownLayout.ROAD_COST
-		Sfx.play("place", -4)
+		Sfx.play("place")
 	else:
 		town.buildings[tool] = cursor
 		Game.gold -= TownLayout.BUILDINGS[tool].cost
 		Sfx.play("hammer")
-		Sfx.play("fanfare", -6, 0.0)
+		Music.sting("built")
 		Fx.burst(self, building_center(cursor) + Vector3.UP * 2, Color("d9c7a0"), 40, 9.0, 0.3)
 	_changed()
 
@@ -288,7 +290,7 @@ func _erase(complain := true) -> void:
 		if complain:
 			_hint.text = "There is nothing here to clear."
 		return
-	Sfx.play("place", -4)
+	Sfx.play("erase")
 	_changed()
 
 
