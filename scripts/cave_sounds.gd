@@ -27,7 +27,7 @@ func _process(delta: float) -> void:
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
 		if m.state != Monster.State.DORMANT:
 			hunted = true
-			boss = boss or m.is_in_group("boss")
+			boss = boss or m is Boss
 	_calm = 0.0 if hunted else _calm + delta
 	if boss != _boss_awake:
 		_boss_awake = boss

@@ -4,20 +4,22 @@ extends Node3D
 
 const DIG := "dig"
 const ERASE := "erase"
-const TOOLS := [DIG, "skeleton", "mage", "warrior", DungeonLayout.CHEST, ERASE]
+const TOOLS := [DIG, "skeleton", "mage", "warrior", DungeonLayout.CHEST, ERASE, "captain", "archmage", "king"]
 
 const GOOD := Color(1.0, 0.82, 0.35, 0.55)
 const BAD := Color(1.0, 0.3, 0.3, 0.45)
 const LOST := Color(1.0, 0.25, 0.25, 0.35)
 const CAMERA_TILT := Vector3(0, 1, 0.52)
 const ZOOM_NEAR := 45.0
-const ZOOM_FAR := 128.0
+const ZOOM_FAR := 250.0
 
-var cursor := Vector2i(15, 13)
+var cursor := DungeonLayout.ENTRANCE.get_center() + Vector2i(0, -5)
 var tool := DIG
 
 var _look := Vector3.ZERO
 var _zoom := 100.0
+var _steps := {} # Tile -> how many tiles from the cave mouth.
+var _undrawn: Array[Vector2i] = [] # Tiles changed by the drag in progress.
 var _content: Node3D
 var _tool_buttons := {}
 var _info := Ui.label("", 21)
@@ -32,7 +34,7 @@ var _wake: Button
 
 func _ready() -> void:
 	_grid.setup(DungeonLayout.SIZE, DungeonView.TILE, DungeonView.tile_center(Vector2i.ZERO), Color(0.55, 0.55, 1.0, 0.3))
-	_look = DungeonView.tile_center(Vector2i(15, 11)) + Vector3(0, 0, 1)
+	_look = DungeonView.tile_center(DungeonLayout.ENTRANCE.get_center() + Vector2i(0, -6))
 	_content = Node3D.new()
 	add_child(_content)
 	_build_ui()
@@ -54,6 +56,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_move_cursor(_grid.tile_at(event.position))
 		if event.button_mask & MOUSE_BUTTON_MASK_LEFT and tool in [DIG, ERASE] and cursor != from:
 			_drag(from)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		if not _undrawn.is_empty():
+			_refresh()
 	elif event is InputEventMouseButton and event.pressed:
 		_move_cursor(_grid.tile_at(event.position))
 		match event.button_index:
@@ -89,8 +94,18 @@ func choose_tool(which: String) -> void:
 		DIG: _tip.text = "Click or drag to dig. Dig side by side for wider halls.   Right-click: erase   Wheel: zoom   Middle-drag: move"
 		ERASE: _tip.text = "Click or drag to erase. You get all the %s back." % Game.REVERIE
 		DungeonLayout.CHEST: _tip.text = "Kills fill every chest with gold. Opening one empties them all, so each is a chance to cash in."
-		_: _tip.text = "%s: each kill adds %d gold to the chests and gives %d experience." % [DungeonLayout.MONSTERS[tool].name, DungeonLayout.MONSTERS[tool].chest_gold, DungeonLayout.MONSTERS[tool].xp]
+		_: _show_monster_tip()
 	_paint()
+
+
+## What the chosen monster is worth, which depends on how deep the cursor is.
+func _show_monster_tip() -> void:
+	var it: Dictionary = DungeonLayout.MONSTERS[tool]
+	var depth := DungeonLayout.depth_at(_steps.get(cursor, 0))
+	var worth := DungeonLayout.worth_at(depth)
+	var where := "Depth %d: " % depth if _steps.has(cursor) else ""
+	var need := "  Needs a 3 by 3 hall." if DungeonLayout.is_boss(tool) else "  Deeper monsters are stronger and worth more."
+	_tip.text = "%s%s, adds %d gold to the chests, %d experience.%s" % [where, it.name, roundi(it.chest_gold * worth), roundi(it.xp * worth), need]
 
 
 func use_tool() -> void:
@@ -112,7 +127,8 @@ func _why_not() -> String:
 	return Game.layout.why_not_place(tool, cursor, Game.reverie)
 
 
-## Digs or erases every tile between two points, so quick drags leave no gaps.
+## Digs or erases every tile between two points, so quick drags leave no gaps. Until the button is
+## let go these are only painted, because rebuilding a big dungeon for every tile would stutter.
 func _drag(from: Vector2i) -> void:
 	var to := cursor
 	var changed := false
@@ -122,13 +138,17 @@ func _drag(from: Vector2i) -> void:
 		if tool == ERASE:
 			var back := Game.layout.erase(from)
 			Game.reverie += back
-			changed = changed or back > 0
+			if back > 0:
+				changed = true
+				_undrawn.append(from)
 		elif Game.layout.why_not_dig(from, Game.reverie) == "":
 			Game.reverie += Game.layout.dig(from)
 			changed = true
+			_undrawn.append(from)
 	if changed:
 		Sfx.play("erase" if tool == ERASE else "dig")
-		_refresh()
+		_show_counts()
+		_paint()
 
 
 func _erase() -> void:
@@ -146,6 +166,8 @@ func wake() -> void:
 		_complain("Place at least one monster before you wake.")
 	elif not Game.layout.cut_off_tiles().is_empty():
 		_complain("The tunnels marked in red don't join up with the cave mouth.")
+	elif not Game.layout.cramped_bosses().is_empty():
+		_complain("The boss marked in red needs its 3 by 3 hall back.")
 	else:
 		Game.wake_up()
 
@@ -190,6 +212,9 @@ func _keep_cursor_in_view() -> void:
 func _refresh() -> void:
 	var layout: DungeonLayout = Game.layout
 	_hint.text = ""
+	_undrawn.clear()
+	_steps = {}
+	layout.paths_to(DungeonLayout.ENTRANCE.get_center(), _steps)
 	_view.build(layout)
 	_view.lower_all_walls()
 	for c in _content.get_children():
@@ -197,14 +222,23 @@ func _refresh() -> void:
 	_label("Cave mouth", Vector3.ZERO)
 	for tile: Vector2i in layout.things:
 		_show_thing(tile, layout.things[tile])
-	_info.text = "%d %s     Tunnels %d     Monsters %d     Chests %d" % [Game.reverie, Game.REVERIE, layout.tunnels.size(), layout.monster_count(), layout.chest_count()]
+	_show_counts()
 	_paint()
+
+
+func _show_counts() -> void:
+	var layout: DungeonLayout = Game.layout
+	_info.text = "%d %s     Tunnels %d     Monsters %d     Chests %d" % [Game.reverie, Game.REVERIE, layout.tunnels.size(), layout.monster_count(), layout.chest_count()]
 
 
 func _paint() -> void:
 	var marks := []
-	for t in Game.layout.cut_off_tiles():
+	if DungeonLayout.MONSTERS.has(tool):
+		_show_monster_tip()
+	for t in Game.layout.cut_off_tiles() + Game.layout.cramped_bosses():
 		marks.append([Rect2i(t, Vector2i.ONE), LOST])
+	for t in _undrawn:
+		marks.append([Rect2i(t, Vector2i.ONE), GOOD if tool == DIG else LOST])
 	marks.append([Rect2i(cursor, Vector2i.ONE), GOOD if tool != ERASE and _why_not() == "" else BAD])
 	_grid.mark(marks)
 
@@ -213,9 +247,9 @@ func _show_thing(tile: Vector2i, kind: String) -> void:
 	var is_chest := kind == DungeonLayout.CHEST
 	var model := "res://assets/dungeon/chest_gold.glb"
 	if not is_chest:
-		model = "res://assets/characters/%s.glb" % {"skeleton": "Skeleton_Minion", "warrior": "Skeleton_Warrior", "mage": "Skeleton_Mage"}[kind]
+		model = "res://assets/characters/%s.glb" % {"skeleton": "Skeleton_Minion", "warrior": "Skeleton_Warrior", "mage": "Skeleton_Mage", "captain": "Skeleton_Warrior", "archmage": "Skeleton_Mage", "king": "Skeleton_Warrior"}[kind]
 	var m: Node3D = load(model).instantiate()
-	m.scale = Vector3.ONE * 1.7
+	m.scale = Vector3.ONE * (2.8 if not is_chest and DungeonLayout.is_boss(kind) else 1.7)
 	m.position = DungeonView.tile_center(tile)
 	_content.add_child(m)
 	var anim: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
@@ -272,9 +306,11 @@ func _build_ui() -> void:
 	bar.add_theme_constant_override("separation", 6)
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	var names := {DIG: "1  Tunnel (%d)" % DungeonLayout.TUNNEL_COST}
-	for kind: String in TOOLS.slice(1, -1):
+	for kind: String in TOOLS.slice(1):
+		if kind == ERASE:
+			names[ERASE] = "%d  Erase" % (names.size() + 1)
+			continue
 		names[kind] = "%d  %s (%d)" % [names.size() + 1, "Chest" if kind == DungeonLayout.CHEST else DungeonLayout.MONSTERS[kind].name, DungeonLayout.cost_of(kind)]
-	names[ERASE] = "%d  Erase" % (names.size() + 1)
-	_tool_buttons = Ui.choices(bar, names, choose_tool, 140)
+	_tool_buttons = Ui.choices(bar, names, choose_tool, 112)
 	bottom.add_child(bar)
 	ui.add_child(Ui.pin(bottom, Control.PRESET_CENTER_BOTTOM, 10))

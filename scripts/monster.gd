@@ -6,35 +6,45 @@ extends CharacterBody3D
 
 signal died(monster: Monster)
 
-enum State { DORMANT, RISING, CHASE, WINDUP, RECOVER, STAGGER, DEAD }
+enum State { DORMANT, RISING, CHASE, WINDUP, SPECIAL, RECOVER, STAGGER, DEAD }
 
 @export var kind := "skeleton" # A key of DungeonLayout.MONSTERS.
 @export var weapon := "Skeleton_Blade"
-@export var health := 45
+@export var health := 55
 @export var damage := 20
 ## How many tiles away it notices the hero, if it can see him.
 @export var notice_tiles := 3
-@export var speed := 3.6
+@export var speed := 4.3
 @export var attack_range := 2.1
 @export var attack_half_angle := 65.0
-@export var windup_time := 0.62
-@export var recover_time := 0.75
+@export var windup_time := 0.5
+@export var recover_time := 0.6
 @export var stagger_time := 0.32
 ## After this many hits in a row it stops flinching and swings back.
-@export var hits_before_retaliating := 2
+@export var hits_before_retaliating := 1
 @export_group("Ranged")
 ## Above zero, it throws bolts from this far away instead of swinging.
 @export var bolt_range := 0.0
-@export var bolt_speed := 8.5
+@export var bolt_speed := 11.0
 @export var keep_away := 4.0
 
 const MOST_ATTACKING := 2 # Others hold back while this many are mid-swing.
 
+const TRACKS_FOR := 0.5 # How much of a wind-up it keeps turning to follow the hero.
+const TRACKING := 4.0 # Radians a second.
+const ALERT_RANGE := 7.0 # Waking up wakes others this close, if they can see it.
+const LEADS_BY := 0.6 # How well bolts are aimed ahead of a running hero, from 0 to 1.
+const HEALTH_PER_DEPTH := 0.25
+const DAMAGE_PER_DEPTH := 0.12
+
+## What killing it is worth, set by the crawl. Summoned monsters are worth nothing.
+var worth := {"chest_gold": 0, "xp": 0, "danger": 0, "reverie": 0}
 var paths := {} # Tile -> next tile toward the hero, shared by the whole crawl.
 var steps := {} # Tile -> how many tiles from the hero.
 var state := State.DORMANT
 
 var _timer := 0.0
+var _windup := 1.0 # Length of the current wind-up.
 var _hits_taken := 0
 var _stuck := 0.0
 var _sidestep := 0.0
@@ -76,10 +86,8 @@ func _physics_process(delta: float) -> void:
 	match state:
 		State.DORMANT:
 			if hero.state != Hero.State.DEAD and _notices(hero):
-				state = State.RISING
-				_timer = 1.25
-				_anim.play("Skeletons_Awaken_Floor", 0.1, 2.3 / 1.25)
-				Sfx.play_at("bones", global_position)
+				wake()
+				_wake_others()
 		State.RISING:
 			if _timer <= 0.0:
 				state = State.CHASE
@@ -89,9 +97,13 @@ func _physics_process(delta: float) -> void:
 			else:
 				move = _hunt(hero)
 		State.WINDUP:
-			_warning_paint.albedo_color.a = lerpf(0.65, 0.2, clampf(_timer / windup_time, 0.0, 1.0)) # Reddens as the blow nears.
+			_warning_paint.albedo_color.a = lerpf(0.65, 0.2, clampf(_timer / _windup, 0.0, 1.0)) # Reddens as the blow nears.
+			if _timer > _windup * (1.0 - TRACKS_FOR):
+				_turn_toward(_aim_point(hero), TRACKING * delta)
 			if _timer <= 0.0:
 				_strike(hero)
+		State.SPECIAL:
+			move = _special(hero, delta)
 		State.RECOVER:
 			if _timer <= 0.0:
 				state = State.CHASE
@@ -111,12 +123,32 @@ func _physics_process(delta: float) -> void:
 	_model.rotation.y = lerp_angle(_model.rotation.y, atan2(_facing.x, _facing.z), 1.0 - exp(-14.0 * delta))
 
 
+## Makes it stronger for how deep in the dungeon it lies. Call before adding it to the scene.
+func deepen(depth: int) -> void:
+	health = roundi(health * (1.0 + HEALTH_PER_DEPTH * (depth - 1)))
+	damage = roundi(damage * (1.0 + DAMAGE_PER_DEPTH * (depth - 1)))
+
+
+func wake() -> void:
+	state = State.RISING
+	_timer = 1.25
+	_anim.play("Skeletons_Awaken_Floor", 0.1, 2.3 / 1.25)
+	Sfx.play_at("bones", global_position)
+
+
+func _wake_others() -> void:
+	for m: Monster in get_tree().get_nodes_in_group("enemies"):
+		if m.state == State.DORMANT and m.global_position.distance_to(global_position) < ALERT_RANGE and _can_see(m):
+			m.wake()
+
+
 func take_hit(from: Vector3, amount: int, push: float) -> void:
 	if state == State.DEAD:
 		return
 	if state == State.DORMANT:
 		state = State.STAGGER
 		_timer = stagger_time
+		_wake_others()
 	health -= amount
 	_push = Hero._flat(global_position - from).normalized() * push
 	Sfx.play_at("hit", global_position)
@@ -179,7 +211,7 @@ func _notices(hero: Hero) -> bool:
 	return away <= 1 or (away <= notice_tiles and _can_see(hero))
 
 
-func _can_see(hero: Hero) -> bool:
+func _can_see(hero: Node3D) -> bool:
 	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.3, hero.global_position + Vector3.UP * 1.3, 1)
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
@@ -197,9 +229,28 @@ func _notice_stuck(move: Vector3, before: Vector3, delta: float) -> void:
 		_stuck = 0.0
 
 
+## Where to aim: at the hero, or for bolts, some way ahead of him if he is moving.
+func _aim_point(hero: Hero) -> Vector3:
+	if bolt_range <= 0:
+		return hero.global_position
+	var flight := global_position.distance_to(hero.global_position) / bolt_speed
+	return hero.global_position + Hero._flat(hero.velocity).limit_length(hero.speed) * flight * LEADS_BY
+
+
+func _turn_toward(point: Vector3, most: float) -> void:
+	var turn := _facing.signed_angle_to(Hero._flat(point - global_position), Vector3.UP)
+	_facing = _facing.rotated(Vector3.UP, clampf(turn, -most, most))
+
+
+## What it does in the SPECIAL state. Returns how to move. Only bosses use this.
+func _special(_hero: Hero, _delta: float) -> Vector3:
+	return Vector3.ZERO
+
+
 func _wind_up(time: float) -> void:
 	state = State.WINDUP
 	_timer = time
+	_windup = time
 	_warning.visible = true
 	Sfx.play_at("charge" if bolt_range > 0 else "alert", global_position)
 	# The blade falls about 45% of the way through this animation.
@@ -215,18 +266,22 @@ func _strike(hero: Hero) -> void:
 	_warning.visible = false
 	_anim.speed_scale = 1.0
 	if bolt_range > 0:
-		var bolt := Bolt.new()
-		bolt.velocity = _facing * bolt_speed
-		bolt.damage = damage
-		bolt.distance = bolt_range * 1.6
-		get_parent().add_child(bolt)
-		bolt.global_position = global_position + _facing * 0.8 + Vector3.UP * 1.1
+		_throw(_facing)
 		Sfx.play_at("bolt", global_position)
 		return
 	Sfx.play_at("swing", global_position, -2)
 	var gap := Hero._flat(hero.global_position - global_position)
 	if gap.length() <= attack_range + 0.2 and _facing.angle_to(gap) <= deg_to_rad(attack_half_angle):
 		hero.take_hit(global_position, damage)
+
+
+func _throw(way: Vector3) -> void:
+	var bolt := Bolt.new()
+	bolt.velocity = way * bolt_speed
+	bolt.damage = damage
+	bolt.distance = bolt_range * 1.6
+	get_parent().add_child(bolt)
+	bolt.global_position = global_position + way * 0.8 + Vector3.UP * 1.1
 
 
 func _die() -> void:
@@ -255,8 +310,9 @@ func _next_point(goal: Vector3) -> Vector3:
 	return DungeonView.tile_center(paths.get(here, here))
 
 
-static func _lane(length: float) -> ArrayMesh:
-	return _shape([Vector3(-0.45, 0, 0.6), Vector3(0.45, 0, length), Vector3(0.45, 0, 0.6), Vector3(-0.45, 0, 0.6), Vector3(-0.45, 0, length), Vector3(0.45, 0, length)])
+static func _lane(length: float, half_width := 0.45) -> ArrayMesh:
+	var w := half_width
+	return _shape([Vector3(-w, 0, 0.6), Vector3(w, 0, length), Vector3(w, 0, 0.6), Vector3(-w, 0, 0.6), Vector3(-w, 0, length), Vector3(w, 0, length)])
 
 
 static func _wedge(radius: float, half_angle: float) -> ArrayMesh:

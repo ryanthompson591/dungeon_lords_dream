@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/hero.gd" id="1"]
-[ext_resource type="PackedScene" path="res://assets/characters/Rogue.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/characters/dreamer.glb" id="2"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]
 radius = 0.45
@@ -17,3 +17,4 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("shape")
 
 [node name="Model" parent="." instance=ExtResource("2")]
+transform = Transform3D(1.18, 0, 0, 0, 1.18, 0, 0, 0, 1.18, 0, 0, 0)

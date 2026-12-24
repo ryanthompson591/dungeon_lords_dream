@@ -12,30 +12,44 @@ func _ready() -> void:
 	get_tree().quit(mini(_failed, 1))
 
 
+## A dungeon tile, counted so that the middle of the cave mouth is (15, 18).
+func at(x: int, y: int) -> Vector2i:
+	return DungeonLayout.ENTRANCE.get_center() + Vector2i(x - 15, y - 18)
+
+
 func _check_dungeon() -> void:
 	var d := DungeonLayout.new()
-	check(d.why_not_dig(Vector2i(5, 5), 99) != "", "tunnels grow from the cave mouth")
-	check(d.why_not_dig(Vector2i(15, 18), 99) != "", "the cave mouth is already open")
-	check(d.why_not_dig(Vector2i(15, 20), 99) != "", "tunnels stay on the map")
-	check(d.why_not_dig(Vector2i(15, 16), 0) != "", "digging costs reverie")
+	check(d.why_not_dig(at(5, 5), 99) != "", "tunnels grow from the cave mouth")
+	check(d.why_not_dig(at(15, 18), 99) != "", "the cave mouth is already open")
+	check(d.why_not_dig(at(15, 21), 99) != "", "tunnels stay on the map")
+	check(d.why_not_dig(at(15, 16), 0) != "", "digging costs reverie")
 	for y in range(16, 9, -1):
-		check(d.why_not_dig(Vector2i(15, y), 1) == "" and d.dig(Vector2i(15, y)) == -1, "dig %d" % y)
-	check(d.why_not_place("mage", Vector2i(3, 3), 99) != "", "nothing can stand in solid rock")
-	check(d.why_not_place("mage", Vector2i(15, 18), 99) != "", "nothing can stand in the cave mouth")
-	check(d.why_not_place("mage", Vector2i(15, 12), 6) != "" and d.why_not_place("mage", Vector2i(15, 12), 7) == "", "monsters cost reverie")
-	check(d.place("mage", Vector2i(15, 12)) == -7, "a mage costs 7")
-	check(d.why_not_place("skeleton", Vector2i(15, 12), 0) == "" and d.place("skeleton", Vector2i(15, 12)) == 2, "swapping pays the difference")
-	check(d.place(DungeonLayout.CHEST, Vector2i(15, 10)) == -5, "a chest costs 5")
+		check(d.why_not_dig(at(15, y), 1) == "" and d.dig(at(15, y)) == -1, "dig %d" % y)
+	check(d.why_not_place("mage", at(3, 3), 99) != "", "nothing can stand in solid rock")
+	check(d.why_not_place("mage", at(15, 18), 99) != "", "nothing can stand in the cave mouth")
+	check(d.why_not_place("mage", at(15, 12), 6) != "" and d.why_not_place("mage", at(15, 12), 7) == "", "monsters cost reverie")
+	check(d.place("mage", at(15, 12)) == -7, "a mage costs 7")
+	check(d.why_not_place("skeleton", at(15, 12), 0) == "" and d.place("skeleton", at(15, 12)) == 2, "swapping pays the difference")
+	check(d.place(DungeonLayout.CHEST, at(15, 10)) == -5, "a chest costs 5")
 	check(d.monster_count() == 1 and d.chest_count() == 1, "monsters and chests are counted")
 	var steps := {}
 	var paths := d.paths_to(DungeonLayout.ENTRANCE.get_center(), steps)
-	check(steps[Vector2i(15, 10)] == 8 and paths[Vector2i(15, 10)] == Vector2i(15, 11), "paths lead home")
+	check(steps[at(15, 10)] == 8 and paths[at(15, 10)] == at(15, 11), "paths lead home")
 	var copy := DungeonLayout.from_data(JSON.parse_string(JSON.stringify(d.to_data())))
 	check(copy.tunnels == d.tunnels and copy.things == d.things, "the dungeon survives saving")
-	check(d.erase(Vector2i(15, 12)) == 5 and d.is_floor(Vector2i(15, 12)), "erasing takes the monster first, at full price")
-	check(d.erase(Vector2i(15, 12)) == 1 and not d.is_floor(Vector2i(15, 12)), "then the tunnel")
+	check(d.erase(at(15, 12)) == 5 and d.is_floor(at(15, 12)), "erasing takes the monster first, at full price")
+	check(d.erase(at(15, 12)) == 1 and not d.is_floor(at(15, 12)), "then the tunnel")
 	check(d.cut_off_tiles().size() == 2, "cut-off tunnels are noticed")
-	check(d.erase(Vector2i(15, 18)) == 0, "the cave mouth can't be erased")
+	check(d.erase(at(15, 18)) == 0, "the cave mouth can't be erased")
+	for x in range(12, 19):
+		for y in range(3, 11):
+			d.tunnels[at(x, y)] = true
+	check(d.why_not_place("captain", at(12, 5), 999) != "", "a boss needs a hall")
+	check(d.why_not_place("captain", at(14, 5), 39) != "" and d.why_not_place("captain", at(14, 5), 40) == "" and d.place("captain", at(14, 5)) == -40, "a captain costs 40")
+	check(d.why_not_place("captain", at(16, 5), 999) != "" and d.why_not_place("king", at(16, 5), 120) == "", "one of each boss")
+	d.erase(at(13, 5))
+	check(d.cramped_bosses().size() == 1 and d.cramped_bosses()[0] == at(14, 5), "a boss that loses its hall is noticed")
+	check(DungeonLayout.depth_at(7) == 1 and DungeonLayout.depth_at(16) == 3 and DungeonLayout.worth_at(3) == 1.5, "deeper monsters are worth more")
 	var day := 15 * DungeonLayout.TUNNEL_COST + 2 * DungeonLayout.cost_of("skeleton") + DungeonLayout.CHEST_COST
 	check(day == 30 and Game.FIRST_NIGHT_REVERIE == day, "15 tunnels, 2 skeletons and a chest cost one day's reverie")
 
@@ -44,15 +58,50 @@ func _check_town() -> void:
 	var t := TownLayout.new()
 	check(t.roads.is_empty() and t.buildings.is_empty(), "the town starts as just a campfire")
 	check(t.why_not_road(TownLayout.CAMPFIRE, 99) != "", "no road over the campfire")
-	check(t.why_not_road(Vector2i(8, 4), 0) != "", "no road without gold")
-	check(t.why_not_building("inn", Vector2i(6, 3), 999) != "", "no building over the campfire")
-	check(t.why_not_building("inn", Vector2i(10, 4), 99) != "" and t.why_not_building("inn", Vector2i(10, 4), 100) == "", "buildings cost gold")
-	t.buildings["inn"] = Vector2i(10, 4)
-	check(t.why_not_building("inn", Vector2i(1, 1), 999) != "", "one of each building")
-	t.roads[Vector2i(9, 4)] = true
+	var fire := TownLayout.CAMPFIRE
+	check(t.why_not_road(fire + Vector2i(1, 0), 0) != "", "no road without gold")
+	check(t.why_not_building("inn", fire - Vector2i.ONE, 999) != "", "no building over the campfire")
+	check(t.why_not_building("inn", fire + Vector2i(3, 0), 99) != "" and t.why_not_building("inn", fire + Vector2i(3, 0), 100) == "", "buildings cost gold")
+	t.buildings["inn"] = fire + Vector2i(3, 0)
+	check(t.why_not_building("inn", fire - Vector2i(6, 3), 999) != "", "one of each building")
+	t.roads[fire + Vector2i(2, 0)] = true
 	check(not t.is_working("inn"), "a road that misses the fire isn't enough")
-	t.roads[Vector2i(8, 4)] = true
+	t.roads[fire + Vector2i(1, 0)] = true
 	check(t.is_working("inn"), "a road to the fire opens the building")
+	_check_land()
+
+
+func _check_land() -> void:
+	var fire := TownLayout.CAMPFIRE
+	var t := TownLayout.new()
+	var blocked := []
+	for x in 15:
+		for y in 10:
+			var tile := Vector2i(x, y) + fire - TownLayout.FIRST_CAMPFIRE
+			if tile != fire and (t.why_not_road(tile, 99) != "" or TownLand.climb(tile, 2) > TownLand.STEEP_BUILDING):
+				blocked.append(tile - fire)
+	check(blocked.is_empty(), "everything on the first map can still be built on %s" % [blocked])
+	var free := 0
+	for x in TownLayout.SIZE.x:
+		for y in TownLayout.SIZE.y:
+			free += int(t.why_not_road(Vector2i(x, y), 99) == "")
+	check(free > 150 * 6, "there is much more room than the first map's 150 tiles (%d)" % free)
+	var start := fire + TownLand.BRIDGE.position
+	for x in TownLand.BRIDGE.size.x:
+		check(TownLand.is_water(start + Vector2i(x, 0)) and TownLand.is_water(start + Vector2i(x, 1)), "the bridge crosses water")
+	check(not TownLand.is_water(start - Vector2i(1, 0)) and not TownLand.is_water(start + Vector2i(TownLand.BRIDGE.size.x, 0)), "the bridge reaches both banks")
+	check(t.why_not_road(start + Vector2i(0, 1), 99) != "" and t.why_not_building("inn", start + Vector2i(0, 1), 999) != "", "nothing is built in the river")
+	t.buildings["inn"] = start + Vector2i(5, 0)
+	t.roads[start + Vector2i(4, 0)] = true
+	check(not t.is_working("inn"), "the bridge alone doesn't open a building across the river")
+	for x in range(1, start.x - fire.x):
+		t.roads[fire + Vector2i(x, 1)] = true
+	t.roads[fire + Vector2i(0, 1)] = true
+	check(t.is_working("inn"), "a road over the bridge does")
+	var copy := TownLayout.from_data(JSON.parse_string(JSON.stringify(t.to_data())))
+	check(copy.roads == t.roads and copy.buildings == t.buildings, "the town survives saving")
+	var old := TownLayout.from_data({"roads": [[8, 4]], "buildings": {"inn": [9, 4]}})
+	check(old.buildings["inn"] == fire + Vector2i(2, 0) and old.is_working("inn"), "a town from the smaller map keeps its place by the fire")
 
 
 func _check_saving() -> void:
@@ -65,11 +114,14 @@ func _check_saving() -> void:
 	Game.reverie = 11
 	check(Game.gain_xp(39) == 0 and Game.gain_xp(1) == 1 and Game.max_hitpoints() == 110 and Game.weapon_damage() == 11, "40 experience makes level 2")
 	check(Game.gain_xp(65) == 1 and Game.level == 3 and Game.xp == 5, "leftover experience carries over")
+	check(Game.nightly_reverie() == 31, "nightly Reverie grows with levels")
+	Game.bosses_beaten = ["captain"]
+	check(Game.nightly_reverie() == 37, "and with each kind of boss beaten")
 	Game.level = 1
-	Game.town.buildings["house"] = Vector2i(8, 4)
+	Game.town.buildings["house"] = TownLayout.CAMPFIRE + Vector2i(1, 0)
 	check(Game.max_hitpoints() == 100, "a house with no road gives nothing")
-	Game.town.buildings["house"] = Vector2i(9, 4)
-	Game.town.roads[Vector2i(8, 4)] = true
+	Game.town.buildings["house"] = TownLayout.CAMPFIRE + Vector2i(2, 0)
+	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
 	check(Game.max_hitpoints() == 125, "a house on a road adds 25 hitpoints")
 	Game.gain_item("sword")
 	check(Game.weapon_damage() == 20, "a better weapon goes straight into his hand")
@@ -78,6 +130,14 @@ func _check_saving() -> void:
 	Game.gain_item("greatsword")
 	Game.equip("greatsword")
 	check(Game.guard() == 0 and Game.weapon_damage() == 40, "two-handed weapons leave no hand for the shield")
+	Game.gain_item("chain")
+	var hero: Hero = load("res://scenes/hero.tscn").instantiate()
+	add_child(hero)
+	hero.guard_used = 99
+	hero.take_hit(Vector3.ONE, 50)
+	check(hero.max_hitpoints - hero.hitpoints == 39, "chainmail stops 22% of a hit")
+	hero.free()
+	Engine.time_scale = 1.0
 	Game._start_run()
 	Game.gain_item("vigor_ring")
 	check(Game.max_hitpoints() == 150, "charms work")
@@ -87,11 +147,13 @@ func _check_saving() -> void:
 	Game.save_game()
 	Game._reset()
 	check(Game.load_game(), "save loads")
-	check(Game.gold == 57 and Game.day == 4 and Game.reverie == 11 and Game.xp == 5 and Game.max_hitpoints() == 125 and Game.weapon_damage() == 45 and Game.phase == "town", "everything survives saving")
+	check(Game.gold == 57 and Game.day == 4 and Game.reverie == 11 and Game.xp == 5 and Game.bosses_beaten == ["captain"] and Game.max_hitpoints() == 125 and Game.weapon_damage() == 45 and Game.phase == "town", "everything survives saving")
 	_write('{"version":1,"day":3,"gold":20,"house_built":true,"rooms":[[2,2,"skeleton"]],"phase":"crawl"}')
 	check(Game.load_game() and Game.day == 3 and Game.gold == 120 and Game.phase == "dream", "a save from the first version keeps its gold")
 	_write('{"version":2,"phase":"town","day":5,"gold":70,"reverie":6,"room_limit":5,"dungeon":{"rooms":[],"tunnels":[],"doors":[]},"town":{"roads":[[8,4]],"buildings":{"inn":[9,4]}},"gear":["dagger","axe"],"equipped":{"weapon":"axe","shield":"","charm":""},"sharpened":{"axe":1},"potions":1,"slain":9,"deaths":2}')
 	check(Game.load_game() and Game.gold == 70 and Game.town.is_working("inn") and Game.weapon_damage() == 35 and Game.reverie == 66 and Game.phase == "dream", "a save from the second version keeps the town and gear")
+	_write('{"version":3,"phase":"dream","day":5,"gold":70,"reverie":6,"level":3,"xp":4,"dungeon":{"tunnels":[[15,16],[15,15]],"things":[[15,15,"mage"]]},"town":{"roads":[],"buildings":{}},"gear":["dagger"],"equipped":{"weapon":"dagger","shield":"","charm":""},"sharpened":{},"potions":1,"slain":9,"deaths":2}')
+	check(Game.load_game() and Game.level == 3 and Game.item("armor").is_empty() and Game.layout.things == {at(15, 15): "mage"} and Game.layout.is_floor(at(15, 16)) and Game.layout.cut_off_tiles().is_empty(), "a dungeon from the smaller map moves to the bigger one")
 	for bad: String in ["", "not json", "[]", "{}"]:
 		_write(bad)
 		check(not Game.load_game(), "damaged save is refused: '%s'" % bad)

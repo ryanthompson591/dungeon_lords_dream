@@ -58,12 +58,15 @@ func refresh() -> void:
 	var weapon := Game.item("weapon")
 	var lines := ["Level %d" % Game.level, "Experience: %d of %d" % [Game.xp, Game.xp_needed()], "Hitpoints: %d" % Game.max_hitpoints(), "Damage: %d" % Game.weapon_damage(), "Reach: %.1f m" % weapon.reach]
 	lines.append("Shield blocks: %d per crawl" % Game.guard())
+	lines.append("Armor stops: %d%%" % roundi(Game.item("armor").get("protection", 0.0) * 100))
 	lines.append("Potions: %d of %d" % [Game.potions, Game.MOST_POTIONS])
 	lines.append("")
 	lines.append("Day %d" % Game.day)
 	lines.append("Gold: %d" % Game.gold)
 	lines.append("%s: %d" % [Game.REVERIE, Game.reverie])
+	lines.append("%s a night: %d" % [Game.REVERIE, Game.nightly_reverie()])
 	lines.append("Monsters slain: %d" % Game.slain)
+	lines.append("Bosses beaten: %d of 3" % Game.bosses_beaten.size())
 	lines.append("Deaths: %d" % Game.deaths)
 	_stats.text = "\n".join(lines)
 	for c in _gear.get_children():
@@ -108,7 +111,7 @@ func _portrait() -> Control:
 	view.own_world_3d = true
 	view.transparent_bg = true
 	frame.add_child(view)
-	_model = load("res://assets/characters/Rogue.glb").instantiate()
+	_model = load("res://assets/characters/dreamer.glb").instantiate()
 	view.add_child(_model)
 	var anim: AnimationPlayer = _model.find_child("AnimationPlayer", true, false)
 	Fx.loop(anim, ["Idle"])
