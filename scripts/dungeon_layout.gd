@@ -7,8 +7,10 @@ extends RefCounted
 const SIZE := Vector2i(61, 41)
 const ENTRANCE := Rect2i(29, 38, 3, 3)
 const CHEST := "chest"
+const DOOR := "door"
 const TUNNEL_COST := 1
 const CHEST_COST := 5
+const DOOR_COST := 3
 ## Monsters this many steps further from the cave mouth are one depth stronger, and worth more.
 const DEPTH_TILES := 8
 
@@ -32,15 +34,18 @@ const MONSTERS := {
 const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
 var tunnels := {} # Vector2i -> true
-var things := {} # Vector2i -> CHEST or a key of MONSTERS
+var things := {} # Vector2i -> CHEST, DOOR or a key of MONSTERS
 
 
 static func cost_of(kind: String) -> int:
-	return CHEST_COST if kind == CHEST else MONSTERS[kind].cost
+	match kind:
+		CHEST: return CHEST_COST
+		DOOR: return DOOR_COST
+	return MONSTERS[kind].cost
 
 
 static func is_boss(kind: String) -> bool:
-	return kind != CHEST and MONSTERS[kind].get("boss", false)
+	return MONSTERS.get(kind, {}).get("boss", false)
 
 
 ## How deep a tile is, from 1 at the cave mouth, given its steps from there.
@@ -68,7 +73,7 @@ func floor_tiles() -> Array:
 
 
 func monster_count() -> int:
-	return things.size() - chest_count()
+	return things.values().filter(func(kind: String): return MONSTERS.has(kind)).size()
 
 
 func chest_count() -> int:
@@ -124,6 +129,26 @@ func has_hall(tile: Vector2i) -> bool:
 	return true
 
 
+## Doors that no longer have rock on both sides.
+func loose_doors() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for t: Vector2i in things:
+		if things[t] == DOOR and not is_passage(t):
+			out.append(t)
+	return out
+
+
+## True for a straight stretch of tunnel one tile wide, where a door fits.
+func is_passage(tile: Vector2i) -> bool:
+	var open := SIDES.map(func(side: Vector2i): return is_floor(tile + side))
+	return open[0] == open[2] and open[1] == open[3] and open[0] != open[1]
+
+
+## Which way a door on this tile turns, so that it stands across the tunnel.
+func door_turn(tile: Vector2i) -> float:
+	return PI / 2 if is_floor(tile + Vector2i.LEFT) or is_floor(tile + Vector2i.RIGHT) else 0.0
+
+
 # --- Editing -----------------------------------------------------------------
 
 ## Returns "" if a tunnel can be dug here, otherwise the reason it can't.
@@ -150,6 +175,8 @@ func why_not_place(kind: String, tile: Vector2i, reverie: int) -> String:
 		return "Dig a tunnel here first."
 	if things.get(tile, "") == kind:
 		return "There is already one here."
+	if kind == DOOR and not is_passage(tile):
+		return "A door needs a straight tunnel with rock on both sides."
 	if is_boss(kind):
 		if kind in things.values():
 			return "There can only be one %s." % MONSTERS[kind].name

@@ -6,6 +6,7 @@ extends Node
 ## death:  stand still and die; the gold already banked must be kept, the run's lost
 ## mouse:  dream, build a town and change gear with mouse clicks
 ## trips:  leave the dungeon and come back: the dead stay dead, wounds stay, and sleep resets it all
+## doors:  they stop the hero, sight and sleeping monsters until opened, and hunters force them
 ## chests: kills fill the chests and opening one empties them
 ## chase:  monsters must be able to reach the hero across a whole dungeon
 ## bosses: fight each boss in its hall with good gear
@@ -40,6 +41,7 @@ func _run(mode: String) -> void:
 		"mouse": await _mouse()
 		"chase": await _chase()
 		"trips": await _trips()
+		"doors": await _doors()
 		"chests": await _chests()
 		"bosses": await _bosses()
 		"land": await _land()
@@ -209,14 +211,17 @@ func _trips() -> void:
 	var held: int = crawl.chest_gold
 	var carried: int = crawl.carried
 	_expect(held > 0 and carried > 0, "gold in his pockets and in the other chest")
+	crawl.hero.guard_used = 99 # The chest may have held a shield, or armor that softens the blow.
 	crawl.hero.take_hit(Vector3.ZERO, 30)
+	var lost: int = crawl.hero.max_hitpoints - crawl.hero.hitpoints
 	await _seconds(1.0)
 	await _leave()
 	_expect(Game.gold == carried and get_tree().current_scene.hero.position.z < -20, "he comes out of the cave with the gold")
 	await _into_cave()
 	crawl = get_tree().current_scene
 	_expect(get_tree().get_nodes_in_group("enemies").size() == 1 and crawl.chests[0].open and not crawl.chests[1].open and crawl.chest_gold == held, "the dungeon is as he left it")
-	_expect(crawl.hero.hitpoints == crawl.hero.max_hitpoints - 30, "his wounds came with him")
+	_expect(lost > 0 and crawl.hero.hitpoints == crawl.hero.max_hitpoints - lost, "his wounds came with him")
+	crawl.hero.guard_used = 99
 	crawl.hero.take_hit(Vector3.ZERO, 9999)
 	await _scene("Town")
 	_expect(Game.why_not_enter() != "", "after dying he must sleep before going back")
@@ -225,6 +230,46 @@ func _trips() -> void:
 	Game.wake_up()
 	await _scene("Town")
 	_expect(Game.why_not_enter() == "" and Game.hitpoints_now() == Game.max_hitpoints() and Game.today.slain.is_empty(), "sleep heals him and refills the dungeon")
+
+
+func _doors() -> void:
+	for kind: String in ["skeleton", "mage", "captain"]:
+		Game._reset()
+		for y in range(8, 17):
+			Game.layout.dig(_at(15, y))
+		Game.layout.place("door", _at(15, 13))
+		Game.layout.things[_at(15, 11)] = kind
+		Game.enter_dungeon()
+		await _scene("Crawl")
+		var crawl = get_tree().current_scene
+		var hero: Hero = crawl.hero
+		var door: Door = crawl.doors[0]
+		var foe: Monster = get_tree().get_nodes_in_group("enemies")[0]
+		var before := door.position + Vector3(0, 0, 1.6)
+		await _walk(before)
+		_steer(Vector3.FORWARD)
+		await _frames(60)
+		_steer(Vector3.ZERO)
+		_expect(hero.position.z > door.position.z and foe.state == Monster.State.DORMANT, "a shut door stops the hero, and the %s sleeps on" % kind)
+		await _tap(KEY_E)
+		await _seconds(0.5)
+		_expect(door.is_open and foe.state != Monster.State.DORMANT, "opening it wakes what can now see him")
+		foe.state = Monster.State.DORMANT
+		foe.position = DungeonView.tile_center(_at(15, 9))
+		hero.position = before
+		await _frames(2)
+		await _tap(KEY_E)
+		_expect(not door.is_open, "E closes it again")
+		hero.hitpoints = 99999
+		hero.position = DungeonView.tile_center(_at(15, 16))
+		foe.state = Monster.State.CHASE
+		var hit := [false]
+		hero.hitpoints_changed.connect(func(): hit[0] = true)
+		for i in 60 * 25:
+			await get_tree().physics_frame
+			if hit[0]:
+				break
+		_expect(door.is_open and hit[0], "a hunting %s forces the door and gets to him" % kind)
 
 
 func _leave() -> void:
@@ -701,7 +746,7 @@ func _crawl() -> void:
 			full += DungeonLayout.MONSTERS[layout.things[t]].chest_gold
 	for kind_is_chest: bool in [false, true]:
 		for t: Vector2i in layout.things:
-			if (layout.things[t] == "chest") != kind_is_chest:
+			if layout.things[t] == "door" or (layout.things[t] == "chest") != kind_is_chest:
 				continue
 			await _travel(t, true)
 			if crawl.hero.state == Hero.State.DEAD:

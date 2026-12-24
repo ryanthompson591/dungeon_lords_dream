@@ -1,6 +1,6 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
-## Screens: title, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, chest, sheet, camp, town, build, map, bridge, hill, residents, learning, unlock, panel,
+## Screens: title, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, sheet, camp, town, build, map, bridge, hill, residents, learning, unlock, panel,
 ## and the inside of each building: blacksmith, forge, tavern, talk, house, inn, church, guild, cottage
 
 func _ready() -> void:
@@ -18,6 +18,9 @@ func _run(out: String, screen: String) -> void:
 				Game.layout.dig(Vector2i(x, y) + off)
 	for t: Array in [["skeleton", 15, 13], ["skeleton", 11, 11], ["skeleton", 19, 11], ["mage", 23, 9], ["mage", 8, 8], ["warrior", 14, 5], ["warrior", 17, 5], ["chest", 8, 4], ["chest", 23, 7], ["chest", 15, 4]]:
 		Game.layout.place(t[0], Vector2i(t[1], t[2]) + off)
+	if screen in ["door", "door_open", "dream"]:
+		Game.layout.things[Vector2i(15, 9) + off] = "door"
+		Game.layout.things[Vector2i(12, 11) + off] = "door"
 	if screen in ["zoo", "dream"]:
 		for t: Array in [["boneling", 13, 5], ["burster", 14, 6], ["ghoul", 16, 6], ["guard", 14, 4], ["gravecaller", 17, 4]]:
 			Game.layout.things[Vector2i(t[1], t[2]) + off] = t[0]
@@ -61,7 +64,7 @@ func _run(out: String, screen: String) -> void:
 		Game.sharpened = {"sword": 2}
 		Game.inside = {"forge": "blacksmith", "talk": "tavern"}.get(screen, screen)
 		screen = {"forge": "forge", "talk": "talk"}.get(screen, "interior")
-	var scene: String = {"forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "tunnel": "crawl", "sheet": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town"}.get(screen, screen)
+	var scene: String = {"forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "tunnel": "crawl", "sheet": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town"}.get(screen, screen)
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
 	await _frames(8)
 	var s = get_tree().current_scene
@@ -89,6 +92,11 @@ func _run(out: String, screen: String) -> void:
 			await _stand(boss.position + Vector3(-3, 0, 4))
 			boss._begin({"captain": "charge", "archmage": "fan", "king": "eruption"}[screen])
 			await get_tree().create_timer(0.7 if screen == "captain" else 1.2).timeout
+		"door", "door_open":
+			await _stand(DungeonView.tile_center(Vector2i(15, 9) + off) + Vector3(0, 0, 2.2))
+			if screen == "door_open":
+				s._use_door(s._door_in_reach())
+			await get_tree().create_timer(1.0).timeout
 		"zoo":
 			s.hero.max_hitpoints = 9999
 			s.hero.hitpoints = 9999
