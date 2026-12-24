@@ -121,7 +121,7 @@ func _prompt() -> String:
 		"": return "B   Build"
 		"fire": return "E   Sleep%s      B   Build" % (" in your own bed" if Game.town.is_working("house") else " by the fire")
 		"cave": return "E   Look into the cave"
-	return "E   Enter the %s      B   Build" % TownLayout.BUILDINGS[spot].name.to_lower()
+	return "E   Enter %s      B   Build" % ("your house" if spot == "house" else "the " + TownLayout.BUILDINGS[TownLayout.kind_of(spot)].name.to_lower())
 
 
 func _near(point: Vector3, reach: float) -> bool:

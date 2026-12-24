@@ -8,23 +8,39 @@ const FIRST_CAMPFIRE := Vector2i(7, 4) # Where it was on the first, smaller map,
 const ROAD_COST := 1
 const FOOTPRINT := 2 # Every building covers 2x2 tiles.
 
+const TAX := 1 # Gold per resident per day.
+const INN_RENT := 10
+const ARRIVALS := 2 # How many people move in each night, if there is room.
+const BUILDER_DISCOUNT := 0.04
+const MOST_BUILDER_DISCOUNT := 0.2
+const MASONRY_DISCOUNT := 0.15
+const LOFT_ROOM := 2
+const MANY := "#" # Buildings you can have several of are kept as "cottage", "cottage#2", "cottage#3"...
+
+## People is who can live there, by job.
 const BUILDINGS := {
-	"house": {"name": "House", "cost": 100, "model": "building_home_A_red", "scale": 6.4,
+	"house": {"name": "Your house", "cost": 100, "model": "building_home_A_red", "scale": 6.4, "people": {},
 		"does": "A real bed: +25 hitpoints."},
-	"blacksmith": {"name": "Blacksmith", "cost": 120, "model": "building_blacksmith_red", "scale": 4.4,
+	"cottage": {"name": "Cottage", "cost": 60, "model": "building_home_A_red", "scale": 5.2, "many": true, "people": {"builder": 1, "villager": 2},
+		"does": "Home for a builder and 2 villagers. Build as many as you like."},
+	"blacksmith": {"name": "Blacksmith", "cost": 120, "model": "building_blacksmith_red", "scale": 4.4, "people": {"smith": 1},
 		"does": "Sharpens your weapons."},
-	"tavern": {"name": "Tavern", "cost": 80, "model": "building_tavern_yellow", "scale": 4.5,
+	"tavern": {"name": "Tavern", "cost": 80, "model": "building_tavern_yellow", "scale": 4.5, "people": {"keeper": 1},
 		"does": "Sells healing potions."},
-	"inn": {"name": "Inn", "cost": 100, "model": "building_home_B_yellow", "scale": 5.2,
+	"inn": {"name": "Inn", "cost": 100, "model": "building_home_B_yellow", "scale": 5.2, "people": {"adventurer": 2},
 		"does": "Travellers pay 10 gold a day."},
-	"church": {"name": "Church", "cost": 150, "model": "building_church_blue", "scale": 4.8,
+	"church": {"name": "Church", "cost": 150, "model": "building_church_blue", "scale": 4.8, "people": {"priest": 1},
 		"does": "Once per crawl, death lets you go."},
-	"guild": {"name": "Adventurers guild", "cost": 200, "model": "building_barracks_green", "scale": 3.8,
+	"guild": {"name": "Adventurers guild", "cost": 200, "model": "building_barracks_green", "scale": 3.8, "people": {"adventurer": 4},
 		"does": "+1 Reverie for each kill."},
 }
 
 var roads := {} # Vector2i -> true
 var buildings := {} # kind -> top-left tile
+var paid := {} # kind -> what it cost, to give back if it is cleared
+var people: Array = [] # See Townsfolk.
+var learned := {} # Key of TownTech.ALL -> true
+var _next_id := 1
 
 
 static func tile_center(tile: Vector2i) -> Vector3:
@@ -78,7 +94,7 @@ func why_not_road(tile: Vector2i, gold: int) -> String:
 
 
 func why_not_building(kind: String, corner: Vector2i, gold: int) -> String:
-	if buildings.has(kind):
+	if buildings.has(kind) and not BUILDINGS[kind].has("many"):
 		return "You already have this building."
 	var rect := rect_of(corner)
 	if not Rect2i(Vector2i.ZERO, SIZE).encloses(rect):
@@ -94,8 +110,8 @@ func why_not_building(kind: String, corner: Vector2i, gold: int) -> String:
 				return "The river is in the way."
 	if TownLand.climb(corner, FOOTPRINT) > TownLand.STEEP_BUILDING:
 		return "The hill is too steep here."
-	if gold < BUILDINGS[kind].cost:
-		return "%s costs %d gold. You have %d." % [BUILDINGS[kind].name, BUILDINGS[kind].cost, gold]
+	if gold < cost_of(kind):
+		return "%s costs %d gold. You have %d." % [BUILDINGS[kind].name, cost_of(kind), gold]
 	return ""
 
 
@@ -117,7 +133,10 @@ func joined_roads() -> Dictionary:
 func is_working(kind: String) -> bool:
 	if not buildings.has(kind):
 		return false
-	var joined := joined_roads()
+	return _touches(kind, joined_roads())
+
+
+func _touches(kind: String, joined: Dictionary) -> bool:
 	for x in FOOTPRINT:
 		for y in FOOTPRINT:
 			for side in DungeonLayout.SIDES:
@@ -126,8 +145,110 @@ func is_working(kind: String) -> bool:
 	return false
 
 
+# --- Building ----------------------------------------------------------------
+
+## What a key of buildings is one of: "cottage#2" is a "cottage".
+static func kind_of(key: String) -> String:
+	return key.get_slice(MANY, 0)
+
+
+func cost_of(kind: String) -> int:
+	var off := minf(people_with("builder").size() * BUILDER_DISCOUNT, MOST_BUILDER_DISCOUNT)
+	return roundi(BUILDINGS[kind].cost * (1.0 - off - (MASONRY_DISCOUNT if knows("masonry") else 0.0)))
+
+
+## Returns the change in gold.
+func build(kind: String, corner: Vector2i) -> int:
+	var key := kind
+	var n := 2
+	while buildings.has(key):
+		key = kind + MANY + str(n)
+		n += 1
+	buildings[key] = corner
+	paid[key] = cost_of(kind)
+	return -paid[key]
+
+
+## Returns the gold given back.
+func demolish(key: String) -> int:
+	var back: int = paid.get(key, BUILDINGS[kind_of(key)].cost)
+	buildings.erase(key)
+	paid.erase(key)
+	return back
+
+
+# --- People ------------------------------------------------------------------
+
+func knows(tech: String) -> bool:
+	return learned.has(tech)
+
+
+func people_with(job: String) -> Array:
+	return people.filter(func(p: Dictionary): return p.job == job)
+
+
+## Everyone the open buildings have room for, as [building, job] for each place.
+func places() -> Array:
+	var out := []
+	var joined := joined_roads()
+	for key: String in buildings:
+		if not _touches(key, joined):
+			continue
+		var room: Dictionary = BUILDINGS[kind_of(key)].people
+		for job: String in room:
+			var count: int = room[job] + (LOFT_ROOM if job == "villager" and knows("lofts") else 0)
+			for i in count:
+				out.append([key, job])
+	return out
+
+
+## Brings the people in line with the buildings. Those whose home is gone take another place or leave,
+## staff move in at once, and up to this many others arrive. Returns the newcomers.
+func settle(arrivals := 0) -> Array:
+	var free := places()
+	var homeless := []
+	for p: Dictionary in people:
+		var at := free.find([p.home, p.job])
+		if at >= 0:
+			free.remove_at(at)
+		else:
+			homeless.append(p)
+	for p: Dictionary in homeless:
+		var at := free.find_custom(func(place: Array): return place[1] == p.job)
+		if at >= 0:
+			p.home = free[at][0]
+			free.remove_at(at)
+		else:
+			people.erase(p)
+	var newcomers := []
+	free.shuffle()
+	for place: Array in free:
+		if not place[1] in Townsfolk.STAFF:
+			if arrivals <= 0:
+				continue
+			arrivals -= 1
+		var person := Townsfolk.create(_next_id, place[1], place[0], people)
+		_next_id += 1
+		people.append(person)
+		newcomers.append(person)
+	return newcomers
+
+
+## Gold the town brings in each day.
+func income() -> int:
+	return people.size() * TAX * (2 if knows("market") else 1) + (INN_RENT if is_working("inn") else 0)
+
+
+## Call once when a day begins. People move in, and the town's gold for the day is returned.
+func new_day() -> int:
+	settle(ARRIVALS + (2 if knows("signposts") else 0))
+	return income()
+
+
+# --- Saving ------------------------------------------------------------------
+
 func to_data() -> Dictionary:
-	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}}
+	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "paid": paid, "people": people, "learned": learned.keys(), "next_id": _next_id}
 	for t: Vector2i in roads:
 		data.roads.append([t.x, t.y])
 	for kind: String in buildings:
@@ -144,4 +265,15 @@ static func from_data(data: Dictionary) -> TownLayout:
 		out.roads[Vector2i(int(t[0]), int(t[1])) + shift] = true
 	for kind: String in data.buildings:
 		out.buildings[kind] = Vector2i(int(data.buildings[kind][0]), int(data.buildings[kind][1])) + shift
+	# Everything below is missing from older saves.
+	for kind: String in data.get("paid", {}):
+		out.paid[kind] = int(data.paid[kind])
+	out.people = data.get("people", [])
+	for p: Dictionary in out.people:
+		p.id = int(p.id)
+	for tech: String in data.get("learned", []):
+		out.learned[tech] = true
+	out._next_id = int(data.get("next_id", 1))
+	if not data.has("people"):
+		out.settle(out.places().size())
 	return out

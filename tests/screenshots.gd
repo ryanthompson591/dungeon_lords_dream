@@ -1,6 +1,7 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
-## Screens: title, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, chest, sheet, camp, town, build, map, bridge, hill
+## Screens: title, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, chest, sheet, camp, town, build, map, bridge, hill,
+## and the inside of each building: blacksmith, forge, tavern, talk, house, inn, church, guild, cottage
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -39,7 +40,20 @@ func _run(out: String, screen: String) -> void:
 			Game.town.roads[fire + Vector2i(x, 1)] = true
 		for kind: Array in [["house", 1, -1], ["blacksmith", 2, 2], ["tavern", -3, 2], ["church", -3, -1], ["guild", 5, -1], ["inn", -6, 5]]:
 			Game.town.buildings[kind[0]] = fire + Vector2i(kind[1], kind[2])
-	var scene: String = {"fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "tunnel": "crawl", "sheet": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "hill": "town"}.get(screen, screen)
+	if screen in ["blacksmith", "forge", "tavern", "talk", "house", "inn", "church", "guild", "cottage"]:
+		var fire := TownLayout.CAMPFIRE
+		for x in range(1, 15):
+			Game.town.roads[fire + Vector2i(x, 1)] = true
+		var kinds := ["blacksmith", "tavern", "house", "inn", "church", "guild", "cottage"]
+		for i in kinds.size():
+			Game.town.buildings[kinds[i]] = fire + Vector2i(1 + i * 2, 2)
+		Game.town.settle(99)
+		Game.gain_item("chain")
+		Game.gain_item("greatsword")
+		Game.sharpened = {"sword": 2}
+		Game.inside = {"forge": "blacksmith", "talk": "tavern"}.get(screen, screen)
+		screen = {"forge": "forge", "talk": "talk"}.get(screen, "interior")
+	var scene: String = {"forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "tunnel": "crawl", "sheet": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "hill": "town"}.get(screen, screen)
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
 	await _frames(8)
 	var s = get_tree().current_scene
@@ -71,6 +85,17 @@ func _run(out: String, screen: String) -> void:
 		"tunnel":
 			await _stand(DungeonView.tile_center(Vector2i(15, 15) + off))
 			await get_tree().create_timer(0.5).timeout
+		"interior":
+			await _seconds(1.2)
+		"forge":
+			s._hold()
+			s._trade()
+			await _seconds(0.5)
+		"talk":
+			await _stand(s.room.seats[0].at + Vector3(0.6, 0, 1.0))
+			s._talk_to(s._guests()[0])
+			s._hear(s._guests()[0])
+			await _seconds(1.0)
 		"sheet":
 			Game.sheet.open()
 		"build":
@@ -95,7 +120,7 @@ func _run(out: String, screen: String) -> void:
 	if not screen in ["fight", "warriors", "mages"]:
 		await _frames(3)
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, screen])
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, OS.get_cmdline_user_args()[1]])
 	get_tree().quit()
 
 
@@ -106,6 +131,10 @@ func _stand(at: Vector3) -> void:
 		s._free_hero()
 	s._camera.snap()
 	await _frames(2)
+
+
+func _seconds(time: float) -> void:
+	await get_tree().create_timer(time).timeout
 
 
 func _frames(n: int) -> void:
