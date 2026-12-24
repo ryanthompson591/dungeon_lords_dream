@@ -4,13 +4,18 @@ extends Node
 ## loop:   dream, crawl, return, build a house and road, sleep, and grow the dungeon
 ## death:  stand still and die; the gold already banked must be kept, the run's lost
 ## mouse:  dream, build a town and change gear with mouse clicks
+## trips:  leave the dungeon and come back: the dead stay dead, wounds stay, and sleep resets it all
 ## chests: kills fill the chests and opening one empties them
 ## chase:  monsters must be able to reach the hero across a whole dungeon
 ## bosses: fight each boss in its hall with good gear
 ## land:   walk over the hills and the bridge, and push against the river and the map's edges
 ## duels:  fight many skeletons skilfully and by mashing, and report how each goes
+## newfoes: the same for the other kinds of monster
 
 const MISSES := 0.25
+## [monsters, weapon, whether a careful player should usually win]
+const OLD_FOES := [[["skeleton"], "dagger", true], [["skeleton", "skeleton"], "dagger", true], [["mage"], "dagger", true], [["warrior"], "dagger", false], [["warrior"], "sword", true], [["skeleton", "mage", "skeleton"], "sword", false], [["warrior", "mage", "warrior", "skeleton", "mage"], "greatsword", false]]
+const NEW_FOES := [[["boneling"], "dagger", true], [["burster"], "dagger", true], [["ghoul"], "dagger", true], [["guard"], "dagger", true], [["skeleton", "gravecaller"], "sword", true]]
 
 var _held := {}
 var _failed := false
@@ -30,10 +35,12 @@ func _run(mode: String) -> void:
 		"death": await _death()
 		"mouse": await _mouse()
 		"chase": await _chase()
+		"trips": await _trips()
 		"chests": await _chests()
 		"bosses": await _bosses()
 		"land": await _land()
-		"duels": await _duels()
+		"duels": await _duels(OLD_FOES)
+		"newfoes": await _duels(NEW_FOES)
 	DirAccess.remove_absolute(Game.save_path)
 	print("%s: %s" % [mode.to_upper(), "FAILED" if _failed else "PASS"])
 	get_tree().quit(1 if _failed else 0)
@@ -54,7 +61,8 @@ func _loop() -> void:
 	var next_y := 8
 	for i in 14:
 		await _tap(KEY_ENTER)
-		await _scene("Crawl")
+		await _scene("Town")
+		await _into_cave()
 		var had := Game.gold
 		var reverie_before := Game.reverie
 		await _crawl()
@@ -126,11 +134,59 @@ func _simple_dungeon(kinds: Array) -> void:
 		Game.layout.place(kinds[i], _at(15, 12 - i * 2))
 
 
+func _into_cave() -> void:
+	if get_tree().current_scene.hero.position.z > -10:
+		await _walk(Vector3(3.5, 0, -10))
+	await _walk(Vector3(1, 0, -29.5))
+	await _tap(KEY_E)
+	await _scene("Crawl")
+
+
+func _trips() -> void:
+	Game._reset()
+	_simple_dungeon(["skeleton", "boneling", "chest", "chest"])
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	var crawl = get_tree().current_scene
+	var foes := get_tree().get_nodes_in_group("enemies")
+	_expect(foes.size() == 4, "a skeleton and three bonelings")
+	for i in 2: # The skeleton and one boneling.
+		foes[i].take_hit(crawl.hero.position, 999, 1.0)
+	crawl._open(crawl.chests[0])
+	await _seconds(1.0)
+	foes[2].take_hit(crawl.hero.position, 999, 1.0)
+	var held: int = crawl.chest_gold
+	var carried: int = crawl.carried
+	_expect(held > 0 and carried > 0, "gold in his pockets and in the other chest")
+	crawl.hero.take_hit(Vector3.ZERO, 30)
+	await _seconds(1.0)
+	await _leave()
+	_expect(Game.gold == carried and get_tree().current_scene.hero.position.z < -20, "he comes out of the cave with the gold")
+	await _into_cave()
+	crawl = get_tree().current_scene
+	_expect(get_tree().get_nodes_in_group("enemies").size() == 1 and crawl.chests[0].open and not crawl.chests[1].open and crawl.chest_gold == held, "the dungeon is as he left it")
+	_expect(crawl.hero.hitpoints == crawl.hero.max_hitpoints - 30, "his wounds came with him")
+	crawl.hero.take_hit(Vector3.ZERO, 9999)
+	await _scene("Town")
+	_expect(Game.why_not_enter() != "", "after dying he must sleep before going back")
+	Game.sleep()
+	await _scene("Dream")
+	Game.wake_up()
+	await _scene("Town")
+	_expect(Game.why_not_enter() == "" and Game.hitpoints_now() == Game.max_hitpoints() and Game.today.slain.is_empty(), "sleep heals him and refills the dungeon")
+
+
+func _leave() -> void:
+	await _walk(DungeonView.exit_point() + Vector3(0, 0, -1.6))
+	await _tap(KEY_E)
+	await _scene("Town")
+
+
 func _death() -> void:
 	Game._reset()
 	Game.gold = 40
 	_simple_dungeon(["warrior", "skeleton"])
-	Game.wake_up()
+	Game.enter_dungeon()
 	await _scene("Crawl")
 	var crawl = get_tree().current_scene
 	crawl._gain(25, crawl.hero.position)
@@ -149,7 +205,7 @@ func _death() -> void:
 func _chests() -> void:
 	Game._reset()
 	_simple_dungeon(["skeleton", "chest", "chest", "mage"])
-	Game.wake_up()
+	Game.enter_dungeon()
 	await _scene("Crawl")
 	var crawl = get_tree().current_scene
 	var foes := get_tree().get_nodes_in_group("enemies")
@@ -171,7 +227,7 @@ func _chests() -> void:
 
 ## Monsters must find their way through winding tunnels to a hero waiting at the cave mouth.
 func _chase() -> void:
-	for kind: String in ["skeleton", "mage", "warrior"]:
+	for kind: String in DungeonLayout.MONSTERS.keys().filter(func(k): return not DungeonLayout.is_boss(k)):
 		Game._reset()
 		var at := _at(15, 16)
 		Game.layout.dig(at)
@@ -189,6 +245,7 @@ func _chase() -> void:
 		hero.hitpoints = 99999
 		var foes := get_tree().get_nodes_in_group("enemies")
 		for m: Monster in foes:
+			m.health = 99999
 			m.state = Monster.State.CHASE
 		var hit := [false]
 		hero.hitpoints_changed.connect(func(): hit[0] = true)
@@ -218,7 +275,8 @@ func _mouse() -> void:
 	await _click(_on_screen(_at(15, 11)), MOUSE_BUTTON_RIGHT)
 	_expect(Game.layout.things.size() == 1 and Game.reverie == 17, "right-click erases and pays back")
 	await _click(dream._wake.get_global_rect().get_center())
-	await _scene("Crawl")
+	await _scene("Town")
+	await _into_cave()
 	var hero: Hero = get_tree().current_scene.hero
 	await _walk(Vector3(0, 0, -4))
 	var foe: Monster = get_tree().get_nodes_in_group("enemies")[0]
@@ -330,9 +388,8 @@ func _button(at: Vector2, button: MouseButton, down: bool) -> void:
 	Input.parse_input_event(e)
 
 
-func _duels() -> void:
-	# [monsters, weapon, whether a careful player should usually win]
-	for match_up: Array in [[["skeleton"], "dagger", true], [["skeleton", "skeleton"], "dagger", true], [["mage"], "dagger", true], [["warrior"], "dagger", false], [["warrior"], "sword", true], [["skeleton", "mage", "skeleton"], "sword", false], [["warrior", "mage", "warrior", "skeleton", "mage"], "greatsword", false]]:
+func _duels(match_ups: Array) -> void:
+	for match_up: Array in match_ups:
 		for careful: bool in [true, false]:
 			var wins := 0
 			var left := 0
@@ -470,7 +527,7 @@ func _fight(careful: bool) -> void:
 			_steer(gap)
 		else:
 			_steer(Vector3.ZERO)
-			if foe.state != Monster.State.RISING:
+			if foe.state != Monster.State.RISING and not (careful and foe is BoneGuard and foe.is_guarding()):
 				await _tap(KEY_J)
 		await get_tree().physics_frame
 		frames += 1

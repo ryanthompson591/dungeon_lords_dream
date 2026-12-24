@@ -10,6 +10,7 @@ enum State { DORMANT, RISING, CHASE, WINDUP, SPECIAL, RECOVER, STAGGER, DEAD }
 
 @export var kind := "skeleton" # A key of DungeonLayout.MONSTERS.
 @export var weapon := "Skeleton_Blade"
+@export var tint := Color.WHITE
 @export var health := 55
 @export var damage := 20
 ## How many tiles away it notices the hero, if it can see him.
@@ -37,6 +38,8 @@ const LEADS_BY := 0.6 # How well bolts are aimed ahead of a running hero, from 0
 const HEALTH_PER_DEPTH := 0.25
 const DAMAGE_PER_DEPTH := 0.12
 
+var key := "" # The dungeon tile it was placed on, for remembering that it is dead.
+var risen := false # Called up during a fight: worth nothing, and can't be raised again.
 ## What killing it is worth, set by the crawl. Summoned monsters are worth nothing.
 var worth := {"chest_gold": 0, "xp": 0, "danger": 0, "reverie": 0}
 var paths := {} # Tile -> next tile toward the hero, shared by the whole crawl.
@@ -65,6 +68,8 @@ func _ready() -> void:
 	hand.bone_name = "handslot.r"
 	_model.find_child("Skeleton3D", true, false).add_child(hand)
 	hand.add_child(blade)
+	if tint != Color.WHITE:
+		Fx.tint(_model, tint)
 	Fx.loop(_anim, ["Running_C", "Idle_Combat", "Walking_Backwards"])
 	_anim.play("Skeletons_Inactive_Floor_Pose")
 	_warning = MeshInstance3D.new()

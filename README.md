@@ -6,10 +6,11 @@ A small 3D action game made with [Godot 4.8](https://godotengine.org/download).
 
 1. **Dream:** dig tunnels outward from the cave mouth, tile by tile, and place monsters and chests in them. Everything
    costs Reverie, and erasing gives it back.
-2. **Crawl:** wake up and fight through that exact dungeon. Each kill adds gold to every chest. Opening one takes it all
-   and empties the rest until you kill something else. Chests sometimes hold gear or a potion too.
-3. **Return:** walk out with what you found, or die and lose it. Experience and Reverie are kept either way.
-4. **Town:** it starts as a campfire. Lay roads and put up buildings, each of which helps the hero.
+2. **Wake** in town. It starts as a campfire. Lay roads and put up buildings, each of which helps the hero.
+3. **Crawl:** walk into the cave and fight through that exact dungeon. Each kill adds gold to every chest. Opening one
+   takes it all and empties the rest until you kill something else. Chests sometimes hold gear or a potion too.
+4. **Come and go:** leave with what you found and go back in as often as you like. The dead stay dead and wounds stay with
+   you until you sleep. Die, and you lose what you found on that trip and must sleep before trying again.
 5. **Sleep** and dream again, with enough new Reverie for about 15 tunnels, 2 monsters and a chest. Each level gained
    and each kind of boss beaten makes every later night bring more.
 
@@ -54,7 +55,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: death, mouse, chase, chests, bosses, duels, land
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: death, mouse, chase, trips, chests, bosses, duels, newfoes, land
 ```
 
 ## Art

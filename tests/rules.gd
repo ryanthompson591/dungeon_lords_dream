@@ -144,10 +144,12 @@ func _check_saving() -> void:
 	Game._lose_finds()
 	check(Game.max_hitpoints() == 125 and not "vigor_ring" in Game.gear and "greatsword" in Game.gear, "death takes only this run's finds")
 	Game.sharpened["greatsword"] = 1
+	Game.today.slain["3,4"] = 2
+	Game.today.wounds = 30
 	Game.save_game()
 	Game._reset()
 	check(Game.load_game(), "save loads")
-	check(Game.gold == 57 and Game.day == 4 and Game.reverie == 11 and Game.xp == 5 and Game.bosses_beaten == ["captain"] and Game.max_hitpoints() == 125 and Game.weapon_damage() == 45 and Game.phase == "town", "everything survives saving")
+	check(Game.gold == 57 and Game.day == 4 and Game.reverie == 11 and Game.xp == 5 and Game.today.slain["3,4"] == 2 and Game.hitpoints_now() == Game.max_hitpoints() - 30 and Game.bosses_beaten == ["captain"] and Game.max_hitpoints() == 125 and Game.weapon_damage() == 45 and Game.phase == "town", "everything survives saving")
 	_write('{"version":1,"day":3,"gold":20,"house_built":true,"rooms":[[2,2,"skeleton"]],"phase":"crawl"}')
 	check(Game.load_game() and Game.day == 3 and Game.gold == 120 and Game.phase == "dream", "a save from the first version keeps its gold")
 	_write('{"version":2,"phase":"town","day":5,"gold":70,"reverie":6,"room_limit":5,"dungeon":{"rooms":[],"tunnels":[],"doors":[]},"town":{"roads":[[8,4]],"buildings":{"inn":[9,4]}},"gear":["dagger","axe"],"equipped":{"weapon":"axe","shield":"","charm":""},"sharpened":{"axe":1},"potions":1,"slain":9,"deaths":2}')
