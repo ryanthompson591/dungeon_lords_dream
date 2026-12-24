@@ -211,14 +211,17 @@ func _trips() -> void:
 	var held: int = crawl.chest_gold
 	var carried: int = crawl.carried
 	_expect(held > 0 and carried > 0, "gold in his pockets and in the other chest")
+	crawl.hero.guard_used = 99 # The chest may have held a shield, or armor that softens the blow.
 	crawl.hero.take_hit(Vector3.ZERO, 30)
+	var lost: int = crawl.hero.max_hitpoints - crawl.hero.hitpoints
 	await _seconds(1.0)
 	await _leave()
 	_expect(Game.gold == carried and get_tree().current_scene.hero.position.z < -20, "he comes out of the cave with the gold")
 	await _into_cave()
 	crawl = get_tree().current_scene
 	_expect(get_tree().get_nodes_in_group("enemies").size() == 1 and crawl.chests[0].open and not crawl.chests[1].open and crawl.chest_gold == held, "the dungeon is as he left it")
-	_expect(crawl.hero.hitpoints == crawl.hero.max_hitpoints - 30, "his wounds came with him")
+	_expect(lost > 0 and crawl.hero.hitpoints == crawl.hero.max_hitpoints - lost, "his wounds came with him")
+	crawl.hero.guard_used = 99
 	crawl.hero.take_hit(Vector3.ZERO, 9999)
 	await _scene("Town")
 	_expect(Game.why_not_enter() != "", "after dying he must sleep before going back")
