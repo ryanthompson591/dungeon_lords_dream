@@ -258,11 +258,11 @@ func _show_thing(tile: Vector2i, kind: String) -> void:
 	var it: Dictionary = DungeonLayout.MONSTERS.get(kind, {})
 	var is_chest := it.is_empty()
 	var m: Node3D = load("res://assets/props/chest.glb" if is_chest else "res://assets/characters/%s.glb" % it.model).instantiate()
-	if is_chest:
-		Fx.tint(m, Color(3.2, 2.7, 1.5)) # Dark wood is hard to spot from up here.
-	elif it.has("tint"):
-		Fx.tint(m, it.tint)
-	m.scale = Vector3.ONE * it.get("scale", 2.2 if is_chest else 1.7)
+	# Brighter and bigger than life, on a glowing mark, so they can be told apart from up here.
+	Fx.tint(m, Color(3.2, 2.7, 1.5) if is_chest else Color(3.2, 3.0, 2.8))
+	m.scale = Vector3.ONE * (2.2 if is_chest else it.get("scale", 1.7) * 1.35)
+	if not is_chest:
+		_mark_monster(tile, it)
 	m.position = DungeonView.tile_center(tile)
 	_content.add_child(m)
 	var anim: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
@@ -271,13 +271,25 @@ func _show_thing(tile: Vector2i, kind: String) -> void:
 		anim.play("Idle_Combat")
 
 
-func _label(text: String, at: Vector3) -> void:
+func _mark_monster(tile: Vector2i, it: Dictionary) -> void:
+	var disc := MeshInstance3D.new()
+	disc.mesh = CylinderMesh.new()
+	disc.mesh.top_radius = 1.45
+	disc.mesh.bottom_radius = 1.45
+	disc.mesh.height = 0.05
+	disc.material_override = Fx.flat(Color(it.color, 0.55))
+	disc.position = DungeonView.tile_center(tile) + Vector3.UP * 0.15
+	_content.add_child(disc)
+	_label(it.name, DungeonView.tile_center(tile) + Vector3(0, 0, 1.9), 0.5)
+
+
+func _label(text: String, at: Vector3, size := 1.0) -> void:
 	var l := Label3D.new()
 	l.text = text
 	l.font = Ui.TITLE_FONT
 	l.font_size = 96
 	l.outline_size = 24
-	l.pixel_size = 0.022
+	l.pixel_size = 0.022 * size
 	l.modulate = Ui.PARCHMENT
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
