@@ -55,7 +55,8 @@ func _ready() -> void:
 func _add_thing(tile: Vector2i, kind: String, depth: int) -> void:
 	if kind == DungeonLayout.CHEST:
 		var spot := _view.chest_spot(tile)
-		var node := _view.piece("chest_gold", spot[0], spot[1])
+		var node := _view.piece("chest", spot[0], spot[1])
+		node.scale = Vector3.ONE * 1.25
 		_view._solid(spot[0] + Vector3(0, 0.6, 0), Vector3(1.7, 1.2, 1.1), spot[1])
 		chests.append({"node": node, "open": false})
 		return
@@ -153,7 +154,7 @@ func _open(chest: Dictionary) -> void:
 	hero.face(at)
 	hero.lock("Interact")
 	Sfx.play("chest")
-	var lid: Node3D = chest.node.find_child("chest_gold_lid", true, false)
+	var lid: Node3D = chest.node.find_child("chest_lid", true, false)
 	create_tween().tween_property(lid, "rotation:x", deg_to_rad(-105), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(0.4).timeout
 	Fx.burst(self, at + Vector3.UP, Ui.GOLD, 26, 8.0, 0.2)
@@ -259,9 +260,17 @@ func _on_hero_died() -> void:
 func _add_exit_glow() -> void:
 	var glow := MeshInstance3D.new()
 	glow.mesh = PlaneMesh.new()
-	glow.mesh.size = Vector2(2, 1.6)
-	glow.material_override = Fx.flat(Color(1.0, 0.95, 0.75, 0.75))
-	glow.position = DungeonView.exit_point() + Vector3(0, 0.13, 0.1)
+	glow.mesh.size = Vector2(4.4, 4.4)
+	var daylight := GradientTexture2D.new()
+	daylight.fill = GradientTexture2D.FILL_RADIAL
+	daylight.fill_from = Vector2(0.5, 0.5)
+	daylight.fill_to = Vector2(0.5, 0.0)
+	daylight.gradient = Gradient.new()
+	daylight.gradient.colors = PackedColorArray([Color(1.0, 0.95, 0.75, 0.8), Color(1.0, 0.95, 0.75, 0.0)])
+	var mat := Fx.flat(Color(1, 1, 1, 0.99))
+	mat.albedo_texture = daylight
+	glow.material_override = mat
+	glow.position = DungeonView.exit_point() + Vector3(0, 0.13, 1.2)
 	add_child(glow)
 	var light := OmniLight3D.new()
 	light.position = DungeonView.exit_point() + Vector3(0, 1.6, -0.4)
@@ -271,11 +280,12 @@ func _add_exit_glow() -> void:
 	add_child(light)
 
 
-## Tunnels have no torches, so the hero brings a little light with him.
+## Most of a tunnel has no torch, so the hero brings a little light with him.
 func _add_lantern() -> void:
-	var light := OmniLight3D.new()
+	var light := TorchLight.new()
 	light.position = Vector3(0, 2.6, 0.6)
-	light.light_color = Color("ffcf9a")
-	light.light_energy = 0.7
-	light.omni_range = 9.0
+	light.light_color = Color("ffc890")
+	light.strength = 2.8
+	light.omni_range = 7.5
+	light.shadow_enabled = true
 	hero.add_child(light)
