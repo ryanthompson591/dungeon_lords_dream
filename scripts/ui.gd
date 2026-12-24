@@ -1,0 +1,63 @@
+class_name Ui
+## Small helpers so every screen shares one look.
+
+const PARCHMENT := Color("f2e3c2")
+const GOLD := Color("ffcf4a")
+const INK := Color("1c1826")
+const TITLE_FONT := preload("res://assets/fonts/MedievalSharp.ttf")
+const CONTROLS := """Move: WASD, arrows or left stick
+Attack: left click, J or gamepad X
+Dodge: Space, K or gamepad A
+Interact: E or gamepad Y"""
+
+
+static func label(text: String, size := 22, color := PARCHMENT, fancy := false) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", INK)
+	l.add_theme_constant_override("outline_size", maxi(4, size / 5))
+	if fancy:
+		l.add_theme_font_override("font", TITLE_FONT)
+	return l
+
+
+static func box(fill: Color, border: Color, width := 2) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fill
+	s.border_color = border
+	s.set_border_width_all(width)
+	s.set_corner_radius_all(6)
+	s.set_content_margin_all(12)
+	return s
+
+
+static func button(text: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(230, 0)
+	b.add_theme_font_size_override("font_size", 24)
+	b.add_theme_color_override("font_color", PARCHMENT)
+	b.add_theme_stylebox_override("normal", box(Color("2c2740e6"), Color("6b5f8a")))
+	b.add_theme_stylebox_override("hover", box(Color("443b63"), GOLD))
+	b.add_theme_stylebox_override("pressed", box(Color("5a4e82"), GOLD))
+	b.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, GOLD, 3))
+	b.pressed.connect(action)
+	return b
+
+
+static func panel() -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", box(Color("1c1826d9"), Color("6b5f8a")))
+	return p
+
+
+## Pins a control to a screen edge or corner and lets it grow away from that edge.
+static func pin(c: Control, preset: Control.LayoutPreset, margin := 20) -> Control:
+	c.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE, margin)
+	c.grow_horizontal = Control.GROW_DIRECTION_BOTH if c.anchor_left == 0.5 else (Control.GROW_DIRECTION_BEGIN if c.anchor_left == 1.0 else Control.GROW_DIRECTION_END)
+	c.grow_vertical = Control.GROW_DIRECTION_BOTH if c.anchor_top == 0.5 else (Control.GROW_DIRECTION_BEGIN if c.anchor_top == 1.0 else Control.GROW_DIRECTION_END)
+	return c

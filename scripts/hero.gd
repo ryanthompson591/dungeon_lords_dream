@@ -1,0 +1,238 @@
+class_name Hero
+extends CharacterBody3D
+## The player: movement, a three-hit sword combo and a dodge roll. Tune the feel here.
+
+signal hearts_changed(now: int)
+signal died
+
+enum State { MOVE, ATTACK, DODGE, HURT, LOCKED, DEAD }
+
+@export var speed := 5.8
+@export var dodge_speed := 12.5
+@export var dodge_time := 0.36
+@export var dodge_cooldown := 0.25
+@export var attack_reach := 2.5
+@export_range(10, 180) var attack_half_angle := 75.0
+## How far a gamepad or keyboard swing will turn to face an enemy.
+@export var aim_assist_range := 4.0
+@export var hurt_time := 0.3
+@export var invincible_after_hit := 0.9
+
+const COMBO: Array[Dictionary] = [
+	{"anim": "1H_Melee_Attack_Slice_Diagonal", "time": 0.42, "damage": 1, "push": 5.0, "lunge": 4.0},
+	{"anim": "1H_Melee_Attack_Slice_Horizontal", "time": 0.42, "damage": 1, "push": 5.0, "lunge": 4.0},
+	{"anim": "1H_Melee_Attack_Chop", "time": 0.58, "damage": 2, "push": 10.0, "lunge": 6.0},
+]
+const HIT_POINT := 0.4 # How far through a swing the sword connects.
+const COMBO_WINDOW := 0.35
+const INPUT_BUFFER := 0.18
+
+var can_fight := true
+var max_hearts := 3
+var hearts := 3
+var state := State.MOVE
+
+var _facing := Vector3.FORWARD
+var _timer := 0.0
+var _combo := 0
+var _combo_left := 0.0
+var _hit_done := false
+var _dodge_wait := 0.0
+var _invincible := 0.0
+var _push := Vector3.ZERO
+var _attack_buffer := 0.0
+var _dodge_buffer := 0.0
+var _mouse_attack := false
+var _click_at := Vector2.ZERO
+
+@onready var _model: Node3D = $Model
+@onready var _anim: AnimationPlayer = $Model.find_child("AnimationPlayer", true, false)
+
+
+func _ready() -> void:
+	add_to_group("hero")
+	for n in ["Knife", "Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable"]:
+		_model.find_child(n, true, false).visible = false
+	if can_fight:
+		var sword: Node3D = load("res://assets/weapons/sword_1handed.gltf").instantiate()
+		_model.find_child("handslot_r", true, false).add_child(sword)
+	Fx.loop(_anim, ["Idle", "Running_A"])
+	_play("Idle")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("attack"):
+		_attack_buffer = INPUT_BUFFER
+		_mouse_attack = event is InputEventMouseButton
+		if _mouse_attack:
+			_click_at = event.position
+	elif event.is_action_pressed("dodge"):
+		_dodge_buffer = INPUT_BUFFER
+
+
+func _physics_process(delta: float) -> void:
+	_timer -= delta
+	_combo_left -= delta
+	_dodge_wait -= delta
+	_attack_buffer -= delta
+	_dodge_buffer -= delta
+	_invincible -= delta
+	_push = _push.move_toward(Vector3.ZERO, 40.0 * delta)
+	# Blink while hits can't land.
+	_model.visible = state == State.DEAD or state == State.DODGE or _invincible <= 0.0 or fmod(_invincible, 0.16) < 0.1
+
+	var stick := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var wish := Vector3(stick.x, 0, stick.y)
+	var move := Vector3.ZERO
+	match state:
+		State.MOVE:
+			move = wish * speed
+			if wish.length() > 0.1:
+				_facing = wish.normalized()
+				_play("Running_A", clampf(wish.length(), 0.5, 1.0) * 1.15)
+			else:
+				_play("Idle")
+			if can_fight:
+				_try_dodge(wish) or _try_attack()
+		State.ATTACK:
+			var step := COMBO[_combo]
+			if not _hit_done:
+				move = _facing * step.lunge * 0.5
+				if _timer <= step.time * (1.0 - HIT_POINT):
+					_hit_done = true
+					_swing_connects(step)
+			else:
+				_try_dodge(wish) # The end of a swing can be cancelled into a dodge.
+			if state == State.ATTACK and _timer <= 0.0:
+				state = State.MOVE
+				_combo_left = COMBO_WINDOW
+				_try_attack()
+		State.DODGE:
+			move = _facing * dodge_speed * clampf(_timer / dodge_time + 0.35, 0.0, 1.0)
+			if _timer <= 0.0:
+				state = State.MOVE
+				_dodge_wait = dodge_cooldown
+		State.HURT:
+			if _timer <= 0.0:
+				state = State.MOVE
+
+	velocity = move + _push
+	velocity.y = 0.0 if is_on_floor() else -12.0
+	move_and_slide()
+	_model.rotation.y = lerp_angle(_model.rotation.y, atan2(_facing.x, _facing.z), 1.0 - exp(-22.0 * delta))
+
+
+func take_hit(from: Vector3, damage := 1) -> void:
+	if state in [State.DEAD, State.LOCKED, State.DODGE] or _invincible > 0.0:
+		return
+	hearts = maxi(hearts - damage, 0)
+	hearts_changed.emit(hearts)
+	var away := _flat(global_position - from).normalized()
+	_push = away * 9.0
+	Sfx.play("hurt")
+	Fx.flash(_model, Color("ff5050"))
+	Fx.burst(get_parent(), global_position + Vector3.UP, Color("d8434f"), 10)
+	Fx.hit_stop(self, 0.09)
+	if hearts == 0:
+		state = State.DEAD
+		collision_layer = 0
+		_play("Death_A", 1.0, true)
+		died.emit()
+		return
+	state = State.HURT
+	_timer = hurt_time
+	_invincible = invincible_after_hit
+	_play("Hit_A", 2.0, true)
+
+
+## Stops the player controlling the hero, optionally playing an animation.
+func lock(anim := "Idle") -> void:
+	if state != State.DEAD:
+		state = State.LOCKED
+		_play(anim, 1.0, true)
+
+
+func unlock() -> void:
+	if state == State.LOCKED:
+		state = State.MOVE
+
+
+func face(point: Vector3) -> void:
+	var d := _flat(point - global_position)
+	if d.length() > 0.05:
+		_facing = d.normalized()
+
+
+func _try_dodge(wish: Vector3) -> bool:
+	if _dodge_buffer <= 0.0 or _dodge_wait > 0.0:
+		return false
+	_dodge_buffer = 0.0
+	if wish.length() > 0.1:
+		_facing = wish.normalized()
+	state = State.DODGE
+	_timer = dodge_time
+	_combo_left = 0.0
+	Sfx.play("dodge")
+	_play("Dodge_Forward", 0.4 / dodge_time, true)
+	return true
+
+
+func _try_attack() -> bool:
+	if _attack_buffer <= 0.0:
+		return false
+	_attack_buffer = 0.0
+	_combo = (_combo + 1) % COMBO.size() if _combo_left > 0.0 else 0
+	var step := COMBO[_combo]
+	_aim()
+	state = State.ATTACK
+	_timer = step.time
+	_hit_done = false
+	Sfx.play("swing")
+	_play(step.anim, _anim.get_animation(step.anim).length / step.time, true)
+	return true
+
+
+func _aim() -> void:
+	if _mouse_attack:
+		var camera := get_viewport().get_camera_3d()
+		var hit = Plane(Vector3.UP, global_position.y).intersects_ray(camera.project_ray_origin(_click_at), camera.project_ray_normal(_click_at))
+		if hit != null:
+			face(hit)
+		return
+	var best := aim_assist_range
+	var target: Node3D = null
+	for e: Node3D in get_tree().get_nodes_in_group("enemies"):
+		var d := _flat(e.global_position - global_position)
+		if d.length() < best and _facing.angle_to(d) < deg_to_rad(100):
+			best = d.length()
+			target = e
+	if target:
+		face(target.global_position)
+
+
+func _swing_connects(step: Dictionary) -> void:
+	var landed := false
+	for e: Node3D in get_tree().get_nodes_in_group("enemies"):
+		var d := _flat(e.global_position - global_position)
+		if d.length() <= attack_reach and (d.length() < 0.6 or _facing.angle_to(d) <= deg_to_rad(attack_half_angle)) and _clear_line(e):
+			e.take_hit(global_position, step.damage, step.push)
+			landed = true
+	if landed:
+		Fx.hit_stop(self, 0.05 + 0.03 * step.damage)
+		get_tree().call_group("camera", "shake", 0.12 * step.damage)
+
+
+## No hitting things through walls.
+func _clear_line(e: Node3D) -> bool:
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, e.global_position + Vector3.UP, 1)
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+func _play(anim: String, anim_speed := 1.0, restart := false) -> void:
+	if restart:
+		_anim.stop(true)
+	_anim.play(anim, 0.1, anim_speed)
+
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0, v.z)
