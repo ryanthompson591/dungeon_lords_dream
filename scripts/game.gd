@@ -41,6 +41,7 @@ var potions := 0
 var slain := 0
 var bosses_beaten: Array = [] # Kinds of boss beaten at least once.
 var deaths := 0
+var friends := {} # Adventurer -> {"heard": how many of their stories, "day": when he last heard one}. See adventurers.gd.
 var found_this_run: Array = [] # Gear that is lost if the hero dies before leaving.
 var potions_this_run := 0
 
@@ -173,6 +174,7 @@ func _reset() -> void:
 	slain = 0
 	bosses_beaten = []
 	deaths = 0
+	friends = {}
 	town_message = ""
 	hero_died = false
 	_start_run()
@@ -272,6 +274,7 @@ func save_game() -> void:
 		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
 		"gear": gear, "equipped": equipped, "sharpened": sharpened, "potions": potions,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths,
+		"friends": friends,
 	}))
 
 
@@ -300,6 +303,8 @@ func load_game() -> bool:
 	for id: String in data.sharpened:
 		sharpened[id] = int(data.sharpened[id])
 	potions = int(data.potions)
+	for id: String in data.get("friends", {}):
+		friends[id] = {"heard": int(data.friends[id].heard), "day": int(data.friends[id].day)}
 	slain = int(data.slain)
 	deaths = int(data.deaths)
 	if int(data.version) < 3:
