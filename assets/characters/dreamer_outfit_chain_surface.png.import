@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cn15ssfefq1mp"
-path="res://.godot/imported/dreamer_surface.png-82a88aa47fb93408e8374681fcedee55.ctex"
+uid="uid://bp1qbmltr8f6x"
+path="res://.godot/imported/dreamer_outfit_chain_surface.png-48d7bde50d3a3c15ac7d5d6ad20f489b.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "469dfbe1fefbf20bf2ca5fb25abd1382"
+"md5": "55f41b07eec1432ad00055c568017b31"
 }
 
 [deps]
 
-source_file="res://assets/characters/dreamer_surface.png"
-dest_files=["res://.godot/imported/dreamer_surface.png-82a88aa47fb93408e8374681fcedee55.ctex"]
+source_file="res://assets/characters/dreamer_outfit_chain_surface.png"
+dest_files=["res://.godot/imported/dreamer_outfit_chain_surface.png-48d7bde50d3a3c15ac7d5d6ad20f489b.ctex"]
 
 [params]
 

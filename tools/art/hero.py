@@ -1,9 +1,10 @@
-"""Sculpts the Dreamer: a thin, stooped, down-on-his-luck man in a torn hooded cape.
+"""Sculpts the Dreamer: a tired young man with messy hair, in a patched tunic and a torn green cloak.
 
 He keeps the skeleton layout and movement animations of the KayKit Rogue (CC0), restretched to adult proportions.
-Run: python hero.py [quick]
+Run: python hero.py [quick] [layers to redo...]
 """
 import os
+import pickle
 import sys
 
 import numpy as np
@@ -14,6 +15,8 @@ from sdf import *
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "..", "..", "assets", "characters")
+
+CACHE = os.path.join(HERE, "..", "..", "build", "hero")  # Finished layers, so one can be redone without the rest.
 
 LEG, ARM = 1.72, 1.12
 SHOULDER, ELBOW, WRIST, HAND, GRIP = 0.19, 0.47, 0.76, 0.834, 0.92
@@ -76,7 +79,7 @@ def skirt(p):
 
 
 def cape(p):
-    out = smoothstep(.17, .34, np.abs(p[:, 0])) * .7
+    out = smoothstep(.15, .33, np.abs(p[:, 0])) * .85
     left = p[:, 0] > 0
     return {"chest": 1 - out, "upperarm.l": out * left, "upperarm.r": out * ~left}
 
@@ -85,88 +88,130 @@ def rigid(bone):
     return lambda p: {bone: np.ones(len(p), F)}
 
 
-# The sculpture, standing in a T with arms along x and facing +z
+# The sculpture, standing in a T with arms along x and facing +z. It follows Ryan's character sheet.
 
-HEAD = (0, 1.585, .045)
+FACE = vec(0, 1.63, .02)  # Between the eyes.
 
 
-def skin_head(p):
-    q = mirror(p)
-    x, y, z = HEAD
-    d = ellipsoid(q, (0, y + .055, z - .012), (.108, .122, .128))
-    d = join(.05, d, ellipsoid(q, (0, y - .045, z + .03), (.082, .105, .088)))          # face
-    d = join(.03, d, ellipsoid(q, (0, y - .128, z + .078), (.036, .03, .034)))          # chin
-    d = join(.03, d, cone(q, (.0, y - .115, z + .06), (.07, y - .06, z - .02), .026, .026))  # jaw
-    d = join(.022, d, ellipsoid(q, (.063, y - .012, z + .075), (.03, .02, .03)))        # cheekbone
-    d = cut(.035, d, ellipsoid(q, (.078, y - .066, z + .088), (.03, .036, .03)))        # hollow cheek
-    d = join(.02, d, cone(q, (.012, y + .042, z + .114), (.07, y + .03, z + .083), .017, .015))  # brow
-    d = cut(.022, d, ellipsoid(q, (.041, y + .008, z + .122), (.026, .021, .024)))      # eye socket
-    d = join(.012, d, cone(q, (0, y + .03, z + .113), (0, y - .03, z + .16), .012, .021))  # nose
-    d = join(.010, d, ellipsoid(q, (.018, y - .036, z + .136), (.013, .011, .015)))     # nostril
-    d = join(.012, d, cone(q, (0, y - .083, z + .116), (.026, y - .09, z + .1), .011, .006))  # lip
-    d = cut(.006, d, cone(q, (0, y - .074, z + .13), (.032, y - .082, z + .108), .004, .003))  # mouth
-    ear = ellipsoid(rotate(q, (.112, y - .002, z - .012), y=25), (0, 0, 0), (.014, .04, .026))
-    d = join(.012, d, ear)
-    d = join(.04, d, cone(p, (0, NECK_Y - .06, -.01), (0, y - .08, z - .02), .052, .05))  # thin neck
-    return d
+def head_skin(p):
+    q = p - FACE
+    m = mirror(q)
+    d = ellipsoid(q, (0, .035, -.02), (.087, .106, .108))
+    d = join(.045, d, ellipsoid(q, (0, -.045, .02), (.070, .085, .070)))
+    d = join(.03, d, cone(m, (0, -.116, .052), (.060, -.066, -.008), .021, .022))      # jaw
+    d = join(.02, d, ellipsoid(q, (0, -.121, .066), (.026, .018, .019)))                # chin
+    d = join(.02, d, ellipsoid(m, (.050, -.022, .052), (.022, .016, .024)))             # cheekbone
+    d = join(.018, d, cone(m, (.012, .029, .083), (.058, .024, .058), .012, .010))      # brow
+    d = cut(.018, d, ellipsoid(m, (.035, .002, .104), (.025, .012, .018)))              # eye socket
+    d = join(.006, d, ellipsoid(m, (.034, .001, .070), (.024, .015, .0155)))            # eyelids over the eye
+    d = join(.014, d, cone(q, (0, .018, .087), (0, -.036, .110), .0065, .0095))         # nose
+    d = join(.008, d, ellipsoid(m, (.0095, -.041, .097), (.0085, .007, .010)))
+    d = join(.008, d, cone(m, (0, -.0765, .088), (.019, -.079, .080), .0055, .003))     # lips
+    d = join(.008, d, cone(m, (0, -.0885, .086), (.014, -.088, .080), .0062, .003))
+    d = cut(.004, d, cone(m, (0, -.0820, .098), (.022, -.0835, .087), .0028, .0018))
+    ear = ellipsoid(rotate(m, (.090, -.006, -.014), y=24), (0, 0, 0), (.010, .031, .019))
+    d = join(.010, d, cut(.006, ear, ellipsoid(m, (.102, -.002, -.004), (.008, .018, .009))))
+    # Neck, collarbones and the bit of chest that shows at the collar.
+    d = join(.03, d, cone(p, (0, 1.40, -.012), (0, 1.54, .0), .056, .050))
+    d = join(.05, d, ellipsoid(p, (0, 1.33, .0), (.15, .07, .085)))
+    return join(.012, d, cone(mirror(p), (.012, 1.385, .062), (.12, 1.40, .03), .010, .009))
 
 
 def face_paint(p, n, c):
-    x, y, z = HEAD
-    q = mirror(p)
-    c = tint(c, "b5563f", smoothstep(.055, .012, length(q - vec(0, y - .026, z + .16))) * .6)  # cold red nose
-    c = tint(c, "b5563f", smoothstep(.05, .01, length(q - vec(.06, y - .025, z + .1))) * .3)
-    c = tint(c, "5b3a45", smoothstep(.035, .012, length(q - vec(.041, y + .002, z + .1))) * .75)  # tired eyes
-    beard = smoothstep(y - .035, y - .075, p[:, 1]) * smoothstep(NECK_Y + .0, y - .15, p[:, 1]) * smoothstep(z - .05, z + .02, p[:, 2])
-    return tint(c, "4b3a35", beard * (.62 + .3 * noise(p, 160, 9)))
+    q = p - FACE
+    m = mirror(q)
+    x, y, z = m.T
+    front = z > .03
+    c = tint(c, "9c5d40", smoothstep(.030, .008, length(m - vec(.050, -.034, .068))) * .28)
+    c = tint(c, "9c5d40", smoothstep(.022, .006, length(q - vec(0, -.036, .116))) * .30)
+    c = tint(c, "8b4c3c", smoothstep(.0075, .004, np.abs(y + .083)) * smoothstep(.022, .015, x) * (z > .06) * .55)
+    c = tint(c, "4a241c", smoothstep(.0020, .0010, np.abs(y + .0822 + .06 * x)) * smoothstep(.0245, .021, x) * (z > .06))
+    beard = smoothstep(-.052, -.074, y + .25 * np.maximum(0, .04 - x)) * smoothstep(-.155, -.125, y) * smoothstep(-.02, .02, z)
+    c = tint(c, "5a3f30", beard * (.40 + .30 * noise(p, 260, 9)))
+    # Eyes are painted: a dark upper lid, the white, a brown iris and a spark of light.
+    dx = x - .0345
+    lid, low = .0100 - 15 * dx ** 2 - .13 * dx, -.0076 + 9 * dx ** 2 - .10 * dx
+    c = tint(c, "7d4b38", smoothstep(.024, .018, np.abs(dx)) * smoothstep(.0065, .003, np.abs(y - lid - .0055)) * front * .45)
+    c = tint(c, "7d4b38", smoothstep(.022, .014, np.abs(dx)) * smoothstep(.004, .001, np.abs(y - low + .004)) * front * .35)
+    soft = .0007
+    inside = smoothstep(-soft, soft, lid - y) * smoothstep(-soft, soft, y - low) * front
+    c = tint(c, "efe6d6", inside)
+    # The gaze is level: both irises sit a touch inward and tuck under the lid.
+    r = np.hypot(dx + .0012, y - .0022)
+    c = tint(c, "53321c", inside * smoothstep(.0092, .0084, r))
+    c = tint(c, "2a170d", inside * smoothstep(.0092, .0084, r) * smoothstep(-.001, .008, y))
+    c = tint(c, "120a08", inside * smoothstep(.0044, .0036, r))
+    c = tint(c, "ffffff", inside * smoothstep(.0021, .0014, np.hypot(q[:, 0] - np.sign(q[:, 0]) * .0345 - .0030, y - .0056)))
+    lash = smoothstep(.0021, .0013, np.abs(y - lid - .0004) - .0008 * smoothstep(0, .02, dx)) * smoothstep(.0238, .0222, np.abs(dx))
+    c = tint(c, "1f130f", lash * front)
+    # Brows: thick, a little raised in the middle.
+    t = np.clip((x - .011) / .050, 0, 1)
+    mid = .0335 - .010 * t ** 2 + .002 * t
+    brow = smoothstep(.0012, -.0008, np.abs(y - mid) - .0052 * (1 - .72 * t) - .001 * noise(p, 300, 8)) * smoothstep(.0095, .012, x) * smoothstep(.063, .059, x)
+    return tint(c, "2c1b13", brow * front)
 
 
-def eyes(p):
-    x, y, z = HEAD
-    return ellipsoid(mirror(p), (.041, y + .006, z + .094), (.021, .017, .017))
+def _locks():
+    """Hair as tapering locks that tumble from the crown in layers, each ending in a point."""
+    rng = np.random.default_rng(23)
+    out = []
+
+    def fall(angle, tip, width, lift=.0, turn=.0, flick=.012, begin=.05):
+        """tip is the height of the end above the eyes, turn how many degrees the lock swings sideways as it falls."""
+        pts, radii = [], []
+        top = .042 + .098 + lift
+        for t in np.linspace(begin, 1, 10):
+            h = top + (tip - top) * t ** 1.5
+            rise = np.clip((h - .042) / (.098 + lift), 0, 1)
+            out_ = np.sqrt(1 - rise ** 2)                     # On the skull above its widest line, straight down below it.
+            a = np.radians(angle + turn * t ** 2)
+            r = np.array([.096 + lift, .115 + lift]) * out_ + flick * max(0, t - .55) / .45
+            tuck = max(0, .042 - h) * .16
+            pts.append(np.array([np.sin(a) * (r[0] - tuck), h, np.cos(a) * (r[1] - tuck) - .026]))
+            radii.append(width * (.55 + .45 * min(1, t / .3)) * (1 if t < .42 else ((1 - t) / .58) ** .72) + .0012)
+        out.append((pts, radii))
+    for angle in np.arange(62, 300, 17):  # long under layer, down to the nape
+        back = 1 - abs(angle - 180) / 120
+        fall(angle + rng.uniform(-5, 5), -.040 - .062 * back + rng.uniform(-.014, .014), rng.uniform(.018, .023), .0, rng.uniform(-22, 22), rng.uniform(.004, .026))
+    for angle in np.arange(66, 300, 23):  # shorter top layer, lying over it
+        fall(angle + rng.uniform(-8, 8), rng.uniform(-.035, .020), rng.uniform(.018, .024), .010, rng.uniform(-30, 30), rng.uniform(.012, .030))
+    for angle in np.arange(-160, 190, 40):  # loose tufts on the crown
+        fall(angle + rng.uniform(-14, 14), rng.uniform(.065, .095), .017, .018, rng.uniform(-45, 45), rng.uniform(.010, .024))
+    # Fringe, parted off centre, with the brows and most of the forehead showing.
+    for angle, tip, width, turn in ((-66, -.022, .019, -10), (-52, .006, .018, -16), (-38, .024, .016, -20), (-25, .040, .014, -22), (-10, .034, .012, -18), (2, .052, .011, 14),
+                                    (10, .036, .013, 20), (24, .030, .015, 22), (38, .018, .017, 18), (53, .002, .018, 14), (67, -.024, .019, 8)):
+        fall(angle, tip, width, .008, turn, .010)
+    return out
 
 
-def eye_paint(p, n, ao, edge):
-    x, y, z = HEAD
-    q = mirror(p)
-    r = np.hypot(q[:, 0] - .039, q[:, 1] - (y + .003))
-    c = np.tile(hexcol("e6dcc4"), (len(p), 1))
-    c = tint(c, "4a6d7c", smoothstep(.0105, .009, r))
-    c = tint(c, "0c0a0c", smoothstep(.0058, .0045, r))
-    c = tint(c, "7a4a40", smoothstep(y + .0125, y + .015, p[:, 1]))
-    return c * (.55 + .45 * ao[:, None])
+LOCKS = _locks()
 
 
 def hair(p):
-    x, y, z = HEAD
-    q = mirror(p)
-    d = ellipsoid(p, (0, y + .06, z - .03), (.123, .13, .133))
-    d = join(.03, d, ellipsoid(p, (0, y - .03, z - .075), (.108, .12, .07)))
-    # Receding: cut the forehead and temples away, leaving a thin tuft.
-    d = cut(.02, d, ellipsoid(q, (.055, y + .04, z + .13), (.075, .1, .1)))
-    d = cut(.02, d, ellipsoid(p, (0, y - .02, z + .13), (.14, .12, .13)))
-    strand = np.sin(np.arctan2(p[:, 0], p[:, 1] - y + .1) * 34 + 3 * noise(p, 12, 5) + 9 * (p[:, 2] - z))
-    d = d + .005 * strand + .008 * noise(p, 26, 6)
-    tufts = [((.02, y + .165, z + .05), (.045, y + .2, z + .1), .022), ((-.05, y + .16, z + .0), (-.085, y + .2, z + .03), .024),
-             ((.07, y + .13, z - .05), (.125, y + .165, z - .06), .024), ((-.02, y + .17, z - .08), (-.03, y + .215, z - .13), .026),
-             ((.1, y - .02, z - .07), (.128, y - .1, z - .09), .025), ((-.1, y - .02, z - .07), (-.13, y - .09, z - .08), .025)]
-    for a, b, r in tufts:
-        d = join(.03, d, cone(p, a, b, r, .003))
-    return d
+    q = p - FACE
+    d = ellipsoid(q, (0, .042, -.028), (.090, .102, .106))
+    d = join(.03, d, ellipsoid(q, (0, -.015, -.058), (.078, .075, .058)))
+    # Clear of the face, with the hairline above the forehead.
+    d = cut(.012, d, ellipsoid(q, (0, -.026, .105), (.098, .112, .115)))
+    for points, radii in LOCKS:
+        lo, hi = np.min(points, 0) - .04, np.max(points, 0) + .04
+        near = ((q > lo) & (q < hi)).all(1)
+        if near.any():
+            d[near] = join(.004, d[near], path(q[near], points, radii))
+    return d + .0022 * noise(q * vec(1, .12, 1), 130, 5) + .0015 * noise(q * vec(1, .15, 1), 260, 6)
 
 
-def brows(p):
-    x, y, z = HEAD
-    q = mirror(p)
-    # Raised in the middle: worried, not angry.
-    return cone(q, (.018, y + .058, z + .125), (.068, y + .036, z + .097), .009, .006) + .003 * noise(p, 120, 8)
+def hair_paint(p, n, c):
+    q = p - FACE
+    c = tint(c, "2f1c13", smoothstep(.02, -.08, q[:, 1]) * .6)
+    return tint(c, "67442e", smoothstep(.2, .8, noise(q * vec(1, .25, 1), 60, 14)) * smoothstep(.02, .12, q[:, 1]) * .5)
 
 
 def ragged(p, seed, depth, teeth):
-    """Uneven hem height around the body."""
+    """Uneven, torn hem height around the body."""
     a = np.arctan2(p[:, 0], p[:, 2])
     ring = np.stack([np.sin(a), np.cos(a), np.zeros_like(a)], 1)
-    return depth * noise(ring, teeth, seed) + depth * .6 * noise(ring, teeth * 2.7, seed + 1)
+    return depth * noise(ring, teeth, seed) + depth * .8 * noise(ring, teeth * 3.1, seed + 1)
 
 
 def folds(p, count, seed):
@@ -174,215 +219,508 @@ def folds(p, count, seed):
     return np.sin(a * count + 2.5 * noise(p, 5, seed))
 
 
-def cape_shape(p):
-    q = p - vec(0, 0, -.012)
-    solid = ellipsoid(q, (0, 1.24, 0), (.36, .235, .2))
-    solid = join(.09, solid, ellipsoid(q, (0, 1.2, -.05), (.25, .3, .165)))
-    solid = solid + .010 * folds(p, 9, 21) * smoothstep(1.42, 1.2, p[:, 1]) + .006 * noise(p, 11, 22)
-    shell = np.abs(solid) - .011
-    hem = 1.135 + ragged(p, 23, .055, 3.2) - .10 * smoothstep(.02, -.12, p[:, 2]) + .06 * smoothstep(.2, .34, np.abs(p[:, 0]))
-    d = shell
-    d = np.maximum(d, (hem - p[:, 1]) * .75)
-    # Open at the throat.
-    d = cut(.02, d, cone(p, (0, 1.46, .2), (0, 1.16, .26), .05, .012))
-    return d
+def patch(p, c, at, half, turn, color, thread="3a2a20", reach=.07):
+    """A stitched-on square of other cloth, as seen from the front, back or side it faces."""
+    q = p - vec(*at)
+    face = 2 if abs(at[2]) >= abs(at[0]) * .45 else 0
+    u, v = q[:, 2 - face], q[:, 1]
+    co, si = np.cos(np.radians(turn)), np.sin(np.radians(turn))
+    u, v = co * u + si * v, -si * u + co * v
+    wob = .0025 * noise(p, 90, 77)
+    e = np.maximum(np.abs(u) - half[0], np.abs(v) - half[1]) + wob
+    near = np.abs(q[:, face]) < reach
+    c = tint(c, color, smoothstep(.0012, -.0012, e) * near)
+    along = np.where(np.abs(u) / half[0] > np.abs(v) / half[1], v, u)
+    dash = np.mod(along, .013) < .0062
+    return tint(c, thread, (np.abs(e) < .0055) * dash * near * .9)
 
 
-def cowl(p):
-    """The hood, thrown back and bunched round the neck."""
-    q = rotate(p, (0, 1.435, -.012), x=-20)
-    d = torus(q - vec(0, -.012, 0), .118, .036, 1.1) + .009 * np.sin(np.arctan2(q[:, 0], q[:, 2]) * 7 + 3 * noise(p, 7, 31))
-    d = join(.05, d, torus(rotate(p, (0, 1.4, -.02), x=-6), .145, .034, 1.0))
-    bag = ellipsoid(rotate(p, (0, 1.41, -.17), x=-28), (0, 0, 0), (.115, .05, .1))
-    tail = cone(p, (0, 1.38, -.235), (.03, 1.24, -.27), .04, .012)
-    d = join(.05, d, bag)
-    d = join(.05, d, tail)
-    return d + .005 * noise(p, 18, 32)
+def weave(p, c, k=.05):
+    return c * (1 + k * (np.sin(p[:, 0] * 560) * np.sin((p[:, 1] + p[:, 2]) * 560))[:, None])
 
 
-def cape_paint(p, n, c):
-    c = tint(c, "2f3f4f", smoothstep(1.28, 1.08, p[:, 1]) * .7 + .25 * noise(p, 7, 40))
-    weave = np.sin(p[:, 0] * 520) * np.sin(p[:, 1] * 520)
-    c = c * (1 + .05 * weave[:, None])
-    # A patch in another cloth, stitched on the back, and one on a shoulder.
-    for at, h, s in (((-.13, 1.2, -.2), "8a6a3f", .055), ((.2, 1.38, .0), "6e4a3a", .05)):
-        q = np.abs(rotate(p, at, x=0, z=14))
-        e = np.maximum(q[:, 0], np.where(abs(at[2]) > .1, q[:, 1], q[:, 2]))
-        near = q.max(1) < s * 1.7
-        c = tint(c, h, smoothstep(s, s - .004, e) * near)
-        dash = (np.sin((q[:, 0] + q[:, 1] + q[:, 2]) * 330) > 0) * 1.0
-        c = tint(c, "d9c9a0", smoothstep(.0045, .002, np.abs(e - s + .009)) * dash * near)
-    return c
+# Starting clothes
+
+def cloak_shape(p):
+    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+    solid = ellipsoid(p, (0, 1.215, -.012), (.43, .245, .178))
+    solid = join(.10, solid, ellipsoid(p, (0, 1.13, -.045), (.245, .34, .135)))
+    solid = solid + .010 * folds(p, 11, 21) * smoothstep(1.42, 1.2, y) + .004 * noise(p, 11, 22)
+    shell = np.abs(solid) - .012
+    front = 1.375 - .60 * x
+    back = 1.03 + .62 * x
+    hem = mix(back, front, smoothstep(-.05, .045, z)) + ragged(p, 23, .012, 6)
+    d = cut(.01, np.maximum(shell, (hem - y) * .7), throat(p))
+    return np.maximum(d, x - .40 + .012 * noise(p, 30, 24))
 
 
-def tunic(p):
+def throat(p):
+    """The V where the cloak parts below the chin."""
+    return cone(p, (0, 1.50, .13), (0, 1.375, .175), .115, .030)
+
+
+def hood(p):
+    """The hood, down, lying in folds round the neck and meeting at the tie."""
+    q = rotate(p, (0, 1.418, -.018), x=24)
+    a = np.arctan2(q[:, 0], q[:, 2])
+    behind = smoothstep(.9, 2.6, np.abs(a))
+    wide = np.hypot(q[:, 0] / 1.12, q[:, 2])
+    d = np.hypot(wide - .112 - .018 * behind, q[:, 1]) - .024 - .014 * behind
+    d = join(.022, d, np.hypot(wide - .150 - .02 * behind, q[:, 1] + .024) - .022 - .012 * behind)
+    d = d + .005 * np.sin(a * 6 + 3 * noise(p, 8, 31))
+    bag = np.abs(ellipsoid(p, (0, 1.385, -.120), (.150, .085, .085))) - .012
+    bag = np.maximum(bag, p[:, 1] - 1.42 - .5 * np.abs(p[:, 0]))
+    return cut(.02, join(.025, d, bag), throat(p)) + .003 * noise(p, 20, 32)
+
+
+def tie(p):
+    d = ellipsoid(p, (0, 1.372, .132), (.024, .018, .017))
+    d = np.minimum(d, path(p, [(.0, 1.372, .135), (.022, 1.335, .143), (.030, 1.29, .142)], [.008, .007, .005]))
+    return np.minimum(d, path(p, [(.0, 1.372, .135), (-.016, 1.33, .146), (-.020, 1.30, .145)], [.008, .007, .005]))
+
+
+def cloak_paint(p, n, c):
+    c = tint(c, "3d4424", .30 + .35 * noise(p, 6, 40))
+    c = tint(c, "33381f", smoothstep(1.2, 1.02, p[:, 1]) * .5)
+    return weave(p, c, .035)
+
+
+def tunic_body(p):
     y = p[:, 1]
-    q = p - vec(0, 0, -.004)
-    d = ellipsoid(q, (0, 1.2, 0), (.175, .24, .118))
-    d = join(.12, d, ellipsoid(q, (0, 1.0, .012), (.142, .2, .112)))
-    flare = np.hypot(q[:, 0] / 1.0, q[:, 2] / .78) - (.142 + .17 * np.clip(.93 - y, 0, .5)) - .012 * folds(p, 8, 51) * smoothstep(.93, .7, y)
-    skirt_shell = np.maximum(np.abs(flare * .85) - .011, y - .95)
-    skirt_shell = np.maximum(skirt_shell, (.66 + ragged(p, 53, .05, 3.6) - y) * .75)
-    d = join(.03, d, np.maximum(flare * .85, np.maximum(y - .98, .86 - y)))
-    d = join(.012, d, skirt_shell)
-    return d + .004 * noise(p, 16, 54) + .004 * np.sin(y * 95 + 5 * noise(p, 6, 55)) * smoothstep(.05, .0, np.abs(y - 1.03))
+    d = ellipsoid(p, (0, 1.2, .0), (.182, .235, .112))
+    d = join(.12, d, ellipsoid(p, (0, 1.03, .008), (.158, .15, .118)))  # blouses over the belt
+    d = cut(.05, d, torus(p - vec(0, .952, 0), .20, .035, .8))
+    flare = (np.hypot(p[:, 0], p[:, 2] / .76) - (.150 + .20 * np.clip(.95 - y, 0, .5) + .010 * folds(p, 9, 51) * smoothstep(.95, .75, y))) * .8
+    d = join(.03, d, np.maximum(flare, np.maximum(y - .97, .84 - y)))
+    shell = np.maximum(np.maximum(np.abs(flare) - .010, y - .95), (.655 + ragged(p, 53, .016, 5.5) - y) * .75)
+    d = join(.012, d, shell)
+    # Collar: a slit down the front, held by a lace.
+    neck = cone(p, (0, 1.47, .02), (0, 1.375, .07), .085, .055)
+    d = cut(.012, d, neck)
+    d = cut(.006, d, cone(p, (0, 1.38, .14), (0, 1.285, .14), .024, .004))
+    return d + .003 * noise(p, 16, 54) + .0035 * np.sin(p[:, 0] * 90 + 5 * noise(p, 7, 55)) * smoothstep(.08, .0, np.abs(y - .99))
 
 
 def sleeves(p):
     q = mirror(p)
-    d = cone(q, (.13, ARM_Y - .01, 0), (ELBOW, ARM_Y, 0), .072, .05)
-    d = join(.03, d, cone(q, (ELBOW, ARM_Y, -.002), (.58, ARM_Y, 0), .05, .056))
-    d = d + .005 * np.sin(q[:, 0] * 70 + 4 * noise(p, 9, 61))
-    end = .6 + .03 * noise(p, 22, 62) - .03 * (p[:, 0] < 0)
-    return np.maximum(d, q[:, 0] - end)
+    x = q[:, 0]
+    d = cone(q, (.12, ARM_Y - .015, 0), (ELBOW, ARM_Y - .006, 0), .080, .066)
+    d = join(.04, d, cone(q, (ELBOW, ARM_Y - .006, 0), (.80, ARM_Y - .014, 0), .064, .088))
+    d = d + .006 * np.sin(x * 62 + 4 * noise(p, 8, 61)) * smoothstep(.10, .03, np.abs(x - ELBOW)) + .004 * noise(p, 14, 63)
+    d = np.maximum(d, -(np.maximum(cone(q, (.62, ARM_Y - .012, 0), (.86, ARM_Y - .016, 0), .058, .084), .64 - x)))
+    a = np.arctan2(p[:, 1] - ARM_Y, p[:, 2])
+    ring = np.stack([np.sin(a), np.cos(a), np.sign(p[:, 0])], 1)
+    return np.maximum(d, x - .765 - .020 * noise(ring, 4, 62) - .014 * noise(ring, 9, 64))
 
 
 def tunic_paint(p, n, c):
-    c = tint(c, "6b5236", smoothstep(.85, .62, p[:, 1]) * .8 + .3 * noise(p, 6, 70))
-    return c * (1 + .06 * (np.sin(p[:, 0] * 430) * np.sin((p[:, 1] + p[:, 2]) * 430))[:, None])
+    c = tint(c, "7d6644", smoothstep(.80, .64, p[:, 1]) * .55 + .25 * noise(p, 5, 70))
+    c = patch(p, c, (-.065, 1.115, .11), (.036, .038), 2, "93492c")
+    c = patch(p, c, (.098, 1.165, .10), (.030, .042), 14, "8b6a68")
+    c = patch(p, c, (-.125, .80, .10), (.030, .055), -4, "5d6462")
+    c = patch(p, c, (.64, ARM_Y, .08), (.052, .030), 0, "615c44")
+    lace = np.minimum(np.abs(np.abs(p[:, 0]) - .30 * np.abs(np.mod(p[:, 1], .034) - .017)), 1)
+    c = tint(c, "4a3626", (lace < .0035) * (np.abs(p[:, 0]) < .022) * (p[:, 1] > 1.255) * (p[:, 1] < 1.36) * (p[:, 2] > .05))
+    return weave(p, c)
 
 
-def forearms(p):
-    q = mirror(p)
-    d = join(.02, cone(q, (.5, ARM_Y, 0), (.6, ARM_Y, 0), .04, .043), cone(q, (.6, ARM_Y, 0), (WRIST + .01, ARM_Y, 0), .043, .029))
-    # Hands closed in a fist around whatever is held; a grip runs front to back.
-    palm = ellipsoid(q, (HAND + .032, ARM_Y - .014, 0), (.062, .036, .05))
-    d = join(.03, d, palm)
-    for i in range(4):
-        z = -.036 + i * .024
-        out = .957 - abs(i - 1.4) * .006
-        d = join(.007, d, path(q, [(.875, ARM_Y + .006, z), (out, ARM_Y - .012, z), (out - .002, ARM_Y - .06, z), (.905, ARM_Y - .085, z)], [.0145, .0148, .0142, .013]))
-    d = join(.012, d, path(q, [(.8, ARM_Y - .02, .03), (.86, ARM_Y - .05, .052), (.905, ARM_Y - .088, .036)], [.018, .016, .013]))
-    return d
-
-
-def bandage(p):
-    on = smoothstep(.0, .01, p[:, 0])
-    d = cone(p, (.6, ARM_Y, 0), (.8, ARM_Y, 0), .049, .037)
-    turn = np.arctan2(p[:, 1] - ARM_Y, p[:, 2]) / (2 * np.pi)
-    saw = np.mod(p[:, 0] / .034 + turn, 1.0)
-    d = d - .006 * saw
-    d = np.maximum(d, np.maximum(.615 - p[:, 0], p[:, 0] - .795))
-    return join(.01, d, cone(p, (.64, ARM_Y - .045, .01), (.655, ARM_Y - .13, .03), .012, .005))
+def rope_belt(p):
+    a = np.arctan2(p[:, 0], p[:, 2])
+    out = []
+    for lift, seed in ((.012, 0), (-.011, 2)):
+        y = .952 + lift + .006 * np.sin(a * 2 + seed)
+        r = np.hypot(p[:, 0], p[:, 2] / .77) - .163
+        out.append(np.hypot(r * .85, p[:, 1] - y) - .0125 + .003 * np.sin(a * 46 + 2 * np.arctan2(p[:, 1] - y, r)))
+    knot = ellipsoid(p, (.048, .952, .130), (.022, .027, .018))
+    ends = np.minimum(path(p, [(.044, .945, .138), (.050, .84, .158), (.048, .765, .172)], [.0105, .0095, .0095]),
+                      path(p, [(.056, .945, .136), (.074, .82, .157), (.078, .735, .173)], [.0105, .0095, .0095]))
+    return np.minimum(join(.01, np.minimum(*out), knot), ends + .0022 * np.sin(p[:, 1] * 330))
 
 
 def trousers(p):
     q = mirror(p)
-    d = join(.05, ellipsoid(p, (0, .86, 0), (.135, .1, .1)), cone(q, (.075, .86, 0), (LEG_X, KNEE_Y, .015), .085, .058))
-    d = join(.03, d, cone(q, (LEG_X, KNEE_Y, .015), (LEG_X, .33, -.01), .058, .062))
-    d = d + .006 * np.sin(p[:, 1] * 75 + 5 * noise(p, 7, 81)) * smoothstep(.62, .5, p[:, 1]) + .004 * noise(p, 20, 82)
-    d = np.maximum(d, .33 + .035 * noise(p, 18, 83) - p[:, 1])
-    # One knee is worn right through.
-    return cut(.008, d, ellipsoid(p, (-LEG_X, KNEE_Y + .015, .083), (.036, .045, .03)))
+    d = join(.05, ellipsoid(p, (0, .85, 0), (.140, .10, .100)), cone(q, (.078, .84, 0), (LEG_X, .54, .005), .092, .094))
+    d = join(.05, d, cone(q, (LEG_X, .54, .005), (LEG_X + .002, .345, -.006), .094, .084))
+    folds_ = np.sin(np.arctan2(q[:, 0] - LEG_X, p[:, 2]) * 9 + 2 * noise(p, 6, 81))
+    d = d + .007 * folds_ * smoothstep(.42, .31, p[:, 1]) + .004 * np.sin(p[:, 1] * 60 + 5 * noise(p, 7, 83)) + .004 * noise(p, 15, 82)
+    d = np.maximum(d, .300 - p[:, 1])
+    cuff = np.hypot(q[:, 0] - LEG_X, p[:, 2] + .012) - .060 - .003 * folds_
+    cuff = np.maximum(np.maximum(cuff, p[:, 1] - .315), .245 + .010 * noise(p, 45, 84) - p[:, 1])
+    return join(.018, d, cuff)
 
 
-def knee_paint(p, n, c):
-    c = tint(c, "5a4632", .5 * noise(p, 8, 85))
-    q = p - vec(LEG_X, KNEE_Y + .01, .07)
-    m = smoothstep(.046, .042, np.abs(q[:, :2]).max(1)) * (q[:, 2] > -.05)
-    return tint(c, "77754f", m * .9)
+def trouser_paint(p, n, c):
+    c = tint(c, "4d2c18", .28 + .3 * noise(p, 7, 85))
+    c = patch(p, c, (-.115, .575, .09), (.032, .040), 2, "6a5a50")
+    c = patch(p, c, (.125, .53, .09), (.036, .040), -3, "6a5a50")
+    return weave(p, c, .04)
 
 
-def shins(p):
+def ankles(p):
     q = mirror(p)
-    d = join(.02, cone(q, (LEG_X, KNEE_Y, .01), (LEG_X, .42, -.012), .047, .05), cone(q, (LEG_X, .42, -.012), (LEG_X, .2, -.02), .05, .036))
-    # Toes poking out of the split boot.
-    for i in range(3):
-        d = np.minimum(d, ellipsoid(p, (-LEG_X - .03 + i * .028, .036, .232 - abs(i - 1.6) * .008), (.014, .013, .02)))
+    d = join(.03, cone(q, (LEG_X, .36, -.012), (LEG_X, .11, -.022), .045, .032), ellipsoid(q, (LEG_X, .055, .03), (.036, .04, .10)))
+    d = join(.012, d, ellipsoid(q, (LEG_X + .03, .105, -.018), (.012, .016, .014)))
+    for i in range(5):
+        x = LEG_X - .034 + i * .0165
+        d = join(.005, d, ellipsoid(q, (x, .030 - .001 * i, .158 - .0022 * i * i), (.0125 if i == 0 else .0088, .0135, .023)))
+    return np.maximum(d, .016 - p[:, 1])
+
+
+def shoes(p):
+    q = mirror(p)
+    x, y, z = q[:, 0] - LEG_X, p[:, 1], p[:, 2]
+    foot = ellipsoid(q, (LEG_X, .040, -.035), (.050, .066, .066))
+    foot = join(.05, foot, ellipsoid(q, (LEG_X + .002, .036, .072), (.056, .052, .096)))
+    upper = np.maximum(foot, .012 - y)
+    upper = cut(.010, upper, cone(q, (LEG_X, .16, -.034), (LEG_X, .085, -.020), .062, .036))  # opening for the ankle
+    upper = np.maximum(upper, z - .138 + .3 * np.abs(x))                                        # open toe
+    upper = upper + .003 * np.sin(z * 120 + 2 * noise(p, 12, 91)) * smoothstep(.02, .06, z)
+    outline_ = join(.05, np.hypot(x, (z + .038)) - .054, np.hypot(x / .82, (z - .095) / 1.35) - .070)
+    sole = np.maximum(outline_, np.abs(y - .012) - .012) * .8
+    return np.minimum(upper, sole)
+
+
+def hands(p):
+    q = mirror(p)
+    d = cone(q, (.52, ARM_Y, 0), (.66, ARM_Y, 0), .043, .040)
+    d = join(.03, d, cone(q, (.66, ARM_Y, 0), (WRIST + .01, ARM_Y, 0), .040, .029))
+    # Closed in a fist around whatever is held; a grip runs front to back.
+    d = join(.03, d, ellipsoid(q, (HAND + .032, ARM_Y - .014, 0), (.062, .036, .05)))
+    for i in range(4):
+        z = -.036 + i * .024
+        out = .957 - abs(i - 1.4) * .006
+        d = join(.007, d, path(q, [(.875, ARM_Y + .006, z), (out, ARM_Y - .012, z), (out - .002, ARM_Y - .06, z), (.905, ARM_Y - .085, z)], [.0145, .0148, .0142, .013]))
+    return join(.012, d, path(q, [(.8, ARM_Y - .02, .03), (.86, ARM_Y - .05, .052), (.905, ARM_Y - .088, .036)], [.018, .016, .013]))
+
+
+# Armor. Every outfit keeps something of his green cloak, so he is still the same man.
+
+def torso_form(p, grow=0.0):
+    d = ellipsoid(p, (0, 1.2, .0), (.172, .225, .110))
+    d = join(.12, d, ellipsoid(p, (0, 1.02, .006), (.142, .17, .106)))
+    return cut(.02, d, cone(p, (0, 1.50, .02), (0, 1.40, .03), .078, .068)) - grow
+
+
+def skirt_form(p, hem, seed, flare=.17, pleats=8):
+    y = p[:, 1]
+    r = (np.hypot(p[:, 0], p[:, 2] / .77) - (.146 + flare * np.clip(.96 - y, 0, .5) + .007 * folds(p, pleats, seed) * smoothstep(.95, .75, y))) * .8
+    body = np.maximum(r, np.maximum(y - .99, .85 - y))
+    return join(.012, body, np.maximum(np.maximum(np.abs(r) - .011, y - .95), (hem - y) * .8))
+
+
+def arm_form(p, end, r0=.072, r1=.050, r2=.044):
+    q = mirror(p)
+    d = join(.03, cone(q, (.12, ARM_Y - .012, 0), (ELBOW, ARM_Y, 0), r0, r1), cone(q, (ELBOW, ARM_Y, 0), (.66, ARM_Y, 0), r1, r2))
+    return np.maximum(d, q[:, 0] - end)
+
+
+def quilt(p, size=.045, deep=.006):
+    """Diamond stitching."""
+    a = np.arctan2(p[:, 0], p[:, 2]) * .15
+    u, v = (a + p[:, 1]) / size, (a - p[:, 1]) / size
+    line = np.minimum(np.abs(u - np.round(u)), np.abs(v - np.round(v)))
+    return deep * smoothstep(.16, .0, line)
+
+
+def jacket(p):
+    d = join(.03, torso_form(p, .004), skirt_form(p, .70 + ragged(p, 101, .004, 5), 102))
+    return d + quilt(p)
+
+
+def jacket_sleeves(p):
+    x = np.abs(p[:, 0])
+    return arm_form(p, .66) + .005 * smoothstep(.22, .0, np.abs(np.mod(x, .045) / .045 - .5))
+
+
+def cuirass(p):
+    y = p[:, 1]
+    form = torso_form(p, .020)
+    d = np.maximum(np.abs(form) - .008, np.maximum(.985 + .02 * np.cos(p[:, 0] * 14) - y, y - 1.37))
+    hole = cone(mirror(p), (.150, 1.315, 0), (.36, 1.33, 0), .088, .105)
+    d = cut(.008, d, hole)
+    seam = smoothstep(.007, .003, np.abs(np.abs(p[:, 0]) - .085 - .10 * np.clip(y - 1.1, 0, 1)))
+    return d + .004 * seam + .002 * noise(p, 26, 103)
+
+
+def cuirass_straps(p):
+    y = p[:, 1]
+    form = torso_form(p, .031)
+    d = np.full(len(p), 9, F)
+    for at in (1.05, 1.15):
+        d = np.minimum(d, np.maximum(np.abs(form) - .006, np.abs(y - at) - .012))
+    d = cut(.004, d, cone(mirror(p), (.150, 1.315, 0), (.36, 1.33, 0), .088, .105))
+    q = p - vec(.03, 0, .13)
+    for at in (1.05, 1.15):
+        d = np.minimum(d, np.abs(box(q - vec(0, at, .008), (.017, .019, .010), .004)) - .0035)
     return d
 
 
-def boots(p):
+def shoulder(p, lames, size, metal=False):
+    """Overlapping shoulder plates, the top one largest."""
     q = mirror(p)
-    d = cone(q, (LEG_X, .3, -.016), (LEG_X, .1, -.025), .066, .056)
-    d = join(.05, d, ellipsoid(q, (LEG_X, .07, -.035), (.06, .07, .07)))
-    d = join(.06, d, ellipsoid(q, (LEG_X + .004, .05, .11), (.066, .056, .125)))
-    d = join(.012, d, torus(rotate(q, (LEG_X, .288, -.016), z=5), .062, .014))
-    d = d + .005 * np.sin(p[:, 1] * 90 + 5 * noise(p, 9, 91)) * smoothstep(.09, .15, p[:, 1])
+    d = np.full(len(p), 9, F)
+    for i in range(lames):
+        x = .235 + i * .048
+        k = 1 - .13 * i
+        cap_ = ellipsoid(q, (x - .012, ARM_Y - .012, -.002), (.092 * k * size, .100 * k * size, .102 * k * size))
+        shell = np.abs(cap_) - .0065
+        shell = np.maximum(shell, .178 + i * .052 - q[:, 0])
+        d = np.minimum(d, np.maximum(shell, ARM_Y - .040 - q[:, 1]))
+        if metal:
+            rim = np.maximum(np.abs(cap_) - .011, np.abs(q[:, 1] - ARM_Y + .036) - .007)
+            d = np.minimum(d, np.maximum(rim, .178 + i * .052 - q[:, 0]))
+    return d
+
+
+def bracer(p, r=.050, flare=.0):
+    q = mirror(p)
+    d = cone(q, (.585, ARM_Y, 0), (.775, ARM_Y, 0), r + flare, r * .82)
+    d = np.maximum(d, np.maximum(.585 - q[:, 0], q[:, 0] - .775))
+    band = np.minimum(np.abs(q[:, 0] - .615), np.abs(q[:, 0] - .745)) - .010
+    return np.minimum(d, np.maximum(d - .005, band))
+
+
+def hose(p):
+    q = mirror(p)
+    d = join(.05, ellipsoid(p, (0, .85, 0), (.135, .10, .098)), cone(q, (.076, .84, 0), (LEG_X, .51, .008), .086, .063))
+    d = join(.03, d, cone(q, (LEG_X, .51, .008), (LEG_X, .33, -.008), .063, .056))
+    return np.maximum(d + .005 * np.sin(p[:, 1] * 70 + 5 * noise(p, 7, 104)) * smoothstep(.62, .5, p[:, 1]) + .003 * noise(p, 18, 105), .33 - p[:, 1])
+
+
+def tall_boots(p):
+    q = mirror(p)
+    d = cone(q, (LEG_X, .43, -.004), (LEG_X, .12, -.022), .076, .056)
+    d = np.maximum(d, q[:, 1] - .43)
+    d = join(.05, d, ellipsoid(q, (LEG_X, .06, -.035), (.055, .066, .066)))
+    d = join(.05, d, ellipsoid(q, (LEG_X + .003, .044, .092), (.060, .052, .112)))
+    d = d + .005 * np.sin(p[:, 1] * 62 + 4 * noise(p, 8, 106)) * smoothstep(.07, .14, p[:, 1])
     d = np.maximum(d, .004 - p[:, 1])
-    d = join(.004, d, np.maximum(np.maximum(d - .008, p[:, 1] - .026), .001 - p[:, 1]))  # sole
-    return cut(.008, d, ellipsoid(p, (-LEG_X - .004, .045, .232), (.047, .022, .045)))
+    cuff = np.maximum(cone(q, (LEG_X, .43, -.004), (LEG_X, .36, -.006), .086, .080), np.abs(p[:, 1] - .40) - .034)
+    sole = np.maximum(np.maximum(d - .008, p[:, 1] - .024), .001 - p[:, 1])
+    return np.minimum(np.minimum(d, cuff), sole)
 
 
-def rope(p):
-    y = .945 + .012 * np.sin(np.arctan2(p[:, 0], p[:, 2]) - .4)
-    a = np.arctan2(p[:, 0], p[:, 2])
-    r = np.hypot(p[:, 0], (p[:, 2] + .004) / .82) - .15
-    twist = .0035 * np.sin(a * 42 + np.arctan2(p[:, 1] - y, r) * 2)
-    d = np.hypot(r, np.minimum(np.abs(p[:, 1] - y - .012), np.abs(p[:, 1] - y + .012))) - .0125 + twist
-    knot = ellipsoid(p, (.045, .94, .128), (.026, .026, .02))
-    ends = np.minimum(path(p, [(.045, .93, .135), (.06, .84, .163), (.055, .76, .185)], [.011, .01, .012]), path(p, [(.04, .93, .135), (.028, .85, .16), (.024, .8, .172)], [.011, .01, .012]))
-    return np.minimum(join(.01, d, knot), ends + .0025 * np.sin(p[:, 1] * 330))
+def wide_belt(p):
+    r = (np.hypot(p[:, 0], p[:, 2] / .77) - .164) * .88
+    d = np.maximum(np.abs(r) - .010, np.abs(p[:, 1] - .955) - .024)
+    tail = box(rotate(p, (.055, .87, .152), x=-8), (.016, .075, .006), .003)
+    return np.minimum(d, tail)
 
 
-def pouch(p):
-    q = rotate(p, (-.15, .86, .07), y=-55, z=6)
-    d = ellipsoid(q, (0, -.012, 0), (.05, .058, .034))
-    flap = np.maximum(ellipsoid(q, (0, -.005, .004), (.055, .058, .039)), -q[:, 1] - .004 + 4 * q[:, 0] ** 2)
-    return np.minimum(join(.006, d, flap), ellipsoid(q, (0, -.016, .042), (.009, .009, .007)))
+def buckle(p):
+    q = p - vec(0, .955, .136)
+    return np.minimum(np.abs(box(q, (.030, .031, .012), .006)) - .005, path(q, [(0, -.02, .012), (0, .022, .012)], [.004, .004]))
 
 
-LANTERN = (.215, .79, .03)
+# Mail: rows of little rings
+
+def rings(p, size=.017):
+    a = np.arctan2(p[:, 0], p[:, 2]) * .16
+    limb = smoothstep(.20, .26, np.abs(p[:, 0]))
+    u = mix(a, np.arctan2(p[:, 1] - ARM_Y, p[:, 2]) * .06, limb) / size
+    v = mix(p[:, 1], p[:, 0], limb) / (size * .8)
+    row = np.round(v)
+    r = np.hypot(u + .5 * np.mod(row, 2) - np.round(u + .5 * np.mod(row, 2)), (v - row) * .9)
+    return smoothstep(.20, .06, np.abs(r - .36))
 
 
-def lantern_metal(p):
-    q = rotate(p, LANTERN, z=-6)
-    d = np.minimum(cylinder(q - vec(0, -.062, 0), .042, .009, .004), cylinder(q - vec(0, .042, 0), .042, .007, .004))
-    d = np.minimum(d, np.maximum(cone(q, (0, .042, 0), (0, .085, 0), .038, .008), .042 - q[:, 1]))
-    a = np.round(np.arctan2(q[:, 2], q[:, 0]) / (np.pi / 2) - .5) + .5
-    post = np.stack([q[:, 0] - .036 * np.cos(a * np.pi / 2), q[:, 2] - .036 * np.sin(a * np.pi / 2)], 1)
-    d = np.minimum(d, np.maximum(length(post) - .0055, np.abs(q[:, 1] + .01) - .055))
-    ring = rotate(q, (0, .1, 0), x=90)
-    d = np.minimum(d, torus(ring, .02, .0045))
-    return np.minimum(d, path(p, [(.16, .945, .03), (.2, .915, .03), (.205, .89, .03)], [.007, .007, .007]))
+def hauberk(p):
+    d = join(.03, torso_form(p, .008), skirt_form(p, .63 + ragged(p, 111, .008, 9), 112, .15, 7))
+    d = join(.04, d, arm_form(p, .60, .078, .060, .060) - .002)
+    return d - .0028 * rings(p)
 
 
-def lantern_glass(p):
-    return cylinder(rotate(p, LANTERN, z=-6) - vec(0, -.01, 0), .029, .05, .006)
+def coif(p):
+    q = rotate(p, (0, 1.418, -.018), x=20)
+    wide = np.hypot(q[:, 0] / 1.12, q[:, 2])
+    a = np.arctan2(q[:, 0], q[:, 2])
+    d = join(.03, np.hypot(wide - .108, q[:, 1]) - .030, np.hypot(wide - .150, q[:, 1] + .030) - .026)
+    return d + .004 * np.sin(a * 7 + 3 * noise(p, 7, 113)) - .0025 * rings(p, .016)
 
 
-def glow_paint(p, n, ao, edge):
-    y = p[:, 1] - LANTERN[1] + .01
-    return mix(hexcol("ff8a1e"), hexcol("fff0b0"), smoothstep(.05, .0, np.abs(y))[:, None])
+def mail_paint(p, n, c):
+    return c * (.45 + .75 * rings(p))[:, None]
+
+
+def surcoat(p):
+    x, y = np.abs(p[:, 0]), p[:, 1]
+    upper = np.abs(torso_form(p, .024)) - .008
+    r = (np.hypot(p[:, 0], p[:, 2] / .77) - (.172 + .18 * np.clip(.95 - y, 0, .5) + .010 * folds(p, 6, 114) * smoothstep(.95, .7, y))) * .8
+    d = join(.02, np.maximum(upper, .93 - y), np.maximum(np.abs(r) - .009, y - .96))
+    half = .105 + .035 * smoothstep(.95, .6, y)
+    d = np.maximum(d, x - half - .003 * noise(p, 40, 115))
+    d = np.maximum(d, (.565 + ragged(p, 116, .010, 9) - y) * .8)
+    return np.maximum(d, y - 1.40)
+
+
+def surcoat_paint(p, n, c):
+    x, y = np.abs(p[:, 0]), p[:, 1]
+    half = .105 + .035 * smoothstep(.95, .6, y)
+    c = tint(c, "9a7b3c", smoothstep(.0025, .001, np.abs(x - half + .014) - .0045))
+    # A closed eye under a crescent: the dreaming man's own badge.
+    q = p - vec(0, 1.17, 0)
+    arc = np.abs(np.hypot(q[:, 0], q[:, 1] - .035) - .055) - .0055
+    eye = np.maximum(arc, q[:, 1] - .012)
+    for i in (-2, -1, 0, 1, 2):
+        g = np.radians(i * 24)
+        u, v = q[:, 0] * np.cos(g) + (q[:, 1] - .035) * np.sin(g), -q[:, 0] * np.sin(g) + (q[:, 1] - .035) * np.cos(g)
+        eye = np.minimum(eye, np.maximum(np.abs(u) - .003, np.abs(v + .070) - .012))
+    c = tint(c, "c2a052", smoothstep(.0012, -.0008, eye) * (p[:, 2] > 0))
+    return weave(p, c, .05)
+
+
+# Plate
+
+def breastplate(p):
+    x, y = p[:, 0], p[:, 1]
+    form = torso_form(p, .026) - .022 * smoothstep(.05, .0, np.abs(x)) * (p[:, 2] > 0) * smoothstep(1.0, 1.15, y) * smoothstep(1.38, 1.2, y)
+    d = np.maximum(np.abs(form) - .008, np.maximum(.985 - y, y - 1.385))
+    d = cut(.006, d, cone(mirror(p), (.155, 1.32, 0), (.36, 1.33, 0), .080, .10))
+    edge = np.maximum(np.abs(form) - .013, np.minimum(np.abs(y - .995) - .009, np.abs(y - 1.375) - .009))
+    return np.minimum(d, cut(.006, edge, cone(mirror(p), (.155, 1.32, 0), (.36, 1.33, 0), .080, .10)))
+
+
+def gorget(p):
+    q = rotate(p, (0, 1.415, -.01), x=12)
+    r = np.hypot(q[:, 0] / 1.08, q[:, 2])
+    d = np.abs(r - .100 - .35 * np.clip(.015 - q[:, 1], 0, .1)) - .007
+    d = np.maximum(d * .92, np.abs(q[:, 1]) - .038)
+    return np.minimum(d, np.hypot(r - .100, q[:, 1] - .036) - .011)
+
+
+def fauld(p):
+    y = p[:, 1]
+    d = np.full(len(p), 9, F)
+    for i in range(4):
+        top = .985 - i * .050
+        r = (np.hypot(p[:, 0], p[:, 2] / .78) - (.158 + .013 * i + .16 * np.clip(top - y, 0, .1))) * .9
+        d = np.minimum(d, np.maximum(np.abs(r) - .007, np.maximum(y - top, top - .062 - y)))
+    # Two plates hang over the thighs.
+    q = rotate(mirror(p), (.088, .745, .118), x=-14, y=18)
+    return np.minimum(d, np.maximum(np.abs(ellipsoid(q, (0, 0, -.05), (.085, .125, .072))) - .007, .012 - q[:, 2]))
+
+
+def arm_plates(p):
+    q = mirror(p)
+    x = q[:, 0]
+    upper = np.maximum(np.abs(cone(q, (.33, ARM_Y, 0), (.44, ARM_Y, 0), .066, .060)) - .007, np.maximum(.33 - x, x - .435))
+    elbow = np.maximum(np.abs(ellipsoid(q, (ELBOW + .005, ARM_Y, -.012), (.052, .070, .074))) - .008, q[:, 2] - .040)
+    lower = bracer(p, .055, .010)
+    cuff = np.maximum(np.abs(cone(q, (.745, ARM_Y, 0), (.80, ARM_Y, 0), .046, .064)) - .006, np.maximum(.745 - x, x - .805))
+    back = np.maximum(ellipsoid(q, (HAND + .030, ARM_Y + .018, 0), (.060, .030, .054)), ARM_Y + .006 - q[:, 1])
+    return np.min([upper, elbow, lower, cuff, back], 0)
+
+
+def leg_plates(p):
+    q = mirror(p)
+    y = p[:, 1]
+    thigh = np.maximum(np.abs(cone(q, (.090, .80, .004), (LEG_X, .54, .012), .098, .078)) - .007, np.maximum(y - .74, .565 - y))
+    thigh = np.maximum(thigh, -.03 - p[:, 2])
+    knee = np.maximum(np.abs(ellipsoid(q, (LEG_X, KNEE_Y + .005, .020), (.072, .064, .075))) - .008, -.01 - p[:, 2])
+    knee = join(.015, knee, ellipsoid(q, (LEG_X, KNEE_Y + .005, .094), (.012, .040, .012)))
+    shin = cone(q, (LEG_X, .45, .000), (LEG_X, .13, -.018), .072, .056) - .010 * smoothstep(.03, .0, np.abs(q[:, 0] - LEG_X)) * (p[:, 2] > 0)
+    shin = np.maximum(shin, np.maximum(y - .455, .115 - y))
+    foot = join(.05, ellipsoid(q, (LEG_X, .06, -.035), (.057, .068, .068)), ellipsoid(q, (LEG_X + .003, .044, .098), (.062, .054, .122)))
+    foot = foot - .0045 * smoothstep(.6, .95, np.mod(p[:, 2] / .036, 1)) * smoothstep(.01, .04, p[:, 2])
+    return np.min([thigh, knee, shin, np.maximum(foot, .003 - y)], 0)
+
+
+def back_cape(p):
+    y, z = p[:, 1], p[:, 2]
+    x = np.abs(p[:, 0])
+    sheet = z + .150 + .10 * np.clip(1.32 - y, 0, 1) + .016 * np.sin(p[:, 0] * 48 + 2 * noise(p, 4, 121)) * smoothstep(1.32, .9, y) - .9 * x ** 2
+    d = np.abs(sheet) * .85 - .009
+    d = np.maximum(d, x - .150 - .16 * np.clip(1.36 - y, 0, .5))
+    hem = .56 + .016 * noise(p * vec(1, 0, 0), 16, 122) + .012 * noise(p * vec(1, 0, 0), 48, 123)
+    d = np.maximum(d, np.maximum(y - 1.36, (hem - y) * .8))
+    return d
+
+
+def hang(p):
+    """A cape follows the shoulders at the top and the hips lower down."""
+    return chain(-p[:, 1], [("chest", 0, 0), ("spine", -1.08, .14), ("hips", -.88, .14)])
+
+
+def steel(h, amount=.12, **k):
+    return paint(h, wear=.9, dirt=.75, blotch=.16, extra=lambda p, n, c: tint(c, "6b4128", amount * 2 * smoothstep(.1, .8, noise(p, 19, 7))), **k)
+
+
+def grained(p, n, c):
+    return c * (1 + .10 * noise(p, 130, 125))[:, None]
 
 
 def skin(extra=None):
-    return paint("b98a6a", wear=.25, dirt=.6, blotch=.07, extra=extra)
+    return paint("b9835c", wear=.18, dirt=.5, blotch=.04, extra=extra)
 
 
-def grubby(p, n, c):
-    return tint(c, "6a4a38", .35 + .4 * noise(p, 13, 95))
+def mail_bones(p):
+    """Arms beyond the shoulder, skirt below the belt."""
+    on = smoothstep(.13, .22, np.abs(p[:, 0])) * (p[:, 1] > 1.12)
+    return add(scale(skirt(p), 1 - on), scale(arms(p), on))
 
 
-def big(shape, k=1.14):
-    """Enlarges the head a little, so his face reads from the high camera."""
-    pivot = vec(0, NECK_Y + .015, 0)
-
-    def f(p, *rest):
-        q = pivot + (p - pivot) / F(k)
-        return shape(q, *rest) * (1 if rest else k)
-    return f
+def neck_bones(p):
+    return chain(p[:, 1], [("chest", 0, 0), ("head", NECK_Y + .035, .045)])
 
 
-PARTS = [
-    Part(big(skin_head), big(skin(face_paint)), lambda p: chain(p[:, 1], [("chest", 0, 0), ("head", NECK_Y + .02, .04)]), .75),
-    Part(big(eyes), big(eye_paint), rigid("head"), .3),
-    Part(big(hair), big(paint("57402f", wear=.6, dirt=.7, blotch=.25, extra=lambda p, n, c: tint(c, "8d8478", smoothstep(.09, .12, np.abs(p[:, 0])) * smoothstep(1.62, 1.55, p[:, 1]) * .7))), rigid("head"), .8),
-    Part(big(brows), big(paint("41301f")), rigid("head"), .85),
-    Part(cape_shape, paint("4a6579", wear=.55, dirt=.65, extra=cape_paint), cape),
-    Part(cowl, paint("526f83", wear=.5, dirt=.75, extra=cape_paint), rigid("chest")),
-    Part(tunic, paint("8f7a58", wear=.4, dirt=.6, extra=tunic_paint), skirt),
-    Part(sleeves, paint("8f7a58", wear=.4, dirt=.6, extra=tunic_paint), arms),
-    Part(forearms, skin(grubby), arms, .75),
-    Part(bandage, paint("b3a585", wear=.3, dirt=.8, blotch=.2, extra=lambda p, n, c: tint(c, "7c2f26", smoothstep(.045, .015, length(p - vec(.68, ARM_Y + .03, .03))) * .7)), arms),
-    Part(trousers, paint("5e4c40", wear=.5, dirt=.6, extra=knee_paint), legs),
-    Part(shins, skin(grubby), legs, .75),
-    Part(boots, paint("6a4427", wear=.8, dirt=.6, blotch=.2), legs, .65),
-    Part(rope, paint("b7955a", wear=.5, dirt=.8), skirt),
-    Part(pouch, paint("7d4a2a", wear=.8, dirt=.7), skirt, .6),
-    Part(lantern_metal, paint("6f6256", wear=1.1, dirt=.7, blotch=.25), rigid("hips"), .45, .6),
-    Part(lantern_glass, glow_paint, rigid("hips"), .3, glow=True),
-]
+# The body always shows. Outfits are whole sets of clothes, one worn at a time (see scripts/hero_gear.gd).
+# Each layer: parts, light faces, texture size.
+LAYERS = {
+    "Body": ([
+        Part(head_skin, skin(face_paint), neck_bones, .75),
+        Part(hair, paint("442c1f", wear=.7, dirt=.65, blotch=.10, extra=hair_paint), rigid("head"), .75),
+        Part(hands, skin(), arms, .75),
+    ], 9000, 2048),
+    "Outfit_rags": ([
+        Part(cloak_shape, paint("4c5333", wear=.45, dirt=.6, blotch=.08, extra=cloak_paint), cape),
+        Part(hood, paint("545b38", wear=.45, dirt=.7, blotch=.08, extra=cloak_paint), rigid("chest")),
+        Part(tie, paint("4c4a2a", wear=.5), rigid("chest")),
+        Part(tunic_body, paint("a28b62", wear=.3, dirt=.55, blotch=.07, extra=tunic_paint), skirt),
+        Part(sleeves, paint("a28b62", wear=.3, dirt=.55, blotch=.07, extra=tunic_paint), arms),
+        Part(rope_belt, paint("6b4a2c", wear=.7, dirt=.8), skirt),
+        Part(trousers, paint("69412a", wear=.35, dirt=.6, blotch=.09, extra=trouser_paint), legs),
+        Part(ankles, skin(), legs, .75),
+        Part(shoes, paint("5b4430", wear=.6, dirt=.6, blotch=.12), legs, .7),
+    ], 11000, 1024),
+    "Outfit_leather": ([
+        Part(jacket, paint("86704c", wear=.4, dirt=.7, blotch=.08, extra=lambda p, n, c: weave(p, c)), skirt),
+        Part(jacket_sleeves, paint("86704c", wear=.4, dirt=.7, blotch=.08, extra=lambda p, n, c: weave(p, c)), arms),
+        Part(cuirass, paint("6a3f22", wear=.8, dirt=.7, blotch=.15, extra=grained), torso, .6),
+        Part(cuirass_straps, paint("3f2716", wear=.8, dirt=.6), torso, .6),
+        Part(lambda p: shoulder(p, 2, 1.0), paint("6a3f22", wear=.9, dirt=.7, blotch=.15, extra=grained), arms, .6),
+        Part(bracer, paint("5a351d", wear=.9, dirt=.7, blotch=.15, extra=grained), arms, .6),
+        Part(hood, paint("545b38", wear=.45, dirt=.7, blotch=.08, extra=cloak_paint), rigid("chest")),
+        Part(wide_belt, paint("3f2716", wear=.8, dirt=.6), skirt, .6),
+        Part(buckle, steel("8d7a4a"), skirt, .5, .5),
+        Part(hose, paint("4c3c2e", wear=.35, dirt=.6, extra=lambda p, n, c: weave(p, c, .04)), legs),
+        Part(tall_boots, paint("4f3220", wear=.8, dirt=.6, blotch=.18, extra=grained), legs, .6),
+    ], 12000, 1024),
+    "Outfit_chain": ([
+        Part(hauberk, paint("8b8d90", wear=.5, dirt=.8, blotch=.12, extra=mail_paint), mail_bones, .5, .5),
+        Part(coif, paint("8b8d90", wear=.5, dirt=.8, blotch=.12, extra=mail_paint), rigid("chest"), .5, .5),
+        Part(surcoat, paint("4c5333", wear=.45, dirt=.6, blotch=.08, extra=surcoat_paint), skirt),
+        Part(wide_belt, paint("4a2d19", wear=.8, dirt=.6), skirt, .6),
+        Part(buckle, steel("9a8450"), skirt, .5, .5),
+        Part(bracer, steel("85878a"), arms, .45, .5),
+        Part(jacket_sleeves, paint("6d5a3e", wear=.4, dirt=.7), arms),
+        Part(hose, paint("453a30", wear=.35, dirt=.6, extra=lambda p, n, c: weave(p, c, .04)), legs),
+        Part(tall_boots, paint("46301f", wear=.8, dirt=.6, blotch=.18, extra=grained), legs, .6),
+    ], 12000, 1024),
+    "Outfit_plate": ([
+        Part(breastplate, steel("979a9e"), torso, .38, .55),
+        Part(gorget, steel("979a9e"), rigid("chest"), .38, .55),
+        Part(fauld, steel("8d9094"), skirt, .4, .55),
+        Part(lambda p: shoulder(p, 3, 1.22, True), steel("979a9e"), arms, .38, .55),
+        Part(arm_plates, steel("8d9094"), arms, .4, .55),
+        Part(leg_plates, steel("8d9094"), legs, .4, .55),
+        Part(jacket, paint("3d3730", wear=.4, dirt=.7), skirt),
+        Part(jacket_sleeves, paint("3d3730", wear=.4, dirt=.7), arms),
+        Part(hose, paint("35302b", wear=.35, dirt=.6), legs),
+        Part(wide_belt, paint("4a2d19", wear=.8, dirt=.6), skirt, .6),
+        Part(buckle, steel("b08f45"), skirt, .45, .6),
+        Part(back_cape, paint("4c5333", wear=.45, dirt=.6, blotch=.08, extra=cloak_paint), hang),
+    ], 14000, 1024),
+}
 
 
 # Rig
@@ -418,7 +756,7 @@ def reshape_rig(glb):
     return ids, new, move
 
 
-STOOP = {"spine": 7.0, "chest": 5.0, "head": -11.0}
+STOOP = {"spine": 3.0, "chest": 3.0, "head": -7.0}
 ARMS_IN = 16.0  # The original body was wide, so its arms hang far out.
 
 
@@ -436,7 +774,31 @@ def swing_in(q, degrees):
     return np.stack([c * x - s * y, c * y + s * x, c * z + s * w, c * w - s * z], 1)
 
 
-def build(path, quick=False):
+def sculpt(parts, faces, size, quick):
+    s = mesh.Sculpture(parts, (-1.02, -.02, -.40), (1.02, 1.90, .36))
+    v, f, uv = mesh.simplify(*s.surface(.012 if quick else .0055), faces // 2 if quick else faces)
+    n, t, images = s.bake(v, f, uv, size // 4 if quick else size)
+    _, which = s._map("field", v)
+    s.pool.shutdown()
+    weights = {}
+    for i, part in enumerate(parts):
+        m = which == i
+        if m.any():
+            for bone, w in part.bones(v[m]).items():
+                weights.setdefault(bone, np.zeros(len(v)))[m] += w
+    return (v, f, uv, n, t), images, s.glowing(which[f]), weights
+
+
+def prepare(name, quick):
+    """Sculpts one layer and saves it for build()."""
+    made = sculpt(*LAYERS[name], quick)
+    os.makedirs(CACHE, exist_ok=True)
+    with open(os.path.join(CACHE, name + ".pickle"), "wb") as file:
+        pickle.dump(made, file)
+    print(name, len(made[0][1]), "faces")
+
+
+def build(path):
     source = Glb(os.path.join(ASSETS, "Rogue.glb"))
     ids, new, move = reshape_rig(source)
     nodes = source.json["nodes"]
@@ -454,29 +816,19 @@ def build(path, quick=False):
             del n["children"]
         out.json["nodes"].append(n)
 
-    s = mesh.Sculpture(PARTS, (-1.02, -.02, -.36), (1.02, 1.86, .36))
-    dense = s.surface(.012 if quick else .0055)
-    print("dense", len(dense[1]))
-    v, f, uv = mesh.simplify(*dense, 7000 if quick else 14000)
-    n, t, images = s.bake(v, f, uv, 512 if quick else 2048)
-    print("light", len(v), len(f))
-
-    # Skin weights
-    _, which = s._map("field", v)
-    weights = np.zeros((len(v), len(keep)))
-    for i, part in enumerate(PARTS):
-        m = which == i
-        if m.any():
-            for bone, w in part.bones(v[m]).items():
-                weights[m, index[ids[bone]]] += w
     old_joints = source.json["skins"][0]["joints"]
     joints = [index[j] for j in old_joints]
-    weights = weights[:, joints]
-    order = np.argsort(-weights, 1)[:, :4]
-    top = np.take_along_axis(weights, order, 1)
-    top /= top.sum(1, keepdims=True)
-
-    out.json["meshes"] = [mesh.write(out, "Dreamer", (v, f, uv, n, t), images, s.glowing(which[f]), (order, top))]
+    out.json["meshes"] = []
+    for name in LAYERS:
+        with open(os.path.join(CACHE, name + ".pickle"), "rb") as file:
+            geometry, images, lit, weights = pickle.load(file)
+        table = np.zeros((len(geometry[0]), len(joints)))
+        for bone, w in weights.items():
+            table[:, joints.index(index[ids[bone]])] = w
+        order = np.argsort(-table, 1)[:, :4]
+        top = np.take_along_axis(table, order, 1)
+        top /= top.sum(1, keepdims=True)
+        out.json["meshes"].append(mesh.write(out, name, geometry, images, lit, (order, top)))
 
     # Godot only makes a node for a bone if something hangs from it, and the game puts weapons there.
     for hand in ("handslot.l", "handslot.r"):
@@ -485,8 +837,9 @@ def build(path, quick=False):
 
     # Skin
     rig = out.json["nodes"][index[ids["Rig"]]]
-    out.json["nodes"].append({"name": "Dreamer", "mesh": 0, "skin": 0})
-    rig["children"] = rig.get("children", []) + [len(out.json["nodes"]) - 1]
+    for i, name in enumerate(LAYERS):
+        out.json["nodes"].append({"name": name, "mesh": i, "skin": 0})
+        rig["children"] = rig.get("children", []) + [len(out.json["nodes"]) - 1]
     roots = set(range(len(out.json["nodes"]))) - {c for n in out.json["nodes"] for c in n.get("children", [])}
     out.json["scenes"] = [{"nodes": sorted(roots)}]
     world = global_matrices(out.json["nodes"])
@@ -521,13 +874,12 @@ def build(path, quick=False):
             channels.append({"sampler": len(samplers) - 1, "target": {"node": index[node], "path": kind}})
         animations.append({"name": a["name"], "channels": channels, "samplers": samplers})
     out.json["animations"] = animations
-    for image in out.json["images"]:
-        image["name"] = image["name"].removeprefix("dreamer_")
     out.save(path)
-    for k, img in zip(("color", "normal", "surface"), images):
-        if os.environ.get("ART_PREVIEW"):
-            img.save(os.path.join(os.environ["ART_PREVIEW"], k + ".png"))
 
 
 if __name__ == "__main__":
-    build(os.path.join(ASSETS, "dreamer.glb"), "quick" in sys.argv)
+    asked = [a for a in sys.argv[1:] if a in LAYERS]
+    for layer in asked or LAYERS:
+        prepare(layer, "quick" in sys.argv)
+    if all(os.path.exists(os.path.join(CACHE, layer + ".pickle")) for layer in LAYERS):
+        build(os.path.join(ASSETS, "dreamer.glb"))

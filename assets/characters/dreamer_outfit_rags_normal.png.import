@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://06o6bw0na7bb"
-path="res://.godot/imported/dreamer_normal.png-9a5037b0f85c609adb053be7ca3f8a5f.ctex"
+uid="uid://ch6lrkge7spbx"
+path="res://.godot/imported/dreamer_outfit_rags_normal.png-904eaf3ec080f32c966aa2fcb0cf7ff9.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "30a5afa0684dcbefb5da097edc11daed"
+"md5": "2cfa6b70653b8fb7bb4958e8934e1639"
 }
 
 [deps]
 
-source_file="res://assets/characters/dreamer_normal.png"
-dest_files=["res://.godot/imported/dreamer_normal.png-9a5037b0f85c609adb053be7ca3f8a5f.ctex"]
+source_file="res://assets/characters/dreamer_outfit_rags_normal.png"
+dest_files=["res://.godot/imported/dreamer_outfit_rags_normal.png-904eaf3ec080f32c966aa2fcb0cf7ff9.ctex"]
 
 [params]
 

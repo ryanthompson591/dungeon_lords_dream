@@ -1,5 +1,5 @@
 extends Node3D
-## Contact sheet of one character: godot res://tests/art_poses.tscn -- <model.glb> <out.png> [zoom]
+## Contact sheet of one character: godot res://tests/art_poses.tscn -- <model.glb> <out.png> [zoom] [outfit]
 
 const SHOTS := [["Idle", 0.2, 25.0], ["Idle", 0.2, -150.0], ["Running_A", 0.2, 50.0], ["1H_Melee_Attack_Slice_Diagonal", 0.45, 20.0],
 	["Walking_A", 0.3, -60.0], ["1H_Melee_Attack_Chop", 0.45, 70.0], ["Hit_A", 0.2, 0.0], ["Death_A_Pose", 0.0, 60.0]]
@@ -28,6 +28,8 @@ func _ready() -> void:
 		m.position = Vector3(i % 4 * 1.9, -(i / 4) * 2.3, 0) if zoom == 1.0 else Vector3(i * 0.9, 0, 0)
 		m.rotation_degrees.y = SHOTS[i][2]
 		add_child(m)
+		for outfit: Node3D in m.find_children("Outfit_*", "", true, false):
+			outfit.visible = outfit.name == "Outfit_" + (args[3] if args.size() > 3 else "rags")
 		var anim: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
 		anim.play(SHOTS[i][0])
 		anim.seek(SHOTS[i][1], true)
