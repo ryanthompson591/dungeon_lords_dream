@@ -52,7 +52,8 @@ own house or at the inn.
   Inspector on its scene in `scenes/monsters`. `scripts/boss.gd` has the bosses' special attacks.
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
 - `scripts/town_layout.gd`: the town's size, buildings, their prices and the road price.
-- `scripts/townsfolk.gd`: the residents' jobs and names. `scripts/town_tech.gd`: what the town can learn.
+- `scripts/townsfolk.gd`: the residents' jobs and names. `scripts/town_tech.gd`: the tech tree, which
+  unlocks buildings and holds what the town can learn.
 - `scripts/town_land.gd`: the town's hills, river and bridge. `scripts/town_scenery.gd` draws them and scatters the
   trees, rocks and grass.
 - `scripts/game.gd`: hitpoints, levels, Reverie income (and its name), saving and the order of the loop.
