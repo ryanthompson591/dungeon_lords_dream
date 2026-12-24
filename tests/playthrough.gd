@@ -9,6 +9,7 @@ extends Node
 ## chase:  monsters must be able to reach the hero across a whole dungeon
 ## bosses: fight each boss in its hall with good gear
 ## land:   walk over the hills and the bridge, and push against the river and the map's edges
+## people: build for people, watch them walk the roads, and learn a town tech
 ## duels:  fight many skeletons skilfully and by mashing, and report how each goes
 ## newfoes: the same for the other kinds of monster
 
@@ -41,6 +42,7 @@ func _run(mode: String) -> void:
 		"land": await _land()
 		"duels": await _duels(OLD_FOES)
 		"newfoes": await _duels(NEW_FOES)
+		"people": await _people()
 	DirAccess.remove_absolute(Game.save_path)
 	print("%s: %s" % [mode.to_upper(), "FAILED" if _failed else "PASS"])
 	get_tree().quit(1 if _failed else 0)
@@ -308,7 +310,7 @@ func _mouse() -> void:
 	await _seconds(1.5)
 	await _drag(_on_town(Vector2i(1, 0)), _on_town(Vector2i(5, 0)), 3)
 	_expect(Game.town.roads.size() == 5 and Game.gold == 495, "a quick drag lays road without gaps, at 1 gold a tile")
-	await _click(town._tool_buttons["blacksmith"].get_global_rect().get_center())
+	await _click(town._panel.buttons["blacksmith"].get_global_rect().get_center())
 	await _click(_on_town(Vector2i(3, 1)))
 	_expect(Game.town.is_working("blacksmith"), "clicking builds on the road")
 	await _tap(KEY_B)
@@ -321,6 +323,55 @@ func _mouse() -> void:
 ## A tile's place on the screen, counted from the campfire.
 func _on_town(tile: Vector2i) -> Vector2:
 	return get_viewport().get_camera_3d().unproject_position(get_tree().current_scene.land.on_ground(TownLayout.tile_center(TownLayout.CAMPFIRE + tile)))
+
+
+func _people() -> void:
+	Game._reset()
+	Game.gold = 1000
+	Game.return_with_gold(0)
+	await _scene("Town")
+	var town = get_tree().current_scene
+	await _tap(KEY_B)
+	await _seconds(1.5)
+	await _drag(_on_town(Vector2i(1, 0)), _on_town(Vector2i(6, 0)), 5)
+	await _click(town._panel.buttons["blacksmith"].get_global_rect().get_center())
+	await _click(_on_town(Vector2i(2, 1)))
+	await _click(town._panel.buttons["cottage"].get_global_rect().get_center())
+	for x: int in [2, 5]:
+		await _click(_on_town(Vector2i(x, -2)))
+	_expect(Game.town.buildings.size() == 3 and Game.gold == 1000 - 6 - 120 - 120, "picture cards build, and cottages can be repeated")
+	_expect(Game.town.people.is_empty(), "nobody moves in while building")
+	await _click(town._panel.find_children("*", "Button", true, false)[-1].get_global_rect().get_center())
+	_expect(not town.building and Game.town.people_with("smith").size() == 1 and town._crowd.size() == 1, "the smith moves in when building ends")
+	Game.town.new_day()
+	Game.town.new_day()
+	Game.town.new_day()
+	town._crowd.refresh(Game.town)
+	_expect(Game.town.people.size() == 7 and town._crowd.size() == 7, "the cottages fill up over a few nights")
+	var strayed := 0
+	var moved := {}
+	var joined: Dictionary = Game.town.joined_roads()
+	joined[TownLayout.CAMPFIRE] = true
+	for i in 60 * 60:
+		await get_tree().process_frame
+		for v: Villager in town._crowd._walkers.values():
+			strayed += int(not joined.has(TownLayout.tile_at(v.position)))
+			moved[v] = moved.get(v, 0.0) + int(v._anim.current_animation == "Walking_A")
+	_expect(strayed == 0, "villagers keep to the roads for a minute")
+	_expect(moved.values().min() > 60, "all of them walk about")
+	await _tap(KEY_T)
+	_expect(town._screen.visible and get_tree().paused, "T opens the town screen")
+	await _click(town._screen.tabs["Learning"].get_global_rect().get_center())
+	var gold := Game.gold
+	await _click(town._screen.tech_buttons["masonry"].get_global_rect().get_center())
+	_expect(Game.gold == gold, "a tech needs the one before it")
+	await _click(town._screen.tech_buttons["paving"].get_global_rect().get_center())
+	_expect(Game.town.knows("paving") and Game.gold == gold - 60, "clicking learns a tech")
+	await _tap(KEY_T)
+	_expect(not town._screen.visible and not get_tree().paused, "T closes it")
+	town.hero.position = town.land.on_ground(TownLayout.tile_center(TownLayout.CAMPFIRE + Vector2i(1, 0)))
+	await _frames(3)
+	_expect(town.hero.speed > 7.0, "paved roads are faster")
 
 
 ## Walks the town: over the hills and the bridge, but never into the river or off the map.

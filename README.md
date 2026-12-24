@@ -31,6 +31,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | Drink a potion | Q | LB |
 | Character sheet | C or Tab | Back |
 | Town: build | B | RB |
+| Town: residents and learning | T | Press the left stick |
 | Building: choose a tool | Number keys or click | LB / RB |
 | Building: place / erase | Click / right-click, or Space / X | A / B |
 | Dream and building: zoom / move the map | Wheel / middle-drag | Follows the cursor |
@@ -43,6 +44,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
   Inspector on its scene in `scenes/monsters`. `scripts/boss.gd` has the bosses' special attacks.
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
 - `scripts/town_layout.gd`: the town's size, buildings, their prices and the road price.
+- `scripts/townsfolk.gd`: the residents' jobs and names. `scripts/town_tech.gd`: what the town can learn.
 - `scripts/town_land.gd`: the town's hills, river and bridge. `scripts/town_scenery.gd` draws them and scatters the
   trees, rocks and grass.
 - `scripts/game.gd`: hitpoints, levels, Reverie income (and its name), saving and the order of the loop.
@@ -55,7 +57,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: death, mouse, chase, trips, chests, bosses, duels, newfoes, land
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: death, mouse, chase, trips, chests, bosses, duels, newfoes, land, people
 ```
 
 ## Art

@@ -244,7 +244,7 @@ func _drink() -> void:
 	if not can_fight or not state in [State.MOVE, State.HURT] or Game.potions <= 0 or hitpoints >= max_hitpoints:
 		return
 	Game.potions -= 1
-	heal(Game.POTION_HEALS)
+	heal(Game.potion_heals())
 	Sfx.play("potion")
 	Fx.burst(get_parent(), global_position + Vector3.UP, Color("5fe08a"), 18)
 	drank_potion.emit()
