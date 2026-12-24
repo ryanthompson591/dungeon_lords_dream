@@ -73,8 +73,8 @@ def legs(p):
 
 
 def skirt(p):
-    drop = smoothstep(.9, .62, p[:, 1]) * .8
-    left = smoothstep(-.09, .09, p[:, 0])
+    drop = smoothstep(.95, .82, p[:, 1]) * .95  # In step with the legs, or the thighs poke through.
+    left = smoothstep(-.07, .07, p[:, 0])
     return add(scale(torso(p), 1 - drop), {"upperleg.l": drop * left, "upperleg.r": drop * (1 - left)})
 
 
@@ -204,7 +204,7 @@ def hair(p):
 def hair_paint(p, n, c):
     q = p - FACE
     c = tint(c, "2f1c13", smoothstep(.02, -.08, q[:, 1]) * .6)
-    return tint(c, "67442e", smoothstep(.2, .8, noise(q * vec(1, .25, 1), 60, 14)) * smoothstep(.02, .12, q[:, 1]) * .5)
+    return tint(c, "5a3b28", smoothstep(.2, .8, noise(q * vec(1, .25, 1), 60, 14)) * smoothstep(.02, .12, q[:, 1]) * .5)
 
 
 def ragged(p, seed, depth, teeth):
@@ -343,7 +343,7 @@ def trousers(p):
     d = join(.05, d, cone(q, (LEG_X, .54, .005), (LEG_X + .002, .345, -.006), .094, .084))
     folds_ = np.sin(np.arctan2(q[:, 0] - LEG_X, p[:, 2]) * 9 + 2 * noise(p, 6, 81))
     d = d + .007 * folds_ * smoothstep(.42, .31, p[:, 1]) + .004 * np.sin(p[:, 1] * 60 + 5 * noise(p, 7, 83)) + .004 * noise(p, 15, 82)
-    d = np.maximum(d, .300 - p[:, 1])
+    d = np.maximum(d, np.maximum(.300 - p[:, 1], p[:, 1] - .73))  # Nothing where the tunic hides it, or it would poke through.
     cuff = np.hypot(q[:, 0] - LEG_X, p[:, 2] + .012) - .060 - .003 * folds_
     cuff = np.maximum(np.maximum(cuff, p[:, 1] - .315), .245 + .010 * noise(p, 45, 84) - p[:, 1])
     return join(.018, d, cuff)
@@ -423,7 +423,8 @@ def quilt(p, size=.045, deep=.006):
 
 
 def jacket(p):
-    d = join(.03, torso_form(p, .004), skirt_form(p, .70 + ragged(p, 101, .004, 5), 102))
+    # Only what shows under a breastplate: the skirt and the shoulders.
+    d = join(.03, np.maximum(torso_form(p, .002), 1.03 - p[:, 1]) + .012 * smoothstep(1.34, 1.30, p[:, 1]), skirt_form(p, .70 + ragged(p, 101, .004, 5), 102))
     return d + quilt(p)
 
 
@@ -434,7 +435,7 @@ def jacket_sleeves(p):
 
 def cuirass(p):
     y = p[:, 1]
-    form = torso_form(p, .020)
+    form = torso_form(p, .030)
     d = np.maximum(np.abs(form) - .008, np.maximum(.985 + .02 * np.cos(p[:, 0] * 14) - y, y - 1.37))
     hole = cone(mirror(p), (.150, 1.315, 0), (.36, 1.33, 0), .088, .105)
     d = cut(.008, d, hole)
@@ -444,7 +445,7 @@ def cuirass(p):
 
 def cuirass_straps(p):
     y = p[:, 1]
-    form = torso_form(p, .031)
+    form = torso_form(p, .042)
     d = np.full(len(p), 9, F)
     for at in (1.05, 1.15):
         d = np.minimum(d, np.maximum(np.abs(form) - .006, np.abs(y - at) - .012))
@@ -484,7 +485,7 @@ def hose(p):
     q = mirror(p)
     d = join(.05, ellipsoid(p, (0, .85, 0), (.135, .10, .098)), cone(q, (.076, .84, 0), (LEG_X, .51, .008), .086, .063))
     d = join(.03, d, cone(q, (LEG_X, .51, .008), (LEG_X, .33, -.008), .063, .056))
-    return np.maximum(d + .005 * np.sin(p[:, 1] * 70 + 5 * noise(p, 7, 104)) * smoothstep(.62, .5, p[:, 1]) + .003 * noise(p, 18, 105), .33 - p[:, 1])
+    return np.maximum(d + .005 * np.sin(p[:, 1] * 70 + 5 * noise(p, 7, 104)) * smoothstep(.62, .5, p[:, 1]) + .003 * noise(p, 18, 105), np.maximum(.33 - p[:, 1], p[:, 1] - .77))
 
 
 def tall_boots(p):
@@ -544,8 +545,8 @@ def mail_paint(p, n, c):
 
 def surcoat(p):
     x, y = np.abs(p[:, 0]), p[:, 1]
-    upper = np.abs(torso_form(p, .024)) - .008
-    r = (np.hypot(p[:, 0], p[:, 2] / .77) - (.172 + .18 * np.clip(.95 - y, 0, .5) + .010 * folds(p, 6, 114) * smoothstep(.95, .7, y))) * .8
+    upper = np.abs(torso_form(p, .038)) - .009
+    r = (np.hypot(p[:, 0], p[:, 2] / .77) - (.184 + .19 * np.clip(.95 - y, 0, .5) + .010 * folds(p, 6, 114) * smoothstep(.95, .7, y))) * .8
     d = join(.02, np.maximum(upper, .93 - y), np.maximum(np.abs(r) - .009, y - .96))
     half = .105 + .035 * smoothstep(.95, .6, y)
     d = np.maximum(d, x - half - .003 * noise(p, 40, 115))
@@ -573,7 +574,7 @@ def surcoat_paint(p, n, c):
 
 def breastplate(p):
     x, y = p[:, 0], p[:, 1]
-    form = torso_form(p, .026) - .022 * smoothstep(.05, .0, np.abs(x)) * (p[:, 2] > 0) * smoothstep(1.0, 1.15, y) * smoothstep(1.38, 1.2, y)
+    form = torso_form(p, .034) - .022 * smoothstep(.05, .0, np.abs(x)) * (p[:, 2] > 0) * smoothstep(1.0, 1.15, y) * smoothstep(1.38, 1.2, y)
     d = np.maximum(np.abs(form) - .008, np.maximum(.985 - y, y - 1.385))
     d = cut(.006, d, cone(mirror(p), (.155, 1.32, 0), (.36, 1.33, 0), .080, .10))
     edge = np.maximum(np.abs(form) - .013, np.minimum(np.abs(y - .995) - .009, np.abs(y - 1.375) - .009))
@@ -595,9 +596,7 @@ def fauld(p):
         top = .985 - i * .050
         r = (np.hypot(p[:, 0], p[:, 2] / .78) - (.158 + .013 * i + .16 * np.clip(top - y, 0, .1))) * .9
         d = np.minimum(d, np.maximum(np.abs(r) - .007, np.maximum(y - top, top - .062 - y)))
-    # Two plates hang over the thighs.
-    q = rotate(mirror(p), (.088, .745, .118), x=-14, y=18)
-    return np.minimum(d, np.maximum(np.abs(ellipsoid(q, (0, 0, -.05), (.085, .125, .072))) - .007, .012 - q[:, 2]))
+    return d
 
 
 def arm_plates(p):
@@ -668,7 +667,7 @@ def neck_bones(p):
 LAYERS = {
     "Body": ([
         Part(head_skin, skin(face_paint), neck_bones, .75),
-        Part(hair, paint("442c1f", wear=.7, dirt=.65, blotch=.10, extra=hair_paint), rigid("head"), .75),
+        Part(hair, paint("3b261b", wear=.7, dirt=.65, blotch=.10, extra=hair_paint), rigid("head"), .75),
         Part(hands, skin(), arms, .75),
     ], 9000, 2048),
     "Outfit_rags": ([
