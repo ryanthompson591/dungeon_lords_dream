@@ -95,7 +95,7 @@ func _run(out: String, screen: String) -> void:
 		"door", "door_open":
 			await _stand(DungeonView.tile_center(Vector2i(15, 9) + off) + Vector3(0, 0, 2.2))
 			if screen == "door_open":
-				s._use_door(s._door_in_reach())
+				s._open_door(s._door_in_reach())
 			await get_tree().create_timer(1.0).timeout
 		"zoo":
 			s.hero.max_hitpoints = 9999

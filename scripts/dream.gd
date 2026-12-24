@@ -94,7 +94,7 @@ func choose_tool(which: String) -> void:
 		DIG: _tip.text = "Click or drag to dig. Dig side by side for wider halls.   Right-click: erase   Wheel: zoom   Middle-drag: move"
 		ERASE: _tip.text = "Click or drag to erase. You get all the %s back." % Game.REVERIE
 		DungeonLayout.CHEST: _tip.text = "Kills fill every chest with gold. Opening one empties them all, so each is a chance to cash in."
-		DungeonLayout.DOOR: _tip.text = "A shut door hides him from what waits behind it. Monsters hunting him must force it open."
+		DungeonLayout.DOOR: _tip.text = "Only the hero can open a door. Monsters behind it wait until he does, and then it stays open."
 		_: _show_monster_tip()
 	_paint()
 

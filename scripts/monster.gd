@@ -213,7 +213,7 @@ func _may_attack() -> bool:
 
 func _notices(hero: Hero) -> bool:
 	var away: int = steps.get(DungeonView.tile_at(global_position), 1000)
-	return away <= 1 or (away <= notice_tiles and _can_see(hero))
+	return away <= notice_tiles and _can_see(hero)
 
 
 func _can_see(hero: Node3D) -> bool:
