@@ -40,7 +40,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	$DungeonView.rotate_y(delta * 0.03)
+	$Camera.global_transform = $Camera.global_transform.rotated(Vector3.UP, -delta * 0.03)
 
 
 func _start() -> void:

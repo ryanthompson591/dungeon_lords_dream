@@ -108,7 +108,7 @@ func _portrait() -> Control:
 	view.own_world_3d = true
 	view.transparent_bg = true
 	frame.add_child(view)
-	_model = load("res://assets/characters/Rogue.glb").instantiate()
+	_model = load("res://assets/characters/dreamer.glb").instantiate()
 	view.add_child(_model)
 	var anim: AnimationPlayer = _model.find_child("AnimationPlayer", true, false)
 	Fx.loop(anim, ["Idle"])

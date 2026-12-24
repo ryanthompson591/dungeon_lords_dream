@@ -19,6 +19,7 @@ static func _hold(hand: Node3D, piece: String) -> void:
 			c.queue_free()
 	if piece == "":
 		return
-	var n: Node3D = load("res://assets/weapons/%s.gltf" % piece).instantiate()
+	var path := "res://assets/weapons/%s.glb" % piece
+	var n: Node3D = load(path if ResourceLoader.exists(path) else path.replace(".glb", ".gltf")).instantiate()
 	n.set_meta("gear", true)
 	hand.add_child(n)

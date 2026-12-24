@@ -7,7 +7,7 @@ const STARTING_WEAPON := "dagger"
 ## Weapons: damage per hit, reach in metres, time is swing length (lower is faster).
 ## Shields: guard is how many hits they soak up per crawl. Tier decides how early an item can appear.
 const ALL := {
-	"dagger": {"name": "Rusty dagger", "slot": "weapon", "tier": 0, "damage": 10, "reach": 2.1, "time": 0.8, "model": "dagger"},
+	"dagger": {"name": "Rusty dagger", "slot": "weapon", "tier": 0, "damage": 10, "reach": 2.1, "time": 0.8, "model": "dagger_rusty"},
 	"sword": {"name": "Soldier's sword", "slot": "weapon", "tier": 1, "damage": 20, "reach": 2.5, "time": 1.0, "model": "sword_1handed"},
 	"axe": {"name": "Woodsman's axe", "slot": "weapon", "tier": 1, "damage": 30, "reach": 2.3, "time": 1.3, "model": "axe_1handed"},
 	"greatsword": {"name": "Greatsword", "slot": "weapon", "tier": 2, "damage": 40, "reach": 3.1, "time": 1.45, "model": "sword_2handed", "two_handed": true},
