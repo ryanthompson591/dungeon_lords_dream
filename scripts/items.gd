@@ -1,11 +1,13 @@
 class_name Items
 ## Every piece of gear. Add a line here and it can turn up in chests.
 
-const SLOTS := {"weapon": "Weapon", "shield": "Shield", "charm": "Charm"}
+const SLOTS := {"weapon": "Weapon", "shield": "Shield", "armor": "Armor", "charm": "Charm"}
 const STARTING_WEAPON := "dagger"
 
 ## Weapons: damage per hit, reach in metres, time is swing length (lower is faster).
-## Shields: guard is how many hits they soak up per crawl. Tier decides how early an item can appear.
+## Shields: guard is how many hits they soak up per crawl.
+## Armor: protection is the share of damage it stops, and outfit is what the hero is seen wearing.
+## Tier decides how early an item can appear.
 const ALL := {
 	"dagger": {"name": "Rusty dagger", "slot": "weapon", "tier": 0, "damage": 10, "reach": 2.1, "time": 0.8, "model": "dagger_rusty"},
 	"sword": {"name": "Soldier's sword", "slot": "weapon", "tier": 1, "damage": 20, "reach": 2.5, "time": 1.0, "model": "sword_1handed"},
@@ -15,6 +17,9 @@ const ALL := {
 	"round_shield": {"name": "Round shield", "slot": "shield", "tier": 1, "guard": 1, "model": "shield_round"},
 	"knight_shield": {"name": "Knight's shield", "slot": "shield", "tier": 2, "guard": 2, "model": "shield_badge"},
 	"spiked_shield": {"name": "Spiked shield", "slot": "shield", "tier": 3, "guard": 3, "model": "shield_spikes"},
+	"leather": {"name": "Padded leather", "slot": "armor", "tier": 1, "protection": 0.12, "outfit": "leather"},
+	"chain": {"name": "Chainmail", "slot": "armor", "tier": 2, "protection": 0.22, "outfit": "chain"},
+	"plate": {"name": "Knight's plate", "slot": "armor", "tier": 3, "protection": 0.32, "outfit": "plate"},
 	"lucky_coin": {"name": "Lucky coin", "slot": "charm", "tier": 1, "gold_bonus": 0.25, "text": "Take 25% more gold from chests"},
 	"swift_boots": {"name": "Swift boots", "slot": "charm", "tier": 1, "speed_bonus": 0.15, "text": "Move 15% faster"},
 	"vigor_ring": {"name": "Ring of vigor", "slot": "charm", "tier": 2, "hitpoints": 25, "text": "+25 hitpoints"},
@@ -33,6 +38,8 @@ static func describe(id: String) -> String:
 			return "%d damage, %s%s" % [it.damage, pace, ", two-handed" if it.get("two_handed", false) else ""]
 		"shield":
 			return "Blocks %d hit%s per crawl" % [it.guard, "" if it.guard == 1 else "s"]
+		"armor":
+			return "Stops %d%% of damage" % roundi(it.protection * 100)
 	return it.text
 
 

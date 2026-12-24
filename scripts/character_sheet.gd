@@ -58,6 +58,7 @@ func refresh() -> void:
 	var weapon := Game.item("weapon")
 	var lines := ["Level %d" % Game.level, "Experience: %d of %d" % [Game.xp, Game.xp_needed()], "Hitpoints: %d" % Game.max_hitpoints(), "Damage: %d" % Game.weapon_damage(), "Reach: %.1f m" % weapon.reach]
 	lines.append("Shield blocks: %d per crawl" % Game.guard())
+	lines.append("Armor stops: %d%%" % roundi(Game.item("armor").get("protection", 0.0) * 100))
 	lines.append("Potions: %d of %d" % [Game.potions, Game.MOST_POTIONS])
 	lines.append("")
 	lines.append("Day %d" % Game.day)

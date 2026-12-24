@@ -35,7 +35,7 @@ var xp := 0 # Toward the next level.
 var layout := DungeonLayout.new()
 var town := TownLayout.new()
 var gear: Array = [Items.STARTING_WEAPON] # Item ids the hero owns.
-var equipped := {"weapon": Items.STARTING_WEAPON, "shield": "", "charm": ""}
+var equipped := {"weapon": Items.STARTING_WEAPON, "shield": "", "armor": "", "charm": ""}
 var sharpened := {} # Weapon id -> times sharpened by the blacksmith.
 var potions := 0
 var slain := 0
@@ -167,7 +167,7 @@ func _reset() -> void:
 	layout = DungeonLayout.new()
 	town = TownLayout.new()
 	gear = [Items.STARTING_WEAPON]
-	equipped = {"weapon": Items.STARTING_WEAPON, "shield": "", "charm": ""}
+	equipped = {"weapon": Items.STARTING_WEAPON, "shield": "", "armor": "", "charm": ""}
 	sharpened = {}
 	potions = 0
 	slain = 0
@@ -296,7 +296,7 @@ func load_game() -> bool:
 	phase = data.phase
 	town = TownLayout.from_data(data.town)
 	gear = data.gear
-	equipped = data.equipped
+	equipped.merge(data.equipped, true) # Older saves have no armor slot.
 	for id: String in data.sharpened:
 		sharpened[id] = int(data.sharpened[id])
 	potions = int(data.potions)

@@ -137,6 +137,7 @@ func take_hit(from: Vector3, damage := 1) -> void:
 		Sfx.play("hammer")
 		Fx.float_text(get_parent(), global_position + Vector3.UP * 2.2, "Blocked", Color("9fd0ff"))
 		return
+	damage = maxi(roundi(damage * (1.0 - Game.item("armor").get("protection", 0.0))), 1)
 	hitpoints = maxi(hitpoints - damage, 0)
 	Fx.float_text(get_parent(), global_position + Vector3.UP * 2.2, "-%d" % damage, Color("ff6a5e"))
 	if hitpoints == 0 and blessed:

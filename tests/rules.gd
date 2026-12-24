@@ -95,6 +95,14 @@ func _check_saving() -> void:
 	Game.gain_item("greatsword")
 	Game.equip("greatsword")
 	check(Game.guard() == 0 and Game.weapon_damage() == 40, "two-handed weapons leave no hand for the shield")
+	Game.gain_item("chain")
+	var hero: Hero = load("res://scenes/hero.tscn").instantiate()
+	add_child(hero)
+	hero.guard_used = 99
+	hero.take_hit(Vector3.ONE, 50)
+	check(hero.max_hitpoints - hero.hitpoints == 39, "chainmail stops 22% of a hit")
+	hero.free()
+	Engine.time_scale = 1.0
 	Game._start_run()
 	Game.gain_item("vigor_ring")
 	check(Game.max_hitpoints() == 150, "charms work")
@@ -110,7 +118,7 @@ func _check_saving() -> void:
 	_write('{"version":2,"phase":"town","day":5,"gold":70,"reverie":6,"room_limit":5,"dungeon":{"rooms":[],"tunnels":[],"doors":[]},"town":{"roads":[[8,4]],"buildings":{"inn":[9,4]}},"gear":["dagger","axe"],"equipped":{"weapon":"axe","shield":"","charm":""},"sharpened":{"axe":1},"potions":1,"slain":9,"deaths":2}')
 	check(Game.load_game() and Game.gold == 70 and Game.town.is_working("inn") and Game.weapon_damage() == 35 and Game.reverie == 66 and Game.phase == "dream", "a save from the second version keeps the town and gear")
 	_write('{"version":3,"phase":"dream","day":5,"gold":70,"reverie":6,"level":3,"xp":4,"dungeon":{"tunnels":[[15,16],[15,15]],"things":[[15,15,"mage"]]},"town":{"roads":[],"buildings":{}},"gear":["dagger"],"equipped":{"weapon":"dagger","shield":"","charm":""},"sharpened":{},"potions":1,"slain":9,"deaths":2}')
-	check(Game.load_game() and Game.level == 3 and Game.layout.things == {at(15, 15): "mage"} and Game.layout.is_floor(at(15, 16)) and Game.layout.cut_off_tiles().is_empty(), "a dungeon from the smaller map moves to the bigger one")
+	check(Game.load_game() and Game.level == 3 and Game.item("armor").is_empty() and Game.layout.things == {at(15, 15): "mage"} and Game.layout.is_floor(at(15, 16)) and Game.layout.cut_off_tiles().is_empty(), "a dungeon from the smaller map moves to the bigger one")
 	for bad: String in ["", "not json", "[]", "{}"]:
 		_write(bad)
 		check(not Game.load_game(), "damaged save is refused: '%s'" % bad)
