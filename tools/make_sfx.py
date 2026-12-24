@@ -71,6 +71,14 @@ def thump(f0, f1, seconds, gain=1.0, at=0.0, fade=9):
     return at, np.sin(2 * np.pi * np.cumsum(np.geomspace(f0, f1, len(t))) / R) * np.exp(-fade * t) * gain
 
 
+def chime(note, seconds, gain=1.0, at=0.0, bright=0.4):
+    """A small bell. `note` is in half steps above middle D, the home note of the music."""
+    t = np.arange(int(R * seconds)) / R
+    f = 293.66 * 2 ** (note / 12)
+    x = sum(g * np.sin(2 * np.pi * f * k * t) * np.exp(-4.5 * k ** 0.6 * t / seconds) for k, g in ((1, 1), (2, bright), (3.01, bright / 2), (5.4, bright / 4)))
+    return at, x * np.minimum(1, t / 0.004) * gain
+
+
 def mix(*layers):
     out = np.zeros(max(int(at * R) + len(x) for at, x in layers))
     for at, x in layers:
@@ -116,6 +124,17 @@ def effects():
     versions("equip", -26, mix(layer("rpg/beltHandle2", 0.6), layer("rpg/metalLatch", 0.6, at=0.15), layer("rpg/handleSmallLeather", 0.8)),
         mix(layer("rpg/clothBelt2", 0.8), layer("rpg/drawKnife1", 0.4, at=0.2)))
     versions("heartbeat", -19, layer("oga/heartbeat-2", 1.0, low=240)[1])
+
+    # --- His skills and spells ---
+    # The ordinary block is a dull clank. This one rings.
+    versions("parry", -19, *[mix(layer("hit/impactMetal_light_00%d" % i, 0.9, rate=1.15), layer("hit/impactBell_heavy_00%d" % i, 0.5, rate=2.2), layer("rpg/drawKnife1", 0.3, high=2500, rate=1.3), chime(24 + i * 2, 0.8, 0.45), chime(31 + i * 2, 0.7, 0.25)) for i in (0, 1)])
+    versions("spell_bolt", -23, *[mix(layer("oga/magic-%d" % m, 0.5, rate=1.2, length=0.5, fade=0.2), layer("kit/whoosh-fast-soft", 0.5, rate=0.8), chime(12, 0.6, 0.4), chime(16 + i * 3, 0.6, 0.35, at=0.05), thump(260, 130, 0.2, 0.4)) for i, m in enumerate((3, 1))])
+    versions("spell_frost", -21, *[mix(layer("oga/ice-%d" % i, 0.9), layer("hit/impactGlass_heavy_00%d" % i, 0.7), layer("hit/impactGlass_light_00%d" % i, 0.4, at=0.08, rate=1.3), layer("kit/whoosh-medium-hard", 0.6, high=600, rate=0.9), thump(140, 45, 0.35, 0.7)) for i in (1, 2)])
+    versions("spell_mend", -25, mix(layer("kit/shimmer-medium-soft", 0.5), *[chime(n, 1.0 - 0.1 * i, 0.4, at=0.1 * i, bright=0.15) for i, n in enumerate((12, 16, 19, 24))]))
+    # It falls for 0.6 seconds, and the game times the blow to that.
+    versions("spell_star", -18, mix(layer("kit/faller-1s-strong", 0.6, length=0.6, fade=0.02), layer("kit/reverse-whoosh-short-strong", 0.6, rate=0.83, length=0.6, fade=0.01), layer("oga/ground_slam-4", 0.9, at=0.6, rate=0.8), layer("hit/impactMining_002", 0.8, at=0.6, rate=0.7), layer("kit/boom-hit-medium", 0.6, at=0.6), thump(100, 30, 0.6, 1.0, at=0.6, fade=5), chime(24, 0.8, 0.2, at=0.62)))
+    versions("whirl", -23, *[mix(layer("kit/whoosh-medium-hard", 1.0, rate=r), layer("kit/whoosh-fast-hard", 0.7, at=0.2, rate=r), layer("rpg/knifeSlice", 0.25, at=0.05, start=0.1, length=0.3, high=1500)) for r in (1.0, 1.1)])
+    versions("learn", -23, mix(layer("hit/impactSoft_heavy_001", 0.4), chime(0, 1.0, 0.4), chime(12, 0.5, 0.45), chime(19, 0.5, 0.45, at=0.13), chime(24, 0.85, 0.6, at=0.26), chime(28, 0.85, 0.35, at=0.26)))
 
     # --- Monsters ---
     rattle = lambda s, n, gain, first=0.0, slower=1.0: [layer("hit/impactWood_light_00%d" % ((i * 3 + s) % 5), gain * (0.5 + 0.5 * ((i * 7 + s) % 5) / 4), at=first + slower * (0.05 * i + 0.013 * ((i * i + s) % 5)), rate=1.05 + 0.12 * ((i * 2 + s) % 5)) for i in range(n)]
