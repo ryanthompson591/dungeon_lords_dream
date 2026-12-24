@@ -176,9 +176,12 @@ def fill(values, rows, cols, size):
     return Image.fromarray((np.clip(img[near[0], near[1]], 0, 1) * 255 + 0.5).astype(np.uint8))
 
 
-def png(img):
+def pack(kind, img):
+    """Pictures as JPEG. Only color needs full size; relief and shine look the same at half."""
+    if kind != "color":
+        img = img.resize((img.width // 2, img.height // 2), Image.LANCZOS)
     f = io.BytesIO()
-    img.save(f, "PNG")
+    img.save(f, "JPEG", quality=90, subsampling=0)
     return f.getvalue()
 
 
@@ -228,7 +231,7 @@ def write(out, name, geometry, images, lit, skin=None):
     j = out.json
     images_, textures, materials = (j.setdefault(k, []) for k in ("images", "textures", "materials"))
     t0, m0 = len(textures), len(materials)
-    images_ += [{"name": name.lower() + "_" + k, "mimeType": "image/png", "bufferView": out.add_blob(png(img))} for k, img in zip(("color", "normal", "surface"), images)]
+    images_ += [{"name": name.lower() + "_" + k, "mimeType": "image/jpeg", "bufferView": out.add_blob(pack(k, img))} for k, img in zip(("color", "normal", "surface"), images)]
     textures += [{"source": t0 + i} for i in range(3)]
     materials += [
         {"name": name.lower(), "pbrMetallicRoughness": {"baseColorTexture": {"index": t0}, "metallicRoughnessTexture": {"index": t0 + 2}},
@@ -253,7 +256,7 @@ def save_static(path, pieces):
         out.json["nodes"].append({"name": name, "mesh": len(out.json["meshes"]), "translation": [float(x) for x in pivot]})
         out.json["meshes"].append(write(out, name, (v, f, uv, n, t), images, lit))
         print(name, len(f), "faces")
-    # Godot saves each picture as <file>_<picture>.png, so don't repeat the file's name.
+    # Godot saves each picture as <file>_<picture>.jpg, so don't repeat the file's name.
     for image in out.json["images"]:
         image["name"] = image["name"].removeprefix(os.path.basename(path)[:-4] + "_")
     out.json["scenes"] = [{"nodes": list(range(len(pieces)))}]

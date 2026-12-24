@@ -1,7 +1,7 @@
 """Sculpts the Dreamer: a tired young man with messy hair, in a patched tunic and a torn green cloak.
 
 He keeps the skeleton layout and movement animations of the KayKit Rogue (CC0), restretched to adult proportions.
-Run: python hero.py [quick] [layers to redo...]
+Run: python hero.py [quick] [layers to redo... | assemble]
 """
 import os
 import pickle
@@ -878,7 +878,7 @@ def build(path):
 
 if __name__ == "__main__":
     asked = [a for a in sys.argv[1:] if a in LAYERS]
-    for layer in asked or LAYERS:
+    for layer in asked or ([] if "assemble" in sys.argv else LAYERS):
         prepare(layer, "quick" in sys.argv)
     if all(os.path.exists(os.path.join(CACHE, layer + ".pickle")) for layer in LAYERS):
         build(os.path.join(ASSETS, "dreamer.glb"))
