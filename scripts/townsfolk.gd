@@ -11,7 +11,7 @@ const JOBS := {
 	"adventurer": {"name": "Adventurers", "one": "adventurer", "models": ["ranger", "knight", "wizard", "rogue", "barbarian"], "does": "Trade tales of the deep: +1 Reverie a night each."},
 	"keeper": {"name": "Tavern keepers", "one": "tavern keeper", "models": ["tavern_keeper"], "does": "Run the tavern."},
 	"builder": {"name": "Builders", "one": "builder", "models": ["builder"], "does": "Buildings cost 4% less each, up to 20%."},
-	"priest": {"name": "Priests", "one": "priest", "models": ["elder"], "does": "Tend the church."},
+	"priest": {"name": "Priests", "one": "priest", "models": ["priest"], "does": "Tend the church."},
 	"villager": {"name": "Villagers", "one": "villager", "models": ["farmer", "townswoman", "elder"], "does": "Farm, trade and pay taxes."},
 }
 ## Whoever runs a building moves in the moment it opens. Everyone else comes a few at a time, overnight.

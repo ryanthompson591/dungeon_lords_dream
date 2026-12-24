@@ -32,7 +32,7 @@ static func of_building(kind: String, pixels: int) -> ModelIcon:
 
 ## Head and shoulders.
 static func of_person(person: Dictionary, pixels: int) -> ModelIcon:
-	return make(Townsfolk.make_model(person), pixels, Vector3(0.35, 0.15, 1), Rect2(0, 1.5, 0, 1.6))
+	return make(Townsfolk.make_model(person), pixels, Vector3(0.35, 0.15, 1), Rect2(0, 1.6, 0, 1.05))
 
 
 func _ready() -> void:
