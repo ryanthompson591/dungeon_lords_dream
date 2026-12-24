@@ -4,14 +4,13 @@ By night you dream the dungeon. By day you have to survive it.
 
 A small 3D action game made with [Godot 4.8](https://godotengine.org/download).
 
-1. **Dream:** place rooms from 3x3 to 6x6 anywhere on a big map, fill them with skeletons, warriors, mages or
-   treasure, and dig tunnels to join them to the cave mouth.
-2. **Crawl:** wake up and fight through that exact dungeon. Every monster slain makes the unopened chests richer.
-   Chests hold gold, and sometimes gear or a potion.
-3. **Return:** walk out with what you found, or die and lose it.
+1. **Dream:** dig tunnels outward from the cave mouth, tile by tile, and place monsters and chests in them. Everything
+   costs Reverie, and erasing gives it back.
+2. **Crawl:** wake up and fight through that exact dungeon. Each kill adds gold to every chest. Opening one takes it all
+   and empties the rest until you kill something else. Chests sometimes hold gear or a potion too.
+3. **Return:** walk out with what you found, or die and lose it. Experience and Reverie are kept either way.
 4. **Town:** it starts as a campfire. Lay roads and put up buildings, each of which helps the hero.
-5. **Sleep** and dream again. Slain monsters and opened chests give Reverie, which buys room for more rooms. It is kept
-   even when the hero dies.
+5. **Sleep** and dream again, with enough new Reverie for about 15 tunnels, 2 monsters and a chest.
 
 ## Playing from source
 
@@ -20,7 +19,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | | Keyboard and mouse | Gamepad (Xbox names) |
 |---|---|---|
 | Move | WASD or arrows | Left stick |
-| Attack | Left click or J | X |
+| Attack the closest enemy | Left click or J | X |
 | Dodge | Space or K | A |
 | Interact | E | Y |
 | Pause | Esc | Start |
@@ -29,7 +28,6 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | Town: build | B | RB |
 | Building: choose a tool | Number keys or click | LB / RB |
 | Building: place / erase | Click / right-click, or Space / X | A / B |
-| Dream: room size | R | Y |
 | Dream: zoom / move the map | Wheel / middle-drag | Follows the cursor |
 | Dream: wake up | Enter | Start |
 
@@ -38,16 +36,16 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 - `scripts/items.gd`: every weapon, shield and charm. A new line here can turn up in chests.
 - `scripts/hero.gd` and `scripts/monster.gd`: speed, health and attack timing. Each monster's numbers are in the
   Inspector on its scene in `scenes/monsters`.
-- `scripts/dungeon_layout.gd`: map size, what rooms hold, and what monsters and chests are worth.
+- `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
 - `scripts/town_layout.gd`: buildings, their prices and the road price.
-- `scripts/game.gd`: hearts, Reverie costs (and its name), saving and the order of the loop.
-- `scripts/dungeon_view.gd`: how rooms and tunnels are built in 3D. The dream and the crawl share it.
+- `scripts/game.gd`: hitpoints, levels, Reverie income (and its name), saving and the order of the loop.
+- `scripts/dungeon_view.gd`: how tunnels are built in 3D. The dream and the crawl share it.
 
 ## Tests
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: death, mouse, chase, duels
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: death, mouse, chase, chests, duels
 ```
 
 ## Credits

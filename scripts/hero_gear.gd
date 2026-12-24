@@ -4,7 +4,9 @@ class_name HeroGear
 
 static func dress(model: Node3D, show_weapon := true) -> void:
 	for n in ["Knife", "Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable"]:
-		model.find_child(n, true, false).visible = false
+		var extra := model.find_child(n, true, false)
+		if extra:
+			extra.visible = false
 	var weapon := Game.item("weapon")
 	_hold(model.find_child("handslot_r", true, false), weapon.model if show_weapon else "")
 	_hold(model.find_child("handslot_l", true, false), Game.item("shield").get("model", "") if show_weapon and Game.guard() > 0 else "")

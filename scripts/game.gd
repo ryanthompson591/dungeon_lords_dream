@@ -3,30 +3,38 @@ extends Node
 
 signal gear_changed
 
-## The dungeon's own currency. It grows on what happens inside: fights, looted chests, even deaths.
+## The dungeon's own currency, spent on tunnels, monsters and chests. A day's worth, nightly plus
+## what the crawl earns, should buy about 15 tunnels, 2 monsters and a chest.
 const REVERIE := "Reverie"
-const STARTING_ROOMS := 3
-const MOST_ROOMS := 20
+const FIRST_NIGHT_REVERIE := 30
+const NIGHTLY_REVERIE := 25
+const REVERIE_PER_KILL := 1
+const REVERIE_PER_CHEST := 2
 
-const HEARTS := 3
+const HITPOINTS := 100
+const HITPOINTS_PER_LEVEL := 10
+const HOUSE_HITPOINTS := 25
+const DAMAGE_PER_LEVEL := 1
+const SHARPEN_DAMAGE := 5
 const INN_RENT := 10
 const POTION_COST := 15
 const MOST_POTIONS := 3
-const POTION_HEALS := 2
+const POTION_HEALS := 40
 const MOST_SHARPENED := 3
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 
 var save_path := "user://save.json"
 
 var day := 1
 var gold := 0
-var reverie := 0
-var room_limit := STARTING_ROOMS
+var reverie := FIRST_NIGHT_REVERIE
+var level := 1
+var xp := 0 # Toward the next level.
 var layout := DungeonLayout.new()
 var town := TownLayout.new()
 var gear: Array = [Items.STARTING_WEAPON] # Item ids the hero owns.
 var equipped := {"weapon": Items.STARTING_WEAPON, "shield": "", "charm": ""}
-var sharpened := {} # Weapon id -> extra damage from the blacksmith.
+var sharpened := {} # Weapon id -> times sharpened by the blacksmith.
 var potions := 0
 var slain := 0
 var deaths := 0
@@ -71,12 +79,27 @@ func item(slot: String) -> Dictionary:
 	return Items.ALL.get(equipped[slot], {})
 
 
-func max_hearts() -> int:
-	return HEARTS + int(town.is_working("house")) + int(item("charm").get("hearts", 0))
+func max_hitpoints() -> int:
+	var total := HITPOINTS + HITPOINTS_PER_LEVEL * (level - 1) + int(item("charm").get("hitpoints", 0))
+	return total + (HOUSE_HITPOINTS if town.is_working("house") else 0)
+
+
+func xp_needed() -> int:
+	return 40 + 20 * (level - 1)
+
+
+## Returns how many levels were gained. Experience is kept even if the hero dies.
+func gain_xp(amount: int) -> int:
+	var before := level
+	xp += amount
+	while xp >= xp_needed():
+		xp -= xp_needed()
+		level += 1
+	return level - before
 
 
 func weapon_damage() -> int:
-	return item("weapon").damage + sharpened.get(equipped.weapon, 0)
+	return item("weapon").damage + SHARPEN_DAMAGE * sharpened.get(equipped.weapon, 0) + DAMAGE_PER_LEVEL * (level - 1)
 
 
 ## Hits the shield soaks up per crawl. Two-handed weapons leave no hand for it.
@@ -125,28 +148,14 @@ func _start_run() -> void:
 	potions_this_run = 0
 
 
-# --- Growing the dungeon -----------------------------------------------------
-
-func next_room_cost() -> int:
-	return 8 + 4 * (room_limit - STARTING_ROOMS)
-
-
-func buy_room() -> bool:
-	if room_limit >= MOST_ROOMS or reverie < next_room_cost():
-		return false
-	reverie -= next_room_cost()
-	room_limit += 1
-	save_game()
-	return true
-
-
 # --- The loop: dream -> crawl -> town -> dream -------------------------------
 
 func _reset() -> void:
 	day = 1
 	gold = 0
-	reverie = 0
-	room_limit = STARTING_ROOMS
+	reverie = FIRST_NIGHT_REVERIE
+	level = 1
+	xp = 0
 	layout = DungeonLayout.new()
 	town = TownLayout.new()
 	gear = [Items.STARTING_WEAPON]
@@ -201,6 +210,7 @@ func sleep() -> void:
 	day += 1
 	if town.is_working("inn"):
 		gold += INN_RENT
+	reverie += NIGHTLY_REVERIE
 	_enter("dream", "Night falls, and the dungeon dreams.")
 
 
@@ -250,7 +260,7 @@ func save_game() -> void:
 		return
 	file.store_string(JSON.stringify({
 		"version": SAVE_VERSION, "phase": phase, "day": day, "gold": gold, "reverie": reverie,
-		"room_limit": room_limit, "dungeon": layout.to_data(), "town": town.to_data(),
+		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
 		"gear": gear, "equipped": equipped, "sharpened": sharpened, "potions": potions,
 		"slain": slain, "deaths": deaths,
 	}))
@@ -275,9 +285,6 @@ func load_game() -> bool:
 		phase = "dream"
 		return true
 	phase = data.phase
-	reverie = int(data.reverie)
-	room_limit = int(data.room_limit)
-	layout = DungeonLayout.from_data(data.dungeon)
 	town = TownLayout.from_data(data.town)
 	gear = data.gear
 	equipped = data.equipped
@@ -286,6 +293,15 @@ func load_game() -> bool:
 	potions = int(data.potions)
 	slain = int(data.slain)
 	deaths = int(data.deaths)
+	if int(data.version) < 3:
+		# The second version had rooms, which tunnels can't be made from. Pay back any rooms bought.
+		reverie = FIRST_NIGHT_REVERIE + int(data.reverie) + 15 * (int(data.room_limit) - 3)
+		phase = "dream"
+		return true
+	reverie = int(data.reverie)
+	level = int(data.level)
+	xp = int(data.xp)
+	layout = DungeonLayout.from_data(data.dungeon)
 	return true
 
 

@@ -1,9 +1,10 @@
 extends Node
 ## A bot plays the game with real key presses.
 ##   godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- <mode>
-## loop:   dream, crawl, return, build a house and road, sleep, until a fourth room is dreamed
+## loop:   dream, crawl, return, build a house and road, sleep, and grow the dungeon
 ## death:  stand still and die; the gold already banked must be kept, the run's lost
 ## mouse:  dream, build a town and change gear with mouse clicks
+## chests: kills fill the chests and opening one empties them
 ## chase:  monsters must be able to reach the hero across a whole dungeon
 ## duels:  fight many skeletons skilfully and by mashing, and report how each goes
 
@@ -24,6 +25,7 @@ func _run(mode: String) -> void:
 		"death": await _death()
 		"mouse": await _mouse()
 		"chase": await _chase()
+		"chests": await _chests()
 		"duels": await _duels()
 	DirAccess.remove_absolute(Game.save_path)
 	print("%s: %s" % [mode.to_upper(), "FAILED" if _failed else "PASS"])
@@ -33,96 +35,95 @@ func _run(mode: String) -> void:
 func _loop() -> void:
 	Game.new_game()
 	await _scene("Dream")
-	var dream = get_tree().current_scene
-	# A skeleton room ahead of the cave mouth, treasure to its left, more skeletons to its right.
-	await _place(KEY_1, Vector2i(15, 12))
-	await _place(KEY_4, Vector2i(8, 12))
-	await _place(KEY_1, Vector2i(22, 12))
-	_expect(Game.layout.room_count() == 3, "placed three rooms with the keyboard")
-	await _tap(KEY_ENTER)
-	_expect(not Game.is_changing() and dream._hint.text != "", "can't wake with rooms unconnected")
-	await _tunnel(Vector2i(15, 18), Vector2i(15, 12))
-	await _tunnel(Vector2i(15, 12), Vector2i(8, 12))
-	await _tunnel(Vector2i(15, 12), Vector2i(22, 12))
-	_expect(Game.layout.unreachable_rooms().is_empty(), "joined them with tunnels")
-	for i in 12:
+	# A tunnel north from the cave mouth, digging with the keys.
+	await _tap(KEY_1)
+	for y in range(16, 8, -1):
+		await _cursor_to(Vector2i(15, y))
+		await _tap(KEY_SPACE)
+	await _place(KEY_2, Vector2i(15, 13))
+	await _place(KEY_2, Vector2i(15, 10))
+	await _place(KEY_5, Vector2i(15, 9))
+	_expect(Game.layout.tunnels.size() == 8 and Game.layout.things.size() == 3 and Game.reverie == 30 - 8 - 15, "dug and placed with the keyboard")
+	var next_y := 8
+	for i in 14:
 		await _tap(KEY_ENTER)
 		await _scene("Crawl")
 		var had := Game.gold
+		var reverie_before := Game.reverie
 		await _crawl()
 		await _scene("Town")
-		print("  day %d: gold %d -> %d, %d reverie, gear %s%s" % [Game.day, had, Game.gold, Game.reverie, Game.gear, " (died)" if Game.hero_died else ""])
 		if Game.hero_died:
 			_expect(Game.gold == had, "death keeps banked gold")
 			await _seconds(2.6)
 		if Game.gold >= 104 and not Game.town.is_working("house"):
-			var town = get_tree().current_scene
-			await _tap(KEY_B)
-			_expect(town.building, "B opens building")
-			var before := Game.gold
-			await _tap(KEY_2)
-			await _cursor_to(town, Vector2i(10, 4))
-			await _tap(KEY_SPACE)
-			_expect(Game.max_hearts() - int(Game.item("charm").get("hearts", 0)) == 3, "the house does nothing without a road")
-			await _tap(KEY_1)
-			for x: int in [9, 8]:
-				await _cursor_to(town, Vector2i(x, 4))
-				await _tap(KEY_SPACE)
-			_expect(Game.town.is_working("house") and Game.gold == before - 102, "house and two road tiles cost 102")
-			await _tap(KEY_B)
-			await _frames(5)
+			await _build_house()
 		await _walk(Vector3(1.8, 0, -1.8))
 		await _tap(KEY_E)
 		await _scene("Dream")
-		_expect(Game.layout.room_count() >= 3, "last night's dungeon is remembered")
-		if Game.reverie >= Game.next_room_cost():
-			get_tree().current_scene.grow()
-		if Game.town.is_working("house") and Game.room_limit > 3:
-			await _place(KEY_3, Vector2i(15, 5))
-			await _tunnel(Vector2i(15, 12), Vector2i(15, 5))
-			_expect(Game.layout.room_count() == 4 and Game.layout.unreachable_rooms().is_empty(), "reverie allowed a fourth room")
+		print("  day %d: %d gold, +%d reverie, level %d, %d monsters, gear %s%s" % [Game.day - 1, Game.gold, Game.reverie - reverie_before, Game.level, Game.layout.monster_count(), Game.gear, " (died)" if Game.hero_died else ""])
+		if Game.town.is_working("house") and Game.level >= 3:
 			return
-	_expect(false, "house and fourth room within 12 days")
+		# Grow the dungeon with the night's reverie.
+		for n in 6:
+			if next_y > 1 and Game.reverie >= 1:
+				await _place(KEY_1, Vector2i(15, next_y))
+				next_y -= 1
+		if Game.reverie >= 5:
+			await _place(KEY_2, Vector2i(15, next_y + 1))
+		if Game.reverie >= 5:
+			await _place(KEY_5, Vector2i(15, next_y + 2))
+	_expect(false, "house and level 3 within 14 days")
 
 
-func _place(kind: Key, tile: Vector2i) -> void:
-	await _tap(kind)
-	await _cursor_to(get_tree().current_scene, tile)
+func _build_house() -> void:
+	var town = get_tree().current_scene
+	await _tap(KEY_B)
+	_expect(town.building, "B opens building")
+	var before := Game.gold
+	await _place(KEY_2, Vector2i(10, 4))
+	_expect(not Game.town.is_working("house"), "the house does nothing without a road")
+	await _place(KEY_1, Vector2i(9, 4))
+	await _place(KEY_1, Vector2i(8, 4))
+	_expect(Game.town.is_working("house") and Game.gold == before - 102, "house and two road tiles cost 102")
+	await _tap(KEY_B)
+	await _frames(5)
+
+
+## Chooses a tool by its number key and uses it on a tile.
+func _place(tool: Key, tile: Vector2i) -> void:
+	await _tap(tool)
+	await _cursor_to(tile)
 	await _tap(KEY_SPACE)
 
 
-func _tunnel(from: Vector2i, to: Vector2i) -> void:
-	await _place(KEY_5, from)
-	await _cursor_to(get_tree().current_scene, to)
-	await _tap(KEY_SPACE)
-
-
-func _cursor_to(scene: Node, tile: Vector2i) -> void:
+func _cursor_to(tile: Vector2i) -> void:
 	for i in 60:
-		var d: Vector2i = tile - scene.cursor
+		var d: Vector2i = tile - get_tree().current_scene.cursor
 		if d == Vector2i.ZERO:
 			return
 		await _tap((KEY_D if d.x > 0 else KEY_A) if d.x != 0 else (KEY_S if d.y > 0 else KEY_W))
 	_expect(false, "cursor reached %s" % tile)
 
 
-## A cave mouth joined to one room.
-func _one_room(kind: String, size: int) -> void:
+## A straight tunnel north with these things at its far end, two tiles apart.
+func _simple_dungeon(kinds: Array) -> void:
 	Game.layout = DungeonLayout.new()
-	Game.layout.add_room(DungeonLayout.room_rect(Vector2i(15, 11), size), kind, 3)
-	Game.layout.dig(Game.layout.plan_tunnel(Vector2i(15, 18), Vector2i(15, 11)))
+	for y in range(3, 17):
+		Game.layout.dig(Vector2i(15, y))
+	for i in kinds.size():
+		Game.layout.place(kinds[i], Vector2i(15, 12 - i * 2))
 
 
 func _death() -> void:
 	Game._reset()
 	Game.gold = 40
-	_one_room("warrior", 4)
+	_simple_dungeon(["warrior", "skeleton"])
 	Game.wake_up()
 	await _scene("Crawl")
 	var crawl = get_tree().current_scene
 	crawl._gain(25, crawl.hero.position)
 	Game.gain_item("sword")
-	await _travel(1)
+	await _travel(Vector2i(15, 13))
 	await _scene("Town")
 	_expect(Game.hero_died and Game.gold == 40, "death loses the run's gold and keeps the rest")
 	_expect(Game.gear == ["dagger"] and Game.equipped.weapon == "dagger", "death loses the run's gear")
@@ -132,32 +133,62 @@ func _death() -> void:
 	_expect(get_tree().current_scene.hero.position.distance_to(before) > 1.5, "hero can walk after waking in town")
 
 
-## Monsters must find their way from their room to a hero waiting back at the cave mouth.
+## Kills fill every chest, opening one empties them all, and more kills fill them again.
+func _chests() -> void:
+	Game._reset()
+	_simple_dungeon(["skeleton", "chest", "chest", "mage"])
+	Game.wake_up()
+	await _scene("Crawl")
+	var crawl = get_tree().current_scene
+	var foes := get_tree().get_nodes_in_group("enemies")
+	foes.sort_custom(func(a, b): return a.position.z > b.position.z)
+	_expect(crawl.chest_gold == 0, "chests start empty")
+	crawl.hero.position = crawl.chests[0].node.position + Vector3(0.8, 0, 0.8)
+	await _frames(3)
+	await _tap(KEY_E)
+	_expect(not crawl.chests[0].open, "an empty chest stays shut")
+	foes[0].take_hit(crawl.hero.position, 999, 1.0)
+	_expect(crawl.chest_gold == 15, "a skeleton puts 15 gold in the chests")
+	await _tap(KEY_E)
+	await _seconds(1.0)
+	_expect(crawl.chests[0].open and crawl.carried == 15 and crawl.chest_gold == 0, "opening one empties them all")
+	foes[1].take_hit(crawl.hero.position, 999, 1.0)
+	_expect(crawl.chest_gold == 24, "the next kill fills them again")
+	_expect(Game.xp == 26 and Game.reverie == 30 + 2 + 2 + 2 * int("dream_shard" in Game.gear and Game.equipped.charm == "dream_shard"), "kills give experience, kills and chests give reverie")
+
+
+## Monsters must find their way through winding tunnels to a hero waiting at the cave mouth.
 func _chase() -> void:
 	for kind: String in DungeonLayout.MONSTERS:
 		Game._reset()
-		Game.layout.add_room(Rect2i(4, 3, 6, 6), kind, 3)
-		Game.layout.add_room(Rect2i(20, 6, 5, 5), "treasure", 3)
-		Game.layout.dig(Game.layout.plan_tunnel(Vector2i(15, 18), Vector2i(22, 8)))
-		Game.layout.dig(Game.layout.plan_tunnel(Vector2i(22, 8), Vector2i(6, 6)))
+		var at := Vector2i(15, 16)
+		Game.layout.dig(at)
+		for leg: Array in [[Vector2i.UP, 4], [Vector2i.LEFT, 6], [Vector2i.UP, 5], [Vector2i.RIGHT, 9], [Vector2i.UP, 3]]:
+			for i: int in leg[1]:
+				at += leg[0]
+				Game.layout.dig(at)
+				if i == 2:
+					Game.layout.place("chest", at)
+		for i in 3:
+			Game.layout.place(kind, at - Vector2i(0, -i))
 		get_tree().change_scene_to_file("res://scenes/crawl.tscn")
 		await _scene("Crawl")
 		var hero: Hero = get_tree().current_scene.hero
-		hero.hearts = 999
+		hero.hitpoints = 99999
 		var foes := get_tree().get_nodes_in_group("enemies")
 		for m: Monster in foes:
 			m.state = Monster.State.CHASE
 		var hit := [false]
-		hero.hearts_changed.connect(func(_n: int): hit[0] = true)
+		hero.hitpoints_changed.connect(func(): hit[0] = true)
 		var frames := 0
 		while not hit[0] and frames < 60 * 70:
 			await get_tree().physics_frame
 			frames += 1
-		_expect(hit[0], "%ss cross the whole dungeon and attack (%d s)" % [kind, frames / 60])
+		_expect(hit[0], "%ss cross the whole dungeon, past chests, and attack (%d s)" % [kind, frames / 60])
 		await _frames(60 * 12)
 		var near := 0
 		for m: Monster in foes:
-			near += int(m.global_position.distance_to(hero.global_position) < 13.0)
+			near += int(m.global_position.distance_to(hero.global_position) < 14.0)
 		_expect(near == foes.size(), "all %d arrive" % foes.size())
 
 
@@ -165,24 +196,25 @@ func _mouse() -> void:
 	Game.new_game()
 	await _scene("Dream")
 	var dream = get_tree().current_scene
-	await _click(dream._size_buttons[4].get_global_rect().get_center())
-	await _click(_on_screen(Vector2i(15, 11)))
-	await _click(dream._tool_buttons["treasure"].get_global_rect().get_center())
-	await _click(_on_screen(Vector2i(8, 12)))
-	_expect(Game.layout.rooms.size() == 3 and Game.layout.rooms[1].rect.size.x == 4 and Game.layout.rooms[2].kind == "treasure", "clicking places the chosen rooms")
-	await _click(dream._tool_buttons["tunnel"].get_global_rect().get_center())
-	await _drag(_on_screen(Vector2i(15, 18)), _on_screen(Vector2i(15, 12)))
-	_expect(Game.layout.unreachable_rooms().size() == 1, "dragging digs a tunnel")
+	await _drag(_on_screen(Vector2i(15, 16)), _on_screen(Vector2i(15, 11)), 3)
+	_expect(Game.layout.tunnels.size() == 6 and Game.reverie == 24, "a quick drag digs without gaps")
+	await _click(dream._tool_buttons["mage"].get_global_rect().get_center())
 	await _click(_on_screen(Vector2i(15, 12)))
-	await _click(_on_screen(Vector2i(8, 12)))
-	_expect(Game.layout.unreachable_rooms().is_empty(), "clicking both ends digs a tunnel")
-	await _click(_on_screen(Vector2i(8, 12)), MOUSE_BUTTON_RIGHT)
-	_expect(Game.layout.room_count() == 1, "right-click erases a room")
+	await _click(dream._tool_buttons["chest"].get_global_rect().get_center())
+	await _click(_on_screen(Vector2i(15, 11)))
+	_expect(Game.layout.things == {Vector2i(15, 12): "mage", Vector2i(15, 11): "chest"} and Game.reverie == 12, "clicking places monsters and chests")
+	await _click(_on_screen(Vector2i(15, 11)), MOUSE_BUTTON_RIGHT)
+	_expect(Game.layout.things.size() == 1 and Game.reverie == 17, "right-click erases and pays back")
 	await _click(dream._wake.get_global_rect().get_center())
 	await _scene("Crawl")
 	var hero: Hero = get_tree().current_scene.hero
-	await _click(get_viewport().get_visible_rect().size * Vector2(0.9, 0.5))
-	_expect(hero.state == Hero.State.ATTACK and hero._facing.x > 0.8, "clicking swings toward the cursor")
+	await _walk(Vector3(0, 0, -4))
+	var foe: Monster = get_tree().get_nodes_in_group("enemies")[0]
+	foe.global_position = hero.global_position + Vector3(-3, 0, 2)
+	await _frames(2)
+	await _click(get_viewport().get_visible_rect().size * Vector2(0.9, 0.3))
+	_expect(hero.state == Hero.State.ATTACK and hero._facing.x < -0.5, "clicking swings at the closest enemy, not the cursor")
+	foe.queue_free()
 	await _tap(KEY_ESCAPE)
 	_expect(get_tree().paused, "Esc pauses")
 	await _click(Game._pause_menu.find_child("Resume", true, false).get_global_rect().get_center())
@@ -204,19 +236,16 @@ func _mouse() -> void:
 	var town = get_tree().current_scene
 	await _tap(KEY_B)
 	await _seconds(1.5)
-	await _drag(_on_town(Vector2i(8, 4)), _on_town(Vector2i(12, 4)))
+	await _drag(_on_town(Vector2i(8, 4)), _on_town(Vector2i(12, 4)), 40)
 	_expect(Game.town.roads.size() == 5 and Game.gold == 495, "dragging lays road at 1 gold a tile")
 	await _click(town._tool_buttons["blacksmith"].get_global_rect().get_center())
 	await _click(_on_town(Vector2i(10, 5)))
 	_expect(Game.town.is_working("blacksmith"), "clicking builds on the road")
 	await _tap(KEY_B)
-	await _walk(_in_front_of(Vector2i(10, 5)))
+	await _walk(Vector3(3.5, 0, 0) * 3.0)
+	var damage := Game.weapon_damage()
 	await _tap(KEY_E)
-	_expect(Game.weapon_damage() == 5, "the blacksmith sharpens")
-
-
-func _in_front_of(corner: Vector2i) -> Vector3:
-	return Vector3(corner.x - 7 + 0.5, 0, corner.y - 4 - 1) * 3.0
+	_expect(Game.weapon_damage() == damage + 5, "the blacksmith sharpens")
 
 
 func _on_town(tile: Vector2i) -> Vector2:
@@ -235,12 +264,12 @@ func _click(at: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		await _frames(2)
 
 
-func _drag(from: Vector2, to: Vector2) -> void:
+func _drag(from: Vector2, to: Vector2, moves: int) -> void:
 	_point(from)
 	await _frames(1)
 	_button(from, MOUSE_BUTTON_LEFT, true)
-	for i in 41:
-		_point(from.lerp(to, i / 40.0), MOUSE_BUTTON_MASK_LEFT)
+	for i in moves + 1:
+		_point(from.lerp(to, float(i) / moves), MOUSE_BUTTON_MASK_LEFT)
 		await _frames(1)
 	_button(to, MOUSE_BUTTON_LEFT, false)
 	await _frames(2)
@@ -264,79 +293,80 @@ func _button(at: Vector2, button: MouseButton, down: bool) -> void:
 
 
 func _duels() -> void:
-	# [room, size, weapon, whether a careful player should usually win]
-	for match_up: Array in [["skeleton", 3, "dagger", true], ["skeleton", 4, "dagger", true], ["mage", 3, "dagger", true], ["warrior", 3, "dagger", false], ["warrior", 3, "sword", true], ["mage", 4, "sword", false], ["skeleton", 6, "greatsword", false]]:
+	# [monsters, weapon, whether a careful player should usually win]
+	for match_up: Array in [[["skeleton"], "dagger", true], [["skeleton", "skeleton"], "dagger", true], [["mage"], "dagger", true], [["warrior"], "dagger", false], [["warrior"], "sword", true], [["skeleton", "mage", "skeleton"], "sword", true], [["warrior", "mage", "warrior", "skeleton", "mage"], "greatsword", false]]:
 		for careful: bool in [true, false]:
 			var wins := 0
-			var hearts := 0
+			var left := 0
 			var rounds := 8
 			var time := 0.0
 			for i in rounds:
 				Game._reset()
-				if match_up[2] != "dagger":
-					Game.gain_item(match_up[2])
-				_one_room(match_up[0], match_up[1])
+				if match_up[1] != "dagger":
+					Game.gain_item(match_up[1])
+				_simple_dungeon(match_up[0])
 				Game.phase = "crawl"
 				get_tree().change_scene_to_file("res://scenes/crawl.tscn")
 				await _scene("Crawl")
 				seed(i)
 				var hero: Hero = get_tree().current_scene.hero
-				await _travel(1)
 				var began := Engine.get_physics_frames()
-				await _fight(careful)
+				await _travel(Vector2i(15, 3), careful)
 				time += (Engine.get_physics_frames() - began) / 60.0
-				if hero.hearts > 0:
+				if hero.hitpoints > 0:
 					wins += 1
-					hearts += hero.hearts
+					left += hero.hitpoints
 				else:
 					await _scene("Town")
-			print("  %d %s, %s, %s: won %d of %d, %.1f hearts left, %.0f s" % [DungeonLayout.MONSTERS_BY_SIZE[match_up[1]], match_up[0], match_up[2], "dodging" if careful else "mashing", wins, rounds, float(hearts) / maxi(wins, 1), time / rounds])
-			if careful and match_up[3]:
+			print("  %s, %s, %s: won %d of %d, %d hitpoints left, %.0f s" % [" + ".join(match_up[0]), match_up[1], "dodging" if careful else "mashing", wins, rounds, left / maxi(wins, 1), time / rounds])
+			if careful and match_up[2]:
 				_expect(wins >= rounds * 0.75, "a careful player usually wins that")
 
 
+## Clears the dungeon, then opens every chest, best first cash-in at the end, and leaves.
 func _crawl() -> void:
 	var crawl = get_tree().current_scene
 	var layout: DungeonLayout = Game.layout
-	var order := range(1, layout.rooms.size())
-	order.sort_custom(func(a: int, b: int): return layout.rooms[a].kind != "treasure" and layout.rooms[b].kind == "treasure")
-	for i: int in order:
-		await _travel(i)
-		if layout.monster_count(layout.rooms[i]) > 0:
-			await _fight(true)
-		else:
-			await _walk(DungeonView.rect_center(layout.rooms[i].rect) + Vector3(0, 0, 0.9))
-			await _tap(KEY_E)
-			await _seconds(1.0)
-		if crawl.hero.state == Hero.State.DEAD:
-			return
-	_expect(crawl.carried >= layout.total_gold(), "collected all %d gold" % layout.total_gold())
-	await _travel(0)
+	var full := 0
+	for t: Vector2i in layout.things:
+		if DungeonLayout.MONSTERS.has(layout.things[t]):
+			full += DungeonLayout.MONSTERS[layout.things[t]].chest_gold
+	for kind_is_chest: bool in [false, true]:
+		for t: Vector2i in layout.things:
+			if (layout.things[t] == "chest") != kind_is_chest:
+				continue
+			await _travel(t, true)
+			if crawl.hero.state == Hero.State.DEAD:
+				return
+			if kind_is_chest and crawl.chest_gold > 0:
+				await _tap(KEY_E)
+				await _seconds(1.0)
+	_expect(crawl.carried >= full, "collected all %d gold" % full)
+	await _travel(DungeonLayout.ENTRANCE.get_center(), true)
 	await _walk(DungeonView.exit_point() + Vector3(0, 0, -1.6))
 	await _tap(KEY_E)
 
 
-## Walks tile to tile until inside a room.
-func _travel(room: int) -> void:
-	var hero: Hero = get_tree().current_scene.hero
-	var goal: Vector2i = Game.layout.rooms[room].rect.get_center()
+## Walks tile to tile, fighting whatever wakes up. With fight off, just walks.
+func _travel(goal: Vector2i, careful = null) -> void:
 	var paths: Dictionary = Game.layout.paths_to(goal)
-	for i in 200:
+	for i in 300:
+		var hero: Hero = get_tree().current_scene.hero
+		if careful != null:
+			await _fight(careful)
 		if hero.state == Hero.State.DEAD:
 			return
 		var here := DungeonView.tile_at(hero.position)
-		if Game.layout.region_at(here) == room:
+		if here == goal:
 			return
-		if DungeonView.tile_center(here).distance_to(hero.position) > 0.8 and i == 0:
-			await _walk(DungeonView.tile_center(here))
 		await _walk(DungeonView.tile_center(paths[here]))
-	_expect(false, "travelled to room %d" % room)
+	_expect(false, "travelled to %s" % goal)
 
 
 func _fight(careful: bool) -> void:
 	var hero: Hero = get_tree().current_scene.hero
 	var frames := 0
-	while hero.hearts > 0 and frames < 5400:
+	while hero.hitpoints > 0 and frames < 5400:
 		var foe: Monster = null
 		var threat: Monster = null
 		for e: Monster in get_tree().get_nodes_in_group("enemies"):

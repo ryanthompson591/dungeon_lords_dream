@@ -56,7 +56,7 @@ func _input(event: InputEvent) -> void:
 
 func refresh() -> void:
 	var weapon := Game.item("weapon")
-	var lines := ["Hearts: %d" % Game.max_hearts(), "Damage: %d" % Game.weapon_damage(), "Reach: %.1f m" % weapon.reach]
+	var lines := ["Level %d" % Game.level, "Experience: %d of %d" % [Game.xp, Game.xp_needed()], "Hitpoints: %d" % Game.max_hitpoints(), "Damage: %d" % Game.weapon_damage(), "Reach: %.1f m" % weapon.reach]
 	lines.append("Shield blocks: %d per crawl" % Game.guard())
 	lines.append("Potions: %d of %d" % [Game.potions, Game.MOST_POTIONS])
 	lines.append("")
@@ -81,7 +81,7 @@ func refresh() -> void:
 		for id: String in owned:
 			var worn: bool = Game.equipped[slot] == id
 			var extra: int = Game.sharpened.get(id, 0)
-			var text := "%s%s%s\n%s" % ["Wearing:  " if worn else "", Items.ALL[id].name, "  +%d" % extra if extra else "", Items.describe(id)]
+			var text := "%s%s%s\n%s" % ["Wearing:  " if worn else "", Items.ALL[id].name, "  +%d" % (extra * Game.SHARPEN_DAMAGE) if extra else "", Items.describe(id)]
 			var b := Ui.button(text, _wear.bind(id))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.add_theme_font_size_override("font_size", 19)

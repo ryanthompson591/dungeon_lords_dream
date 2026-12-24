@@ -1,6 +1,6 @@
 class_name Monster
 extends CharacterBody3D
-## A monster that lies dormant until the hero enters its room, then hunts him. Skeletons, warriors
+## A monster that lies dormant until the hero comes near, then hunts him. Skeletons, warriors
 ## and mages are this script with different numbers: see the scenes in scenes/monsters.
 ## Every attack is telegraphed by a red patch on the floor, so it can always be dodged.
 
@@ -10,8 +10,10 @@ enum State { DORMANT, RISING, CHASE, WINDUP, RECOVER, STAGGER, DEAD }
 
 @export var kind := "skeleton" # A key of DungeonLayout.MONSTERS.
 @export var weapon := "Skeleton_Blade"
-@export var health := 5
-@export var damage := 1
+@export var health := 45
+@export var damage := 20
+## How many tiles away it notices the hero, if it can see him.
+@export var notice_tiles := 3
 @export var speed := 3.6
 @export var attack_range := 2.1
 @export var attack_half_angle := 65.0
@@ -28,9 +30,8 @@ enum State { DORMANT, RISING, CHASE, WINDUP, RECOVER, STAGGER, DEAD }
 
 const MOST_ATTACKING := 2 # Others hold back while this many are mid-swing.
 
-var layout: DungeonLayout
 var paths := {} # Tile -> next tile toward the hero, shared by the whole crawl.
-var room := 0
+var steps := {} # Tile -> how many tiles from the hero.
 var state := State.DORMANT
 
 var _timer := 0.0
@@ -74,7 +75,7 @@ func _physics_process(delta: float) -> void:
 	var move := Vector3.ZERO
 	match state:
 		State.DORMANT:
-			if hero.state != Hero.State.DEAD and _hero_in_room(hero):
+			if hero.state != Hero.State.DEAD and _notices(hero):
 				state = State.RISING
 				_timer = 1.25
 				_anim.play("Skeletons_Awaken_Floor", 0.1, 2.3 / 1.25)
@@ -113,6 +114,9 @@ func _physics_process(delta: float) -> void:
 func take_hit(from: Vector3, amount: int, push: float) -> void:
 	if state == State.DEAD:
 		return
+	if state == State.DORMANT:
+		state = State.STAGGER
+		_timer = stagger_time
 	health -= amount
 	_push = Hero._flat(global_position - from).normalized() * push
 	Sfx.play("hit")
@@ -120,7 +124,7 @@ func take_hit(from: Vector3, amount: int, push: float) -> void:
 	var big := push > 7.0
 	Fx.float_text(get_parent(), global_position + Vector3(randf_range(-0.5, 0.5), 2.2, 0), str(amount), Color("ff9a3c") if big else Color.WHITE, 1.35 if big else 1.0)
 	Fx.flash(_model)
-	Fx.burst(get_parent(), global_position + Vector3.UP * 1.2, Color("efe6cf"), mini(6 + 4 * amount, 26))
+	Fx.burst(get_parent(), global_position + Vector3.UP * 1.2, Color("efe6cf"), mini(6 + amount / 3, 26))
 	if health <= 0:
 		_die()
 		return
@@ -137,7 +141,6 @@ func take_hit(from: Vector3, amount: int, push: float) -> void:
 ## Chooses to attack, close in or back off. Returns how to move.
 func _hunt(hero: Hero) -> Vector3:
 	var gap := Hero._flat(hero.global_position - global_position)
-	var same_room := _hero_in_room(hero) or gap.length() < attack_range
 	if bolt_range > 0:
 		if gap.length() < bolt_range and _can_see(hero):
 			_facing = gap.normalized()
@@ -147,7 +150,7 @@ func _hunt(hero: Hero) -> Vector3:
 			if _may_attack():
 				_wind_up(windup_time)
 			return Vector3.ZERO
-	elif gap.length() < attack_range * 0.85 and same_room and _can_see(hero):
+	elif gap.length() < attack_range * 0.85 and _can_see(hero):
 		_facing = gap.normalized()
 		if _may_attack():
 			_wind_up(windup_time)
@@ -171,8 +174,9 @@ func _may_attack() -> bool:
 	return busy < MOST_ATTACKING
 
 
-func _hero_in_room(hero: Hero) -> bool:
-	return layout.region_at(DungeonView.tile_at(hero.global_position)) == room
+func _notices(hero: Hero) -> bool:
+	var away: int = steps.get(DungeonView.tile_at(global_position), 1000)
+	return away <= 1 or (away <= notice_tiles and _can_see(hero))
 
 
 func _can_see(hero: Hero) -> bool:
@@ -237,29 +241,18 @@ func _die() -> void:
 	died.emit(self)
 
 
-## Walks straight at the hero in the same room or tunnel stretch, otherwise follows the paths.
+## Walks straight at the hero when nothing is in the way, otherwise tile by tile along the path.
 func _next_point(goal: Vector3) -> Vector3:
-	var here := DungeonView.tile_at(global_position)
-	var region := layout.region_at(here)
-	if here == DungeonView.tile_at(goal) or (region >= 0 and region == layout.region_at(DungeonView.tile_at(goal))):
+	var aside := Hero._flat(goal - global_position).normalized().rotated(Vector3.UP, PI / 2) * 0.5
+	var space := get_world_3d().direct_space_state
+	var clear := true
+	for s: float in [-1.0, 1.0]:
+		var ray := PhysicsRayQueryParameters3D.create(global_position + aside * s + Vector3.UP, goal + aside * s + Vector3.UP, 1)
+		clear = clear and space.intersect_ray(ray).is_empty()
+	if clear:
 		return goal
-	# Look ahead along the path to the first doorway, or the next tile of a tunnel.
-	var from := here
-	var to: Vector2i = paths.get(from, from)
-	while region >= 0 and to != from and layout.region_at(to) == region:
-		from = to
-		to = paths.get(from, from)
-	var a := DungeonView.tile_center(from)
-	var b := DungeonView.tile_center(to)
-	if layout.region_at(from) == layout.region_at(to):
-		return b
-	var dir := (b - a).normalized()
-	var door := (a + b) / 2.0
-	var from_door := global_position - door
-	var sideways := Hero._flat(from_door - dir * from_door.dot(dir))
-	if sideways.length() > 0.4 and from_door.dot(dir) < -0.9:
-		return door - dir * 1.4
-	return door + dir * 1.6
+	var here := DungeonView.tile_at(global_position)
+	return DungeonView.tile_center(paths.get(here, here))
 
 
 static func _lane(length: float) -> ArrayMesh:

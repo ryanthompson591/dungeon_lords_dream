@@ -3,7 +3,7 @@ extends CharacterBody3D
 ## The player: movement, a three-hit combo and a dodge roll. Tune the feel here.
 ## Damage, reach and pace come from the equipped weapon (see items.gd).
 
-signal hearts_changed(now: int)
+signal hitpoints_changed
 signal died
 signal guard_changed
 signal drank_potion
@@ -15,23 +15,26 @@ enum State { MOVE, ATTACK, DODGE, HURT, LOCKED, DEAD }
 @export var dodge_time := 0.36
 @export var dodge_cooldown := 0.25
 @export_range(10, 180) var attack_half_angle := 75.0
-## How far a gamepad or keyboard swing will turn to face an enemy.
-@export var aim_assist_range := 4.0
+## Swings turn to face the closest enemy within this range.
+@export var aim_range := 6.0
 @export var hurt_time := 0.3
 @export var invincible_after_hit := 0.9
 
 const COMBO: Array[Dictionary] = [
 	{"anim": "1H_Melee_Attack_Slice_Diagonal", "heavy_anim": "2H_Melee_Attack_Slice", "time": 0.42, "damage": 1.0, "push": 5.0, "lunge": 4.0},
 	{"anim": "1H_Melee_Attack_Slice_Horizontal", "heavy_anim": "2H_Melee_Attack_Slice", "time": 0.42, "damage": 1.0, "push": 5.0, "lunge": 4.0},
-	{"anim": "1H_Melee_Attack_Chop", "heavy_anim": "2H_Melee_Attack_Chop", "time": 0.58, "damage": 1.5, "push": 10.0, "lunge": 6.0},
+	{"anim": "1H_Melee_Attack_Chop", "heavy_anim": "2H_Melee_Attack_Chop", "time": 0.58, "damage": 2.0, "push": 10.0, "lunge": 6.0},
 ]
 const HIT_POINT := 0.4 # How far through a swing the sword connects.
 const COMBO_WINDOW := 0.35
+const DAMAGE_SPREAD := 0.15 # Hits vary by this much either way.
+const LEVEL_UP_HEALS := 30
+const BLESSED_HITPOINTS := 30
 const INPUT_BUFFER := 0.18
 
 var can_fight := true
-var max_hearts := 3
-var hearts := 3
+var max_hitpoints := 100
+var hitpoints := 100
 var guard_used := 0
 var blessed := false # The church: death lets go once per crawl.
 var state := State.MOVE
@@ -46,8 +49,6 @@ var _invincible := 0.0
 var _push := Vector3.ZERO
 var _attack_buffer := 0.0
 var _dodge_buffer := 0.0
-var _mouse_attack := false
-var _click_at := Vector2.ZERO
 
 @onready var _model: Node3D = $Model
 @onready var _anim: AnimationPlayer = $Model.find_child("AnimationPlayer", true, false)
@@ -55,8 +56,8 @@ var _click_at := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group("hero")
-	max_hearts = Game.max_hearts()
-	hearts = max_hearts
+	max_hitpoints = Game.max_hitpoints()
+	hitpoints = max_hitpoints
 	HeroGear.dress(_model, can_fight)
 	Game.gear_changed.connect(_on_gear_changed)
 	Fx.loop(_anim, ["Idle", "Running_A"])
@@ -66,9 +67,6 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("attack"):
 		_attack_buffer = INPUT_BUFFER
-		_mouse_attack = event is InputEventMouseButton
-		if _mouse_attack:
-			_click_at = event.position
 	elif event.is_action_pressed("dodge"):
 		_dodge_buffer = INPUT_BUFFER
 	elif event.is_action_pressed("potion"):
@@ -139,19 +137,20 @@ func take_hit(from: Vector3, damage := 1) -> void:
 		Sfx.play("hammer")
 		Fx.float_text(get_parent(), global_position + Vector3.UP * 2.2, "Blocked", Color("9fd0ff"))
 		return
-	hearts = maxi(hearts - damage, 0)
-	if hearts == 0 and blessed:
+	hitpoints = maxi(hitpoints - damage, 0)
+	Fx.float_text(get_parent(), global_position + Vector3.UP * 2.2, "-%d" % damage, Color("ff6a5e"))
+	if hitpoints == 0 and blessed:
 		blessed = false
-		hearts = 1
+		hitpoints = BLESSED_HITPOINTS
 		Sfx.play("fanfare")
 		Fx.float_text(get_parent(), global_position + Vector3.UP * 2.2, "Not yet", Color("fff3b0"))
 		Fx.burst(get_parent(), global_position + Vector3.UP, Color("fff3b0"), 30, 8.0)
-	hearts_changed.emit(hearts)
+	hitpoints_changed.emit()
 	Sfx.play("hurt")
 	Fx.flash(_model, Color("ff5050"))
 	Fx.burst(get_parent(), global_position + Vector3.UP, Color("d8434f"), 10)
 	Fx.hit_stop(self, 0.09)
-	if hearts == 0:
+	if hitpoints == 0:
 		state = State.DEAD
 		collision_layer = 0
 		_play("Death_A", 1.0, true)
@@ -177,6 +176,16 @@ func lock(anim := "Idle") -> void:
 func unlock() -> void:
 	if state == State.LOCKED:
 		state = State.MOVE
+
+
+func heal(amount: int) -> void:
+	hitpoints = mini(hitpoints + amount, max_hitpoints)
+	hitpoints_changed.emit()
+
+
+func on_level_up() -> void:
+	max_hitpoints = Game.max_hitpoints()
+	heal(LEVEL_UP_HEALS)
 
 
 func face(point: Vector3) -> void:
@@ -220,40 +229,31 @@ func _swing_time(step: Dictionary) -> float:
 
 
 func _drink() -> void:
-	if not can_fight or not state in [State.MOVE, State.HURT] or Game.potions <= 0 or hearts >= max_hearts:
+	if not can_fight or not state in [State.MOVE, State.HURT] or Game.potions <= 0 or hitpoints >= max_hitpoints:
 		return
 	Game.potions -= 1
-	hearts = mini(hearts + Game.POTION_HEALS, max_hearts)
+	heal(Game.POTION_HEALS)
 	Sfx.play("chest", -4, 0.2)
 	Fx.burst(get_parent(), global_position + Vector3.UP, Color("5fe08a"), 18)
-	hearts_changed.emit(hearts)
 	drank_potion.emit()
 
 
 func _on_gear_changed() -> void:
 	HeroGear.dress(_model, can_fight)
-	max_hearts = Game.max_hearts()
-	hearts = mini(hearts, max_hearts)
-	hearts_changed.emit(hearts)
+	max_hitpoints = Game.max_hitpoints()
+	hitpoints = mini(hitpoints, max_hitpoints)
+	hitpoints_changed.emit()
 	guard_changed.emit()
 
 
+## Turns to the closest enemy in reach of a step or two, or keeps facing the way he is going.
 func _aim() -> void:
-	if _mouse_attack:
-		var camera := get_viewport().get_camera_3d()
-		var hit = Plane(Vector3.UP, global_position.y).intersects_ray(camera.project_ray_origin(_click_at), camera.project_ray_normal(_click_at))
-		if hit != null:
-			face(hit)
-		return
-	var best := aim_assist_range
-	var target: Node3D = null
+	var best := aim_range
 	for e: Node3D in get_tree().get_nodes_in_group("enemies"):
 		var d := _flat(e.global_position - global_position)
-		if d.length() < best and _facing.angle_to(d) < deg_to_rad(100):
+		if d.length() < best and _clear_line(e):
 			best = d.length()
-			target = e
-	if target:
-		face(target.global_position)
+			face(e.global_position)
 
 
 func _swing_connects(step: Dictionary) -> void:
@@ -261,7 +261,7 @@ func _swing_connects(step: Dictionary) -> void:
 	for e: Node3D in get_tree().get_nodes_in_group("enemies"):
 		var d := _flat(e.global_position - global_position)
 		if d.length() <= Game.item("weapon").reach and (d.length() < 0.6 or _facing.angle_to(d) <= deg_to_rad(attack_half_angle)) and _clear_line(e):
-			e.take_hit(global_position, ceili(Game.weapon_damage() * step.damage), step.push)
+			e.take_hit(global_position, maxi(roundi(Game.weapon_damage() * step.damage * randf_range(1.0 - DAMAGE_SPREAD, 1.0 + DAMAGE_SPREAD)), 1), step.push)
 			landed = true
 	if landed:
 		Fx.hit_stop(self, 0.03 + 0.05 * step.damage)

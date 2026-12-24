@@ -9,10 +9,12 @@ const MONSTER_SCENES := {
 }
 
 var carried := 0
-var danger_slain := 0 # Raises what unopened chests are worth.
+var chest_gold := 0 # In every chest. Kills add to it; opening any chest empties them all.
+var danger_slain := 0 # Since a chest was last opened. Improves the gear inside.
 var hero: Hero
 var chests: Array[Dictionary] = []
 var paths := {} # Tile -> next tile toward the hero.
+var steps := {} # Tile -> how many tiles from the hero.
 var _hero_tile := Vector2i(-1, -1)
 var _ending := false
 var _rng := RandomNumberGenerator.new()
@@ -29,42 +31,33 @@ func _ready() -> void:
 	hero.position = Vector3(0, 0, 2)
 	add_child(hero)
 	hero.blessed = Game.town.is_working("church")
-	hero.hearts_changed.connect(func(_now: int): _show_hero())
+	hero.hitpoints_changed.connect(_show_hero)
 	hero.guard_changed.connect(_show_hero)
 	hero.drank_potion.connect(_show_hero)
 	hero.died.connect(_on_hero_died)
 	_camera.target = hero
 	_camera.snap()
-	for i in range(1, layout.rooms.size()):
-		_fill_room(i)
+	for tile: Vector2i in layout.things:
+		_add_thing(tile, layout.things[tile])
 	_add_exit_glow()
 	_add_lantern()
 	_show_hero()
 	_show_gold()
 	_track_hero()
-	_hud.say("Your dream was real. \nSlay what guards it, loot it, and get out alive.")
+	_hud.say("Your dream was real. \nKills fill the chests with gold. Open one, and get out alive.")
 
 
-func _fill_room(index: int) -> void:
-	var layout: DungeonLayout = Game.layout
-	var room := layout.rooms[index]
-	var center := DungeonView.rect_center(room.rect)
-	var spread: float = (room.rect.size.x - 1) * DungeonView.TILE * 0.28
-	var monsters := layout.monster_count(room)
-	for n in monsters:
-		var m: Monster = MONSTER_SCENES[room.kind].instantiate()
-		m.layout = layout
-		m.room = index
-		m.position = center + (Vector3.ZERO if monsters == 1 else Vector3(spread, 0, 0).rotated(Vector3.UP, TAU * n / monsters + 0.5))
-		m.died.connect(_on_monster_died)
-		add_child(m)
-	var count := layout.chest_count(room)
-	for n in count:
-		var at := center + Vector3((n - (count - 1) / 2.0) * 4.5, 0, -1)
-		var node := _view.piece("chest_gold", at)
-		node.scale = Vector3.ONE * 1.15
-		_view._solid(at + Vector3(0, 0.6, 0), Vector3(2, 1.2, 1.4))
+func _add_thing(tile: Vector2i, kind: String) -> void:
+	if kind == DungeonLayout.CHEST:
+		var spot := _view.chest_spot(tile)
+		var node := _view.piece("chest_gold", spot[0], spot[1])
+		_view._solid(spot[0] + Vector3(0, 0.6, 0), Vector3(1.7, 1.2, 1.1), spot[1])
 		chests.append({"node": node, "open": false})
+		return
+	var m: Monster = MONSTER_SCENES[kind].instantiate()
+	m.position = DungeonView.tile_center(tile)
+	m.died.connect(_on_monster_died)
+	add_child(m)
 
 
 func _process(_delta: float) -> void:
@@ -73,7 +66,7 @@ func _process(_delta: float) -> void:
 	if _ending:
 		_hud.set_prompt("")
 	elif not chest.is_empty():
-		_hud.set_prompt("E   Open the chest")
+		_hud.set_prompt("E   Open the chest (%d gold)" % _chest_value() if chest_gold > 0 else "Empty. Kills fill the chests with gold.")
 	elif _at_exit():
 		_hud.set_prompt("E   Leave with %d gold" % carried if carried > 0 else "E   Leave with nothing")
 	else:
@@ -85,7 +78,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var chest := _chest_in_reach()
 	if not chest.is_empty():
-		_open(chest)
+		if chest_gold > 0:
+			_open(chest)
+		else:
+			Sfx.play("deny")
 	elif _at_exit():
 		_ending = true
 		hero.lock()
@@ -98,9 +94,11 @@ func _track_hero() -> void:
 		return
 	_hero_tile = tile
 	_view.focus(hero.global_position)
-	paths = Game.layout.paths_to(tile)
+	steps = {}
+	paths = Game.layout.paths_to(tile, steps)
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
 		m.paths = paths
+		m.steps = steps
 
 
 func _chest_in_reach() -> Dictionary:
@@ -119,7 +117,7 @@ func _near(point: Vector3) -> bool:
 
 
 func _chest_value() -> int:
-	return roundi(DungeonLayout.chest_gold(danger_slain) * (1.0 + Game.item("charm").get("gold_bonus", 0.0)))
+	return roundi(chest_gold * (1.0 + Game.item("charm").get("gold_bonus", 0.0)))
 
 
 func _open(chest: Dictionary) -> void:
@@ -132,10 +130,14 @@ func _open(chest: Dictionary) -> void:
 	create_tween().tween_property(lid, "rotation:x", deg_to_rad(-105), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(0.4).timeout
 	Fx.burst(self, at + Vector3.UP, Ui.GOLD, 26, 8.0, 0.2)
-	var reverie: int = 2 + Game.item("charm").get("chest_reverie", 0)
-	_gain(_chest_value(), at)
+	var reverie: int = Game.REVERIE_PER_CHEST + Game.item("charm").get("chest_reverie", 0)
+	var gold := _chest_value()
+	var danger := danger_slain
+	chest_gold = 0
+	danger_slain = 0
+	_gain(gold, at)
 	_gain_reverie(reverie, at)
-	_give(Items.roll(Game.gear, danger_slain, _rng), at)
+	_give(Items.roll(Game.gear, danger, _rng), at)
 	await get_tree().create_timer(0.3).timeout
 	hero.unlock()
 
@@ -170,7 +172,7 @@ func _show_gold() -> void:
 
 
 func _show_hero() -> void:
-	_hud.set_hero(hero.hearts, hero.max_hearts, hero.guard_left(), Game.potions)
+	_hud.set_hero(hero.hitpoints, hero.max_hitpoints, hero.guard_left(), Game.potions)
 	_show_gold()
 
 
@@ -179,8 +181,17 @@ func _on_monster_died(m: Monster) -> void:
 	_camera.shake(0.3)
 	Game.slain += 1
 	danger_slain += worth.danger
-	_gain(worth.gold, m.global_position)
-	_gain_reverie(worth.reverie + int(Game.town.is_working("guild")), m.global_position)
+	chest_gold += worth.chest_gold
+	var at := m.global_position
+	if not chests.is_empty():
+		Fx.float_text(self, at + Vector3.UP * 2, "+%d to chests" % worth.chest_gold)
+	_gain_reverie(Game.REVERIE_PER_KILL + int(Game.town.is_working("guild")), at)
+	if Game.gain_xp(worth.xp) > 0:
+		hero.on_level_up()
+		Sfx.play("fanfare")
+		Fx.burst(self, hero.global_position + Vector3.UP, Ui.GOLD, 40, 9.0)
+		_hud.say("Level %d!\nMore hitpoints, and you hit harder." % Game.level)
+	_show_hero()
 
 
 func _on_hero_died() -> void:

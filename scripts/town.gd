@@ -127,7 +127,7 @@ func _prompt() -> String:
 		"blacksmith":
 			var extra: int = Game.sharpened.get(Game.equipped.weapon, 0)
 			var name_: String = Game.item("weapon").name
-			return "%s can't get any sharper" % name_ if extra >= Game.MOST_SHARPENED else "E   Sharpen %s: +1 damage (%d gold)" % [name_, _sharpen_cost()]
+			return "%s can't get any sharper" % name_ if extra >= Game.MOST_SHARPENED else "E   Sharpen %s: +%d damage (%d gold)" % [name_, Game.SHARPEN_DAMAGE, _sharpen_cost()]
 		"tavern":
 			return "You can't carry any more potions" if Game.potions >= Game.MOST_POTIONS else "E   Buy a potion (%d gold), carrying %d" % [Game.POTION_COST, Game.potions]
 	return "E   " + TownLayout.BUILDINGS[spot].name

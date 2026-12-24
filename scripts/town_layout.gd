@@ -9,7 +9,7 @@ const FOOTPRINT := 2 # Every building covers 2x2 tiles.
 
 const BUILDINGS := {
 	"house": {"name": "House", "cost": 100, "model": "building_home_A_red", "scale": 6.4,
-		"does": "A real bed: one more heart."},
+		"does": "A real bed: +25 hitpoints."},
 	"blacksmith": {"name": "Blacksmith", "cost": 120, "model": "building_blacksmith_red", "scale": 4.4,
 		"does": "Sharpens your weapons."},
 	"tavern": {"name": "Tavern", "cost": 80, "model": "building_tavern_yellow", "scale": 4.5,
@@ -19,7 +19,7 @@ const BUILDINGS := {
 	"church": {"name": "Church", "cost": 150, "model": "building_church_blue", "scale": 4.8,
 		"does": "Once per crawl, death lets you go."},
 	"guild": {"name": "Adventurers guild", "cost": 200, "model": "building_barracks_green", "scale": 3.8,
-		"does": "+1 Reverie for every monster slain."},
+		"does": "+1 Reverie for each kill."},
 }
 
 var roads := {} # Vector2i -> true

@@ -7,17 +7,17 @@ const STARTING_WEAPON := "dagger"
 ## Weapons: damage per hit, reach in metres, time is swing length (lower is faster).
 ## Shields: guard is how many hits they soak up per crawl. Tier decides how early an item can appear.
 const ALL := {
-	"dagger": {"name": "Rusty dagger", "slot": "weapon", "tier": 0, "damage": 1, "reach": 2.1, "time": 0.8, "model": "dagger"},
-	"sword": {"name": "Soldier's sword", "slot": "weapon", "tier": 1, "damage": 2, "reach": 2.5, "time": 1.0, "model": "sword_1handed"},
-	"axe": {"name": "Woodsman's axe", "slot": "weapon", "tier": 1, "damage": 3, "reach": 2.3, "time": 1.3, "model": "axe_1handed"},
-	"greatsword": {"name": "Greatsword", "slot": "weapon", "tier": 2, "damage": 4, "reach": 3.1, "time": 1.45, "model": "sword_2handed", "two_handed": true},
-	"greataxe": {"name": "Giant's axe", "slot": "weapon", "tier": 3, "damage": 6, "reach": 2.9, "time": 1.75, "model": "axe_2handed", "two_handed": true},
+	"dagger": {"name": "Rusty dagger", "slot": "weapon", "tier": 0, "damage": 10, "reach": 2.1, "time": 0.8, "model": "dagger"},
+	"sword": {"name": "Soldier's sword", "slot": "weapon", "tier": 1, "damage": 20, "reach": 2.5, "time": 1.0, "model": "sword_1handed"},
+	"axe": {"name": "Woodsman's axe", "slot": "weapon", "tier": 1, "damage": 30, "reach": 2.3, "time": 1.3, "model": "axe_1handed"},
+	"greatsword": {"name": "Greatsword", "slot": "weapon", "tier": 2, "damage": 40, "reach": 3.1, "time": 1.45, "model": "sword_2handed", "two_handed": true},
+	"greataxe": {"name": "Giant's axe", "slot": "weapon", "tier": 3, "damage": 60, "reach": 2.9, "time": 1.75, "model": "axe_2handed", "two_handed": true},
 	"round_shield": {"name": "Round shield", "slot": "shield", "tier": 1, "guard": 1, "model": "shield_round"},
 	"knight_shield": {"name": "Knight's shield", "slot": "shield", "tier": 2, "guard": 2, "model": "shield_badge"},
 	"spiked_shield": {"name": "Spiked shield", "slot": "shield", "tier": 3, "guard": 3, "model": "shield_spikes"},
-	"lucky_coin": {"name": "Lucky coin", "slot": "charm", "tier": 1, "gold_bonus": 0.25, "text": "Chests hold 25% more gold"},
+	"lucky_coin": {"name": "Lucky coin", "slot": "charm", "tier": 1, "gold_bonus": 0.25, "text": "Take 25% more gold from chests"},
 	"swift_boots": {"name": "Swift boots", "slot": "charm", "tier": 1, "speed_bonus": 0.15, "text": "Move 15% faster"},
-	"vigor_ring": {"name": "Ring of vigor", "slot": "charm", "tier": 2, "hearts": 1, "text": "One more heart"},
+	"vigor_ring": {"name": "Ring of vigor", "slot": "charm", "tier": 2, "hitpoints": 25, "text": "+25 hitpoints"},
 	"dream_shard": {"name": "Dream shard", "slot": "charm", "tier": 2, "chest_reverie": 2, "text": "+2 Reverie from each chest"},
 }
 
@@ -36,7 +36,8 @@ static func describe(id: String) -> String:
 	return it.text
 
 
-## What a chest holds besides gold: an item id, "potion" or "". Danger slain raises the odds and quality.
+## What a chest holds besides gold: an item id, "potion" or "". The danger slain since a chest was
+## last opened raises the odds and quality, so holding out for one big chest pays off.
 static func roll(owned: Array, danger_slain: int, rng: RandomNumberGenerator) -> String:
 	var first_find := owned.size() <= 1
 	if first_find or rng.randf() < minf(0.3 + 0.04 * danger_slain, 0.75):

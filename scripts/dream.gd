@@ -1,14 +1,10 @@
 extends Node3D
-## Night: the hero is the dungeon. Shape it by placing rooms on a big map and digging tunnels.
+## Night: the hero is the dungeon. Dig tunnels and place monsters and chests, all paid for in reverie.
 ## Works with the mouse, keyboard or a gamepad.
 
-const TUNNEL := "tunnel"
+const DIG := "dig"
 const ERASE := "erase"
-const TOOLS := {
-	"skeleton": "1  Skeletons", "warrior": "2  Warriors", "mage": "3  Mages", "treasure": "4  Treasure",
-	TUNNEL: "5  Tunnel", ERASE: "6  Erase",
-}
-const SIZES := {3: "3×3", 4: "4×4", 5: "5×5", 6: "6×6"}
+const TOOLS := [DIG, "skeleton", "mage", "warrior", DungeonLayout.CHEST, ERASE]
 
 const GOOD := Color(1.0, 0.82, 0.35, 0.55)
 const BAD := Color(1.0, 0.3, 0.3, 0.45)
@@ -18,20 +14,15 @@ const ZOOM_NEAR := 45.0
 const ZOOM_FAR := 128.0
 
 var cursor := Vector2i(15, 13)
-var tool := "skeleton"
-var size := 3
+var tool := DIG
 
-var _tunnel_from := Vector2i(-1, -1)
-var _plan := {}
 var _look := Vector3.ZERO
 var _zoom := 100.0
 var _content: Node3D
 var _tool_buttons := {}
-var _size_buttons := {}
 var _info := Ui.label("", 21)
 var _hint := Ui.label("", 24, Color("ffb3a8"))
 var _tip := Ui.label("", 20, Color("c9c4e8"))
-var _grow: Button
 var _wake: Button
 
 @onready var _view: DungeonView = $DungeonView
@@ -45,9 +36,8 @@ func _ready() -> void:
 	_content = Node3D.new()
 	add_child(_content)
 	_build_ui()
-	choose_tool("skeleton")
-	choose_size(3)
 	_refresh()
+	choose_tool(DIG)
 	_aim_camera()
 	Sfx.play("dream", -4, 0.0)
 
@@ -58,133 +48,103 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		if event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 			_pan(-event.relative * _zoom * 0.0011)
-		else:
-			_move_cursor(_grid.tile_at(event.position))
-			if tool == ERASE and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-				_erase(false)
-	elif event is InputEventMouseButton:
+			return
+		var from := cursor
+		_move_cursor(_grid.tile_at(event.position))
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT and tool in [DIG, ERASE] and cursor != from:
+			_drag(from)
+	elif event is InputEventMouseButton and event.pressed:
 		_move_cursor(_grid.tile_at(event.position))
 		match event.button_index:
-			MOUSE_BUTTON_LEFT:
-				if event.pressed:
-					use_tool()
-				elif tool == TUNNEL and _tunnel_from.x >= 0 and cursor != _tunnel_from and _plan.get("why", "-") == "":
-					use_tool() # Dragging from one room to another digs on release.
-			MOUSE_BUTTON_RIGHT:
-				if event.pressed:
-					_cancel_or_erase()
-			MOUSE_BUTTON_WHEEL_UP:
-				_zoom_by(0.9)
-			MOUSE_BUTTON_WHEEL_DOWN:
-				_zoom_by(1.1)
+			MOUSE_BUTTON_LEFT: use_tool()
+			MOUSE_BUTTON_RIGHT: _erase()
+			MOUSE_BUTTON_WHEEL_UP: _zoom_by(0.9)
+			MOUSE_BUTTON_WHEEL_DOWN: _zoom_by(1.1)
 	elif event.is_action_pressed("grid_place"):
 		use_tool()
 	elif event.is_action_pressed("grid_remove"):
-		_cancel_or_erase()
+		_erase()
 	elif event.is_action_pressed("grid_done"):
 		wake()
-	elif event.is_action_pressed("size_next"):
-		choose_size(size + 1 if size < DungeonLayout.MAX_ROOM else DungeonLayout.MIN_ROOM)
 	elif event.is_action_pressed("tool_next") or event.is_action_pressed("tool_prev"):
-		var keys := TOOLS.keys()
-		choose_tool(keys[posmod(keys.find(tool) + (1 if event.is_action_pressed("tool_next") else -1), keys.size())])
+		choose_tool(TOOLS[posmod(TOOLS.find(tool) + (1 if event.is_action_pressed("tool_next") else -1), TOOLS.size())])
 	elif event is InputEventKey and event.pressed and event.physical_keycode >= KEY_1 and event.physical_keycode < KEY_1 + TOOLS.size():
-		choose_tool(TOOLS.keys()[event.physical_keycode - KEY_1])
+		choose_tool(TOOLS[event.physical_keycode - KEY_1])
 	else:
 		var steps := {"move_left": Vector2i.LEFT, "move_right": Vector2i.RIGHT, "move_up": Vector2i.UP, "move_down": Vector2i.DOWN}
 		for action: String in steps:
 			if event.is_action_pressed(action, true):
 				_move_cursor((cursor + steps[action]).clamp(Vector2i.ZERO, DungeonLayout.SIZE - Vector2i.ONE))
 				_keep_cursor_in_view()
+				# Holding the place key while moving keeps digging.
+				if tool == DIG and Input.is_action_pressed("grid_place") and Game.layout.why_not_dig(cursor, Game.reverie) == "":
+					use_tool()
 
 
 func choose_tool(which: String) -> void:
 	tool = which
-	_tunnel_from = Vector2i(-1, -1)
 	Ui.show_choice(_tool_buttons, tool)
-	_tip.text = {
-		TUNNEL: "Click a room, then another room, tunnel or empty spot. Tunnels are free.",
-		ERASE: "Click or drag over rooms and tunnels to forget them.",
-	}.get(tool, "Click to place. Bigger rooms hold more.   R: size   Right-click: erase   Wheel: zoom   Middle-drag: move")
-	_paint()
-
-
-func choose_size(tiles: int) -> void:
-	size = tiles
-	Ui.show_choice(_size_buttons, size)
+	match tool:
+		DIG: _tip.text = "Click or drag to dig. Dig side by side for wider halls.   Right-click: erase   Wheel: zoom   Middle-drag: move"
+		ERASE: _tip.text = "Click or drag to erase. You get all the %s back." % Game.REVERIE
+		DungeonLayout.CHEST: _tip.text = "Kills fill every chest with gold. Opening one empties them all, so each is a chance to cash in."
+		_: _tip.text = "%s: each kill adds %d gold to the chests and gives %d experience." % [DungeonLayout.MONSTERS[tool].name, DungeonLayout.MONSTERS[tool].chest_gold, DungeonLayout.MONSTERS[tool].xp]
 	_paint()
 
 
 func use_tool() -> void:
-	match tool:
-		TUNNEL: _use_tunnel()
-		ERASE: _erase()
-		_: _use_room()
-
-
-func _use_room() -> void:
-	var here := Game.layout.region_at(cursor)
-	if here > 0: # Clicking a room changes what it holds.
-		Game.layout.rooms[here].kind = tool
-	else:
-		var rect := DungeonLayout.room_rect(cursor, size)
-		var why := Game.layout.why_not_room(rect, Game.room_limit)
-		if why != "":
-			_complain(why)
-			return
-		Game.layout.add_room(rect, tool, Game.room_limit)
-	Sfx.play("place")
-	_refresh()
-
-
-func _use_tunnel() -> void:
-	if _tunnel_from.x < 0:
-		if not Game.layout.is_floor(cursor):
-			_complain("Start the tunnel from a room or another tunnel.")
-			return
-		_tunnel_from = cursor
-		_hint.text = ""
-		_paint()
-		return
-	var plan := Game.layout.plan_tunnel(_tunnel_from, cursor)
-	if plan.why != "":
-		_complain(plan.why)
-		return
-	Game.layout.dig(plan)
-	_tunnel_from = Vector2i(-1, -1)
-	Sfx.play("place")
-	_refresh()
-
-
-func _erase(complain := true) -> void:
-	if Game.layout.erase(cursor):
-		Sfx.play("place", -4)
-		_refresh()
-	elif complain:
-		_complain("The cave mouth can't be forgotten." if Game.layout.region_at(cursor) == 0 else "There is nothing here to forget.")
-
-
-func _cancel_or_erase() -> void:
-	if _tunnel_from.x >= 0:
-		_tunnel_from = Vector2i(-1, -1)
-		_paint()
-	else:
+	if tool == ERASE:
 		_erase()
+		return
+	var why := _why_not()
+	if why != "":
+		_complain(why)
+		return
+	Game.reverie += Game.layout.dig(cursor) if tool == DIG else Game.layout.place(tool, cursor)
+	Sfx.play("place", -6 if tool == DIG else 0)
+	_refresh()
 
 
-func grow() -> void:
-	if Game.buy_room():
-		Sfx.play("fanfare", -4)
+func _why_not() -> String:
+	if tool == DIG:
+		return Game.layout.why_not_dig(cursor, Game.reverie)
+	return Game.layout.why_not_place(tool, cursor, Game.reverie)
+
+
+## Digs or erases every tile between two points, so quick drags leave no gaps.
+func _drag(from: Vector2i) -> void:
+	var to := cursor
+	var changed := false
+	while from != to:
+		var d := to - from
+		from += Vector2i(signi(d.x), 0) if absi(d.x) >= absi(d.y) else Vector2i(0, signi(d.y))
+		if tool == ERASE:
+			var back := Game.layout.erase(from)
+			Game.reverie += back
+			changed = changed or back > 0
+		elif Game.layout.why_not_dig(from, Game.reverie) == "":
+			Game.reverie += Game.layout.dig(from)
+			changed = true
+	if changed:
+		Sfx.play("place", -6)
 		_refresh()
-	else:
-		_complain("You need %d %s to hold another room." % [Game.next_room_cost(), Game.REVERIE])
+
+
+func _erase() -> void:
+	var back := Game.layout.erase(cursor)
+	if back == 0:
+		_complain("The cave mouth can't be forgotten." if Game.layout.is_floor(cursor) else "There is nothing here to forget.")
+		return
+	Game.reverie += back
+	Sfx.play("place", -4)
+	_refresh()
 
 
 func wake() -> void:
-	if Game.layout.room_count() == 0:
-		_complain("Dream at least one room before you wake.")
-	elif not Game.layout.unreachable_rooms().is_empty():
-		_complain("Dig tunnels to join the rooms marked in red to the cave mouth.")
+	if Game.layout.monster_count() == 0:
+		_complain("Place at least one monster before you wake.")
+	elif not Game.layout.cut_off_tiles().is_empty():
+		_complain("The tunnels marked in red don't join up with the cave mouth.")
 	else:
 		Game.wake_up()
 
@@ -233,70 +193,34 @@ func _refresh() -> void:
 	_view.lower_all_walls()
 	for c in _content.get_children():
 		c.queue_free()
-	_label("Cave mouth", DungeonView.rect_center(DungeonLayout.ENTRANCE))
-	for i in range(1, layout.rooms.size()):
-		_show_contents(layout.rooms[i])
-	_info.text = "Rooms %d of %d     %d %s     Most gold %d" % [layout.room_count(), Game.room_limit, Game.reverie, Game.REVERIE, layout.total_gold()]
-	_grow.text = "+1 room  (%d %s)" % [Game.next_room_cost(), Game.REVERIE]
-	_grow.modulate.a = 1.0 if Game.reverie >= Game.next_room_cost() else 0.55
+	_label("Cave mouth", Vector3.ZERO)
+	for tile: Vector2i in layout.things:
+		_show_thing(tile, layout.things[tile])
+	_info.text = "%d %s     Tunnels %d     Monsters %d     Chests %d" % [Game.reverie, Game.REVERIE, layout.tunnels.size(), layout.monster_count(), layout.chest_count()]
 	_paint()
 
 
 func _paint() -> void:
-	var layout: DungeonLayout = Game.layout
 	var marks := []
-	for i in layout.unreachable_rooms():
-		marks.append([layout.rooms[i].rect, LOST])
-	var here := Rect2i(cursor, Vector2i.ONE)
-	match tool:
-		TUNNEL:
-			_plan = {}
-			if _tunnel_from.x < 0:
-				marks.append([_whole(cursor), GOOD if layout.is_floor(cursor) else BAD])
-			else:
-				marks.append([_whole(_tunnel_from), GOOD])
-				_plan = layout.plan_tunnel(_tunnel_from, cursor)
-				if _plan.why == "":
-					for t: Vector2i in _plan.tiles:
-						marks.append([Rect2i(t, Vector2i.ONE), GOOD])
-					if layout.is_floor(cursor):
-						marks.append([_whole(cursor), GOOD])
-				else:
-					marks.append([here, BAD])
-		ERASE:
-			marks.append([_whole(cursor), BAD])
-		_:
-			if layout.region_at(cursor) > 0:
-				marks.append([_whole(cursor), GOOD])
-			else:
-				var rect := DungeonLayout.room_rect(cursor, size)
-				marks.append([rect, GOOD if layout.why_not_room(rect, Game.room_limit) == "" else BAD])
+	for t in Game.layout.cut_off_tiles():
+		marks.append([Rect2i(t, Vector2i.ONE), LOST])
+	marks.append([Rect2i(cursor, Vector2i.ONE), GOOD if tool != ERASE and _why_not() == "" else BAD])
 	_grid.mark(marks)
 
 
-## The room under a tile, or just the tile.
-func _whole(tile: Vector2i) -> Rect2i:
-	var region: int = Game.layout.region_at(tile)
-	return Game.layout.rooms[region].rect if region >= 0 else Rect2i(tile, Vector2i.ONE)
-
-
-func _show_contents(room: Dictionary) -> void:
-	var center := DungeonView.rect_center(room.rect)
-	var monsters: int = Game.layout.monster_count(room)
-	var count: int = maxi(monsters, Game.layout.chest_count(room))
+func _show_thing(tile: Vector2i, kind: String) -> void:
+	var is_chest := kind == DungeonLayout.CHEST
 	var model := "res://assets/dungeon/chest_gold.glb"
-	if monsters > 0:
-		model = "res://assets/characters/%s.glb" % {"skeleton": "Skeleton_Minion", "warrior": "Skeleton_Warrior", "mage": "Skeleton_Mage"}[room.kind]
-	var spread: float = room.rect.size.x * DungeonView.TILE * 0.24
-	for n in count:
-		var m: Node3D = load(model).instantiate()
-		m.scale = Vector3.ONE * (2.6 if monsters > 0 else 3.0)
-		m.position = center + (Vector3.ZERO if count == 1 else Vector3(spread, 0, 0).rotated(Vector3.UP, TAU * n / count + (0.0 if count == 2 else PI / 6)))
-		_content.add_child(m)
-		var anim: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
-		if anim:
-			Fx.loop(anim, ["Idle_Combat"])
-			anim.play("Idle_Combat")
+	if not is_chest:
+		model = "res://assets/characters/%s.glb" % {"skeleton": "Skeleton_Minion", "warrior": "Skeleton_Warrior", "mage": "Skeleton_Mage"}[kind]
+	var m: Node3D = load(model).instantiate()
+	m.scale = Vector3.ONE * 1.7
+	m.position = DungeonView.tile_center(tile)
+	_content.add_child(m)
+	var anim: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
+	if anim:
+		Fx.loop(anim, ["Idle_Combat"])
+		anim.play("Idle_Combat")
 
 
 func _label(text: String, at: Vector3) -> void:
@@ -331,13 +255,11 @@ func _build_ui() -> void:
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(Ui.label("Night %d" % Game.day, 30, Ui.PARCHMENT, true))
 	top.add_child(_info)
-	_grow = Ui.button("", grow)
 	_wake = Ui.button("Wake up  (Enter)", wake)
-	for b: Button in [_grow, _wake]:
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size.x = 190
-		b.add_theme_font_size_override("font_size", 19)
-		top.add_child(b)
+	_wake.focus_mode = Control.FOCUS_NONE
+	_wake.custom_minimum_size.x = 190
+	_wake.add_theme_font_size_override("font_size", 19)
+	top.add_child(_wake)
 	ui.add_child(Ui.pin(top, Control.PRESET_CENTER_TOP, 10))
 	ui.add_child(Ui.pin(_hint, Control.PRESET_CENTER_TOP, 72))
 
@@ -347,10 +269,11 @@ func _build_ui() -> void:
 	var bar := HBoxContainer.new()
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_theme_constant_override("separation", 6)
-	_tool_buttons = Ui.choices(bar, TOOLS, choose_tool, 130)
-	var gap := Control.new()
-	gap.custom_minimum_size.x = 14
-	bar.add_child(gap)
-	_size_buttons = Ui.choices(bar, SIZES, choose_size, 62)
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	var names := {DIG: "1  Tunnel (%d)" % DungeonLayout.TUNNEL_COST}
+	for kind: String in TOOLS.slice(1, -1):
+		names[kind] = "%d  %s (%d)" % [names.size() + 1, "Chest" if kind == DungeonLayout.CHEST else DungeonLayout.MONSTERS[kind].name, DungeonLayout.cost_of(kind)]
+	names[ERASE] = "%d  Erase" % (names.size() + 1)
+	_tool_buttons = Ui.choices(bar, names, choose_tool, 140)
 	bottom.add_child(bar)
 	ui.add_child(Ui.pin(bottom, Control.PRESET_CENTER_BOTTOM, 10))

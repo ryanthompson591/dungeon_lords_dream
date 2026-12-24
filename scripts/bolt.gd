@@ -5,7 +5,7 @@ extends Node3D
 const HIT_RADIUS := 0.75
 
 var velocity := Vector3.ZERO
-var damage := 1
+var damage := 20
 var distance := 16.0
 
 
