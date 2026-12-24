@@ -15,12 +15,14 @@ const REVERIE_PER_CHEST := 2
 const HITPOINTS := 100
 const HITPOINTS_PER_LEVEL := 10
 const HOUSE_HITPOINTS := 25
+const MILITIA_HITPOINTS := 20
 const DAMAGE_PER_LEVEL := 1
 const SHARPEN_DAMAGE := 5
-const INN_RENT := 10
 const POTION_COST := 15
 const MOST_POTIONS := 3
 const POTION_HEALS := 40
+const BREWING_HEALS := 25
+const SHRINE_REVERIE := 10
 const MOST_SHARPENED := 3
 const SAVE_VERSION := 4
 const VERSION_3_MOUTH := Vector2i(15, 18) # Where the cave mouth was on the smaller map.
@@ -84,7 +86,7 @@ func item(slot: String) -> Dictionary:
 
 func max_hitpoints() -> int:
 	var total := HITPOINTS + HITPOINTS_PER_LEVEL * (level - 1) + int(item("charm").get("hitpoints", 0))
-	return total + (HOUSE_HITPOINTS if town.is_working("house") else 0)
+	return total + (HOUSE_HITPOINTS if town.is_working("house") else 0) + (MILITIA_HITPOINTS if town.knows("militia") else 0)
 
 
 func xp_needed() -> int:
@@ -103,7 +105,12 @@ func gain_xp(amount: int) -> int:
 
 ## What a night's sleep brings. It grows with the hero, to pay for deeper tunnels and bosses.
 func nightly_reverie() -> int:
-	return NIGHTLY_REVERIE + NIGHTLY_PER_LEVEL * (level - 1) + NIGHTLY_PER_BOSS * bosses_beaten.size()
+	return NIGHTLY_REVERIE + NIGHTLY_PER_LEVEL * (level - 1) + NIGHTLY_PER_BOSS * bosses_beaten.size() \
+		+ town.people_with("adventurer").size() + (SHRINE_REVERIE if town.knows("shrine") else 0)
+
+
+func potion_heals() -> int:
+	return POTION_HEALS + (BREWING_HEALS if town.knows("brewing") else 0)
 
 
 func weapon_damage() -> int:
@@ -217,8 +224,7 @@ func die_in_dungeon(lost: int) -> void:
 
 func sleep() -> void:
 	day += 1
-	if town.is_working("inn"):
-		gold += INN_RENT
+	gold += town.new_day()
 	reverie += nightly_reverie()
 	_enter("dream", "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE])
 
