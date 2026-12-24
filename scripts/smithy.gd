@@ -50,7 +50,7 @@ func _ready() -> void:
 
 func open() -> void:
 	_sure = ""
-	_said.text = "Upgrades last. Sold gear can turn up in the dungeon again."
+	_said.text = "Upgrades are permanent. Sold gear can turn up in the dungeon again."
 	visible = true
 	refresh()
 

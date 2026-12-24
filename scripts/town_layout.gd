@@ -2,6 +2,7 @@ class_name TownLayout
 extends RefCounted
 ## What has been built around the campfire. A building only opens once roads join it to the fire.
 
+const PIECES := "res://assets/town/%s.gltf"
 const SIZE := Vector2i(43, 30)
 const CAMPFIRE := Vector2i(21, 9)
 const FIRST_CAMPFIRE := Vector2i(7, 4) # Where it was on the first, smaller map, in saves that don't say.
@@ -24,9 +25,9 @@ const BUILDINGS := {
 	"cottage": {"name": "Cottage", "cost": 60, "model": "building_home_A_red", "scale": 5.2, "many": true, "people": {"builder": 1, "villager": 2},
 		"does": "Home for a builder and 2 villagers. Build as many as you like."},
 	"blacksmith": {"name": "Blacksmith", "cost": 120, "model": "building_blacksmith_red", "scale": 4.4, "people": {"smith": 1},
-		"does": "Sharpens your weapons."},
-	"tavern": {"name": "Tavern", "cost": 80, "model": "building_tavern_yellow", "scale": 4.5, "people": {"keeper": 1},
-		"does": "Sells healing potions."},
+		"does": "Upgrades and buys your weapons and armor."},
+	"tavern": {"name": "Tavern", "cost": 80, "model": "building_tavern_yellow", "scale": 4.5, "people": {"keeper": 1, "adventurer": 2},
+		"does": "Meet adventurers, and buy healing potions."},
 	"inn": {"name": "Inn", "cost": 100, "model": "building_home_B_yellow", "scale": 5.2, "people": {"adventurer": 2},
 		"does": "Travellers pay 10 gold a day."},
 	"church": {"name": "Church", "cost": 150, "model": "building_church_blue", "scale": 4.8, "people": {"priest": 1},
@@ -40,6 +41,7 @@ var buildings := {} # kind -> top-left tile
 var paid := {} # kind -> what it cost, to give back if it is cleared
 var people: Array = [] # See Townsfolk.
 var learned := {} # Key of TownTech.ALL -> true
+var arrived: Array = [] # Whoever moved in last night, for the town to announce. Not saved.
 var _next_id := 1
 
 
@@ -241,7 +243,7 @@ func income() -> int:
 
 ## Call once when a day begins. People move in, and the town's gold for the day is returned.
 func new_day() -> int:
-	settle(ARRIVALS + (2 if knows("signposts") else 0))
+	arrived = settle(ARRIVALS + (2 if knows("signposts") else 0))
 	return income()
 
 

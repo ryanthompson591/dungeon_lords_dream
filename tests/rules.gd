@@ -8,6 +8,7 @@ func _ready() -> void:
 	_check_dungeon()
 	_check_town()
 	_check_people()
+	_check_smith_and_friends()
 	_check_saving()
 	print("RULES: ", "PASS" if _failed == 0 else "%d FAILED" % _failed)
 	get_tree().quit(mini(_failed, 1))
@@ -145,6 +146,41 @@ func _check_people() -> void:
 	Game.town.learned = {"shrine": true, "militia": true, "brewing": true}
 	check(Game.nightly_reverie() == night + 11 and Game.max_hitpoints() == 120 and Game.potion_heals() == 65, "adventurers and tech help the hero")
 	Game._reset()
+
+
+func _check_smith_and_friends() -> void:
+	Game.save_path = "user://rules_test.json"
+	Game._reset()
+	Game.gold = 1000
+	Game.gain_item("round_shield")
+	Game.gain_item("leather")
+	check(not Game.can_sell("dagger") and Game.sale_price("leather") == 20, "the first dagger can't be sold")
+	for i in 3:
+		check(Game.upgrade("dagger"), "dagger upgrade %d" % (i + 1))
+	check(not Game.upgrade("dagger") and Game.gold == 1000 - 40 - 80 - 120 and Game.weapon_damage() == 25, "three upgrades is the most, each dearer")
+	Game.town.learned["forge"] = true
+	check(Game.upgrade("dagger") and not Game.upgrade("dagger"), "a hotter forge allows one more")
+	check(Game.upgrade("round_shield") and Game.guard() == 2 and Items.describe("round_shield", 1) == "Blocks 2 hits per crawl", "a shield blocks one more")
+	check(Game.upgrade("leather") and is_equal_approx(Game.protection(), 0.16) and Items.describe("leather", 1) == "Stops 16% of damage", "armor stops more")
+	var before := Game.gold
+	Game.sell("round_shield")
+	check(Game.gold == before + 55 and Game.guard() == 0 and not Game.sharpened.has("round_shield"), "selling pays back half the upgrades")
+	Game.gold = 0
+	check(not Game.upgrade("leather"), "upgrades cost gold")
+	var people := []
+	for i in Adventurers.ALL.size() + 1:
+		var p := {"id": i, "job": "adventurer", "name": "Nobody", "model": "ranger"}
+		Adventurers.introduce(p, people)
+		people.append(p)
+	check(people[0].name == "Wren Alder" and people[-1].name == "Nobody" and people[-2].has("character"), "each named adventurer comes once")
+	for id: String in Adventurers.ALL:
+		var a: Dictionary = Adventurers.ALL[id]
+		check(Items.ALL.has(a.gear) and a.talks.size() == 3 and a.model in Townsfolk.JOBS.adventurer.models, "%s is complete" % a.name)
+	Game.friends = {"wren": {"heard": 2, "day": 5}}
+	Game.phase = "town"
+	Game.save_game()
+	Game._reset()
+	check(Game.load_game() and Game.friends == {"wren": {"heard": 2, "day": 5}} and Game.protection() > 0.15, "friends and upgrades survive saving")
 
 
 func _check_saving() -> void:

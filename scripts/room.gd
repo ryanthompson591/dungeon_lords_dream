@@ -42,10 +42,10 @@ func _blacksmith() -> void:
 	_shell(Vector2(12, 8.5), paint(1, Color("6d675f"), 0.42), paint(1, Color("4d4842"), 0.7))
 	# The forge: a stone hearth full of coals under a hood.
 	box(Vector3(-3.9, 0, -3.1), Vector3(2.8, 0.95, 1.9), _stone, true)
-	box(Vector3(-3.9, 0.95, -3.1), Vector3(2.1, 0.08, 1.3), glowing(Color("ff5a1a"), 2.2))
+	box(Vector3(-3.9, 0.95, -3.1), Vector3(2.1, 0.08, 1.3), glowing(Color("d9380c"), 0.9))
 	for i in 9:
 		box(Vector3(-4.7 + (i % 5) * 0.4, 0.98, -3.5 + (i / 5) * 0.55 + (i % 2) * 0.2), Vector3(0.3, 0.16, 0.26), paint(1, Color("241e1c"), 0.5), false, i * 1.3)
-	box(Vector3(-3.9, 2.35, -3.4), Vector3(2.9, 0.35, 1.5), _iron)
+	box(Vector3(-3.9, 2.35, -3.4), Vector3(2.9, 0.35, 1.5), _stone)
 	box(Vector3(-3.9, 2.7, -3.6), Vector3(1.5, 1.6, 1.0), _stone)
 	_fire(Vector3(-3.9, 1.1, -3.1), 1.7, 5.5, true)
 	# The anvil on its stump.
@@ -53,7 +53,7 @@ func _blacksmith() -> void:
 	box(Vector3(-1.2, 0.55, -0.9), Vector3(0.5, 0.16, 0.4), _iron)
 	box(Vector3(-1.2, 0.71, -0.9), Vector3(0.28, 0.16, 0.28), _iron)
 	box(Vector3(-1.2, 0.87, -0.9), Vector3(1.0, 0.2, 0.36), _steel)
-	box(Vector3(-1.3, 1.07, -0.9), Vector3(0.75, 0.04, 0.09), glowing(Color("ff7a2a"), 1.8), false, 0.15)
+	box(Vector3(-1.3, 1.07, -0.9), Vector3(0.75, 0.04, 0.09), glowing(Color("ff5a1a"), 0.8), false, 0.15)
 	# A quench barrel, a workbench and what he has for sale on the wall.
 	cylinder(Vector3(-1.9, 0, -3.3), 0.5, 0.95, _upright, true)
 	cylinder(Vector3(-1.9, 0.9, -3.3), 0.43, 0.06, metal(Color("2f4a55")))
@@ -66,8 +66,10 @@ func _blacksmith() -> void:
 	for i in arms.size():
 		model("weapons/" + arms[i], Vector3(0.2 + i * 0.75, 1.75, -4.0), Vector3(0, PI / 2, 0), 1.15)
 	model("weapons/shield_badge", Vector3(3.4, 2.3, -4.0), Vector3.ZERO, 1.3)
-	model("dungeon/barrel_large", Vector3(5.1, 0, 2.6), Vector3.ZERO, 0.75, true)
-	model("dungeon/crates_stacked", Vector3(-5.0, 0, 2.4), Vector3(0, 0.3, 0), 0.7, true)
+	_barrel(Vector3(5.1, 0, 2.6))
+	box(Vector3(-5.1, 0, 2.6), Vector3(1.1, 0.9, 1.1), _wood, true, 0.2)
+	box(Vector3(-5.2, 0.9, 2.5), Vector3(0.7, 0.6, 0.7), _wood, false, -0.3)
+	_barrel(Vector3(-4.0, 0, 3.2))
 	_lantern(Vector3(2.4, 2.9, 0.2))
 	staff = {"at": Vector3(-1.2, 0, -1.75), "turn": 0.0, "anim": "1H_Melee_Attack_Chop"}
 	things = {"staff": Vector3(-1.2, 0, 0.2)}
@@ -82,8 +84,8 @@ func _tavern() -> void:
 		box(Vector3(3.2, y, -4.78), Vector3(5.0, 0.09, 0.42), _dark)
 	for i in 12:
 		model("dungeon/bottle_A_green", Vector3(0.95 + i * 0.4, 1.44 if i % 3 else 2.24, -4.78), Vector3(0, i, 0), 0.8 + 0.1 * (i % 3))
-	for i in 2:
-		model("dungeon/keg", Vector3(1.6 + i * 3.2, 0, -4.2), Vector3.ZERO, 0.55)
+	for x: float in [1.4, 5.2]:
+		_barrel(Vector3(x, 0, -4.3))
 	for x: float in [1.6, 2.4, 4.9]:
 		_mug(Vector3(x, 1.17, -2.2))
 	_hearth(Vector3(-4.2, 0, -4.55))
@@ -98,7 +100,7 @@ func _tavern() -> void:
 		_candle(t + Vector3(0, 0.98, 0))
 		_mug(t + Vector3(-0.45, 0.98, 0.25))
 		_mug(t + Vector3(0.5, 0.98, -0.2))
-	model("dungeon/barrel_large", Vector3(6.0, 0, 3.8), Vector3.ZERO, 0.75, true)
+	_barrel(Vector3(6.0, 0, 3.8))
 	_lantern(Vector3(0.2, 3.0, 0.5))
 	staff = {"at": Vector3(3.2, 0, -3.3), "turn": 0.0, "anim": "Idle"}
 	things = {"staff": Vector3(3.2, 0, -1.4)}
@@ -173,7 +175,8 @@ func _church() -> void:
 	_table(Vector3(-4.4, 0, -3.6), Vector2(1.2, 0.7))
 	for i in 5:
 		_candle(Vector3(-4.85 + i * 0.22, 1.0, -3.6 + 0.14 * (i % 2)), i == 2)
-	_lantern(Vector3(0, 3.3, 0.6))
+	for z: float in [-2.6, 2.4]:
+		_lantern(Vector3(0, 3.3, z))
 	staff = {"at": Vector3(1.0, 0.0, -3.0), "turn": 0.0, "anim": "Idle"}
 	things = {"staff": Vector3(1.0, 0, -2.4), "candles": Vector3(-4.0, 0, -2.7)}
 
@@ -200,7 +203,8 @@ func _guild() -> void:
 	cylinder(Vector3(5.0, 0.8, 1.6), 0.32, 0.8, cloth(Color("b89a55")), true)
 	box(Vector3(5.0, 1.4, 1.6), Vector3(1.3, 0.12, 0.12), _dark)
 	cylinder(Vector3(5.0, 1.7, 1.6), 0.2, 0.36, cloth(Color("b89a55")))
-	_lantern(Vector3(0, 3.0, 0.4))
+	for x: float in [-3.4, 3.4]:
+		_lantern(Vector3(x, 3.0, -0.6))
 	_seat(Vector3(-2.9, 0, 0.6), PI / 2)
 	_seat(Vector3(2.9, 0, 0.6), -PI / 2)
 	_place(Vector3(3.6, 0, -2.4), -0.3)
@@ -265,7 +269,7 @@ func _light(at: Vector3, strength: float, reach: float) -> TorchLight:
 ## Hangs from the beams, which are out of sight above.
 func _lantern(at: Vector3) -> void:
 	box(at + Vector3(0, 0.32, 0), Vector3(0.03, 2.0, 0.03), _iron)
-	box(at, Vector3(0.24, 0.3, 0.24), glowing(Color("ffc46a"), 1.6))
+	box(at, Vector3(0.24, 0.3, 0.24), glowing(Color("e08a35"), 0.8))
 	box(at + Vector3(0, 0.3, 0), Vector3(0.32, 0.06, 0.32), _iron)
 	box(at + Vector3(0, -0.04, 0), Vector3(0.32, 0.05, 0.32), _iron)
 	_light(at + Vector3(0, -0.35, 0), 2.6, 9.5)
@@ -306,6 +310,14 @@ func _rug(at: Vector3, area: Vector2, color: Color) -> void:
 func _mug(at: Vector3) -> void:
 	cylinder(at, 0.09, 0.2, _upright)
 	cylinder(at + Vector3(0, 0.19, 0), 0.075, 0.02, cloth(Color("e8d9a8")))
+
+
+func _barrel(at: Vector3) -> void:
+	for part: Array in [[0.0, 0.40], [0.22, 0.45], [0.8, 0.40]]:
+		cylinder(at + Vector3(0, part[0], 0), part[1], 0.26 if part[0] != 0.22 else 0.6, _upright)
+	for y: float in [0.16, 0.8]:
+		cylinder(at + Vector3(0, y, 0), 0.462, 0.07, _iron)
+	_solid(at + Vector3.UP * 0.5, Vector3(0.9, 1, 0.9))
 
 
 func _stool(at: Vector3) -> void:

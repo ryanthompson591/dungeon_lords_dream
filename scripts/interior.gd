@@ -32,8 +32,8 @@ func _ready() -> void:
 	hero.face(hero.position + Vector3.FORWARD)
 	add_child(_look)
 	_follow()
-	var far := maxf(room.size.x / 12.0, room.size.y / 9.0)
-	_camera.offset = Vector3(0, 9.6, 10.6) * far
+	var far := maxf(room.size.x / 11.0, room.size.y / 8.3)
+	_camera.offset = Vector3(0, 8.9, 9.6) * far
 	_camera.target = _look
 	_camera.snap()
 	_camera.aim()
