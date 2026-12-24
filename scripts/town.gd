@@ -2,9 +2,9 @@ extends Node3D
 ## Day, after the crawl. It begins as a campfire in a clearing; everything else is up to the player.
 ## Press B to build: the view rises and gold turns into roads and buildings.
 
-const PIECES := "res://assets/town/%s.gltf"
 const CAVE := Vector3(0, 0, -33.5)
 const REACH := 5.4
+const PAVED_SPEED := 1.3
 const ROAD := "road"
 const ERASE := "erase"
 const GOOD := Color(1.0, 0.85, 0.35, 0.55)
@@ -21,10 +21,11 @@ var tool := ROAD
 
 var _busy := false
 var _built: Node3D
-var _tool_buttons := {}
-var _build_bar: Control
-var _hint := Ui.label("", 24, Color("ffb3a8"))
-var _tip := Ui.label("", 20)
+var _panel := BuildPanel.new()
+var _screen := TownScreen.new()
+var _corner := HBoxContainer.new() # Buttons for building and the town screen.
+var _crowd := TownCrowd.new()
+var _hero_speed := 0.0
 var _overhead := Node3D.new() # What the camera looks at while building.
 var _zoom := 58.0
 
@@ -37,12 +38,16 @@ func _ready() -> void:
 	_build_scenery()
 	_built = Node3D.new()
 	add_child(_built)
-	_show_town()
 	add_child(_overhead)
 	hero = preload("res://scenes/hero.tscn").instantiate()
 	hero.can_fight = false
 	hero.position = Vector3(2.4, 0, 1.6) if Game.hero_died else CAVE + Vector3(0, 0, 5)
 	add_child(hero)
+	_hero_speed = hero.speed
+	_crowd.land = land
+	_crowd.hero = hero
+	add_child(_crowd)
+	_show_town()
 	hero.floor_snap_length = 0.6 # Keeps his feet on the ground when running downhill.
 	_free_hero()
 	hero.face(hero.position + Vector3.BACK)
@@ -56,6 +61,9 @@ func _ready() -> void:
 	_show_gold()
 	if Game.town.roads.is_empty() and Game.town.buildings.is_empty():
 		Game.town_message += "\nThere is only a campfire here. Press B to build, or sleep by the fire."
+	if not Game.town.arrived.is_empty():
+		Game.town_message += "\n" + _welcome(Game.town.arrived)
+		Game.town.arrived = []
 	if Game.town_message != "":
 		_hud.say(Game.town_message, 6.0)
 		Game.town_message = ""
@@ -65,6 +73,8 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	land.keep_in_sight(_overhead.position if building else hero.position)
+	var paved: bool = Game.town.knows("paving") and Game.town.is_road(TownLayout.tile_at(hero.position))
+	hero.speed = _hero_speed * (PAVED_SPEED if paved else 1.0)
 	_hud.set_prompt("" if _busy or building else _prompt())
 
 
@@ -77,6 +87,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_build_input(event)
 	elif event.is_action_pressed("build"):
 		start_building()
+	elif event.is_action_pressed("town_screen"):
+		_screen.open()
 	elif event.is_action_pressed("interact"):
 		_interact(_spot())
 
@@ -96,7 +108,7 @@ func _interact(spot: String) -> void:
 		"":
 			pass
 		_:
-			_hud.say("%s\n%s" % [TownLayout.BUILDINGS[spot].name, TownLayout.BUILDINGS[spot].does])
+			_hud.say("%s\n%s" % [TownLayout.BUILDINGS[TownLayout.kind_of(spot)].name, TownLayout.BUILDINGS[TownLayout.kind_of(spot)].does])
 
 
 func _spot() -> String:
@@ -126,7 +138,7 @@ func _prompt() -> String:
 			return "%s can't get any sharper" % name_ if extra >= Game.MOST_SHARPENED else "E   Sharpen %s: +%d damage (%d gold)" % [name_, Game.SHARPEN_DAMAGE, _sharpen_cost()]
 		"tavern":
 			return "You can't carry any more potions" if Game.potions >= Game.MOST_POTIONS else "E   Buy a potion (%d gold), carrying %d" % [Game.POTION_COST, Game.potions]
-	return "E   " + TownLayout.BUILDINGS[spot].name
+	return "E   " + TownLayout.BUILDINGS[TownLayout.kind_of(spot)].name
 
 
 func _near(point: Vector3, reach: float) -> bool:
@@ -193,21 +205,40 @@ func start_building() -> void:
 	_camera.target = _overhead
 	_zoom_by(1.0)
 	land.show_grid(true)
-	_build_bar.visible = true
+	_panel.visible = true
+	_corner.visible = false
+	_crowd.names_shown = false
 	choose_tool(tool)
 
 
 func stop_building() -> void:
 	building = false
 	land.show_grid(false)
-	_build_bar.visible = false
-	_hint.text = ""
+	_panel.visible = false
+	_corner.visible = true
+	_crowd.names_shown = true
 	_camera.offset = WALK_VIEW
+	_camera.v_offset = 0.0
 	_camera.target = hero
 	_camera.aim()
 	_free_hero()
 	hero.unlock()
+	var before: int = Game.town.people.size()
+	var newcomers: Array = Game.town.settle()
+	var left: int = before + newcomers.size() - Game.town.people.size()
+	var news := PackedStringArray()
+	if not newcomers.is_empty():
+		news.append(_welcome(newcomers))
+	if left > 0:
+		news.append("%d %s left, with nowhere to live." % [left, "person" if left == 1 else "people"])
+	if not news.is_empty():
+		_hud.say("\n".join(news), 5.0)
+		_crowd.refresh(Game.town)
 	Game.save_game()
+
+
+func _welcome(people: Array) -> String:
+	return "New in town: " + ", ".join(people.map(func(p: Dictionary): return "%s the %s" % [p.name, Townsfolk.JOBS[p.job].one]))
 
 
 func _build_input(event: InputEvent) -> void:
@@ -231,12 +262,12 @@ func _build_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("grid_remove"):
 		_erase()
 	elif event.is_action_pressed("tool_next") or event.is_action_pressed("tool_prev"):
-		var keys := _tool_buttons.keys()
+		var keys := _panel.buttons.keys()
 		choose_tool(keys[posmod(keys.find(tool) + (1 if event.is_action_pressed("tool_next") else -1), keys.size())])
 	elif event.is_action_pressed("build") or event.is_action_pressed("pause") or event.is_action_pressed("grid_done"):
 		stop_building()
-	elif event is InputEventKey and event.pressed and event.physical_keycode >= KEY_1 and event.physical_keycode < KEY_1 + _tool_buttons.size():
-		choose_tool(_tool_buttons.keys()[event.physical_keycode - KEY_1])
+	elif event is InputEventKey and event.pressed and event.physical_keycode >= KEY_1 and event.physical_keycode < KEY_1 + _panel.buttons.size():
+		choose_tool(_panel.buttons.keys()[event.physical_keycode - KEY_1])
 	else:
 		var steps := {"move_left": Vector2i.LEFT, "move_right": Vector2i.RIGHT, "move_up": Vector2i.UP, "move_down": Vector2i.DOWN}
 		for action: String in steps:
@@ -251,11 +282,13 @@ func _build_input(event: InputEvent) -> void:
 
 func choose_tool(which: String) -> void:
 	tool = which
-	Ui.show_choice(_tool_buttons, tool)
+	var tip := ""
 	match tool:
-		ROAD: _tip.text = "Drag to lay road, %d gold a tile. Buildings open once a road joins them to the campfire.   Wheel: zoom   Middle-drag: move" % TownLayout.ROAD_COST
-		ERASE: _tip.text = "Click or drag to clear. You get the full price back."
-		_: _tip.text = "%s, %d gold. %s" % [TownLayout.BUILDINGS[tool].name, TownLayout.BUILDINGS[tool].cost, TownLayout.BUILDINGS[tool].does]
+		ROAD: tip = "Drag to lay road. Buildings open once a road joins them to the campfire.   Wheel: zoom   Middle-drag: move"
+		ERASE: tip = "Click or drag to clear. You get back what you paid."
+		_: tip = "%s: %s" % [TownLayout.BUILDINGS[tool].name, TownLayout.BUILDINGS[tool].does]
+	_panel.choose(tool, tip)
+	_panel.refresh(Game.town, Game.gold)
 	_paint()
 
 
@@ -267,7 +300,7 @@ func use_tool(complain := true) -> void:
 	var why := town.why_not_road(cursor, Game.gold) if tool == ROAD else town.why_not_building(tool, cursor, Game.gold)
 	if why != "":
 		if complain:
-			_hint.text = why
+			_panel.complain(why)
 			Sfx.play("deny")
 		return
 	if tool == ROAD:
@@ -275,8 +308,7 @@ func use_tool(complain := true) -> void:
 		Game.gold -= TownLayout.ROAD_COST
 		Sfx.play("place")
 	else:
-		town.buildings[tool] = cursor
-		Game.gold -= TownLayout.BUILDINGS[tool].cost
+		Game.gold += town.build(tool, cursor)
 		Sfx.play("hammer")
 		Music.sting("built")
 		Fx.burst(self, land.on_ground(TownLayout.building_center(cursor)) + Vector3.UP * 2, Color("d9c7a0"), 40, 9.0, 0.3)
@@ -287,13 +319,12 @@ func _erase(complain := true) -> void:
 	var town: TownLayout = Game.town
 	var kind := town.building_at(cursor)
 	if kind != "":
-		town.buildings.erase(kind)
-		Game.gold += TownLayout.BUILDINGS[kind].cost
+		Game.gold += town.demolish(kind)
 	elif town.roads.erase(cursor):
 		Game.gold += TownLayout.ROAD_COST
 	else:
 		if complain:
-			_hint.text = "There is nothing here to clear."
+			_panel.complain("There is nothing here to clear.")
 		return
 	Sfx.play("erase")
 	_changed()
@@ -310,7 +341,8 @@ func _drag(from: Vector2i) -> void:
 
 
 func _changed() -> void:
-	_hint.text = ""
+	_panel.complain("")
+	_panel.refresh(Game.town, Game.gold)
 	Game.save_game()
 	_show_gold()
 	_show_town()
@@ -338,6 +370,7 @@ func _pan(by: Vector2) -> void:
 func _zoom_by(factor: float) -> void:
 	_zoom = clampf(_zoom * factor, ZOOM_NEAR, ZOOM_FAR)
 	_camera.offset = BUILD_TILT.normalized() * _zoom
+	_camera.v_offset = -_zoom * 0.1 # The panel covers the bottom, so centre on what is above it.
 	_camera.aim()
 
 
@@ -379,15 +412,18 @@ func _free_hero() -> void:
 
 func _show_town() -> void:
 	land.show_town(Game.town)
+	_crowd.refresh(Game.town)
 	for c in _built.get_children():
 		_built.remove_child(c)
 		c.queue_free()
 	for kind: String in Game.town.buildings:
-		var info: Dictionary = TownLayout.BUILDINGS[kind]
+		var info: Dictionary = TownLayout.BUILDINGS[TownLayout.kind_of(kind)]
 		var at := land.on_ground(TownLayout.building_center(Game.town.buildings[kind]))
 		_piece(info.model, at, info.scale, 0.0, _built)
 		_solid(at + Vector3.UP * 2, Vector3(4.9, 4, 4.9), _built)
 		var working: bool = Game.town.is_working(kind)
+		if working and info.has("many"):
+			continue # A sign on every cottage would be a crowd of signs.
 		_sign(info.name if working else info.name + "\nneeds a road to the fire", at + Vector3(0, 1.45 * info.scale + 0.8, 0), Ui.PARCHMENT if working else Color("ffb3a8"))
 
 
@@ -409,28 +445,22 @@ func _sign(text: String, at: Vector3, color: Color) -> void:
 func _build_ui() -> void:
 	var ui := CanvasLayer.new()
 	add_child(ui)
-	var box := VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(_hint)
-	box.add_child(_tip)
-	var bar := HBoxContainer.new()
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_theme_constant_override("separation", 6)
-	box.add_child(bar)
-	var tools := {ROAD: "1  Road"}
-	for kind: String in TownLayout.BUILDINGS:
-		var short: String = "Guild" if kind == "guild" else TownLayout.BUILDINGS[kind].name
-		tools[kind] = "%d  %s (%d)" % [tools.size() + 1, short, TownLayout.BUILDINGS[kind].cost]
-	tools[ERASE] = "%d  Clear" % (tools.size() + 1)
-	_tool_buttons = Ui.choices(bar, tools, choose_tool, 90)
-	var done := Ui.button("Done (B)", stop_building)
-	done.focus_mode = Control.FOCUS_NONE
-	done.custom_minimum_size.x = 90
-	done.add_theme_font_size_override("font_size", 19)
-	bar.add_child(done)
-	_build_bar = Ui.pin(box, Control.PRESET_CENTER_BOTTOM, 10)
-	_build_bar.visible = false
-	ui.add_child(_build_bar)
+	_panel.chosen.connect(choose_tool)
+	_panel.done.connect(stop_building)
+	_panel.visible = false
+	ui.add_child(_panel)
+	_corner.add_theme_constant_override("separation", 8)
+	for entry: Array in [["Build (B)", start_building], ["Town (T)", _screen.open]]:
+		var b := Ui.button(entry[0], entry[1])
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size.x = 110
+		b.add_theme_font_size_override("font_size", 19)
+		_corner.add_child(b)
+	ui.add_child(Ui.pin(_corner, Control.PRESET_TOP_LEFT, 16))
+	_screen.learned.connect(func(_tech: String) -> void:
+		land.show_town(Game.town)
+		_show_gold())
+	ui.add_child(_screen)
 
 
 # --- Scenery -----------------------------------------------------------------
@@ -459,7 +489,7 @@ func _build_scenery() -> void:
 
 
 func _piece(piece_name: String, at: Vector3, size: float, turn := 0.0, parent: Node = self) -> Node3D:
-	var n: Node3D = load(PIECES % piece_name).instantiate()
+	var n: Node3D = load(TownLayout.PIECES % piece_name).instantiate()
 	n.position = at
 	n.rotation.y = turn
 	n.scale = Vector3.ONE * size

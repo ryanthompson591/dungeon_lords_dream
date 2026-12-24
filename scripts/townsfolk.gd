@@ -17,9 +17,9 @@ const JOBS := {
 ## Whoever runs a building moves in the moment it opens. Everyone else comes a few at a time, overnight.
 const STAFF: Array[String] = ["smith", "keeper", "priest"]
 const NAMES: Array[String] = [
-	"Alder", "Anselm", "Bertha", "Bram", "Cedany", "Corwin", "Dagny", "Edda", "Edric", "Elsbeth", "Fenn", "Gisla", "Godwin",
-	"Hale", "Hilda", "Ingram", "Isolde", "Jory", "Kester", "Leofric", "Linnet", "Mabel", "Marrow", "Merek", "Nessa", "Odo",
-	"Osric", "Petra", "Quill", "Rowan", "Sable", "Sunniva", "Tamsin", "Thorn", "Ulla", "Wat", "Wilmot", "Ysolt",
+	"Alder", "Anselm", "Bertha", "Cedany", "Corwin", "Dagny", "Edda", "Edric", "Elsbeth", "Fenn", "Gisla", "Godwin",
+	"Hale", "Ingram", "Jory", "Kester", "Leofric", "Linnet", "Mabel", "Marrow", "Merek", "Nessa", "Odo",
+	"Petra", "Rowan", "Sable", "Sunniva", "Tamsin", "Thorn", "Ulla", "Wat", "Wilmot", "Ysolt",
 ]
 const STAND_INS: Array[String] = ["res://assets/characters/Rogue.glb"]
 const SCALE := 1.18
@@ -47,7 +47,7 @@ static func make_model(person: Dictionary) -> Node3D:
 		if extra:
 			extra.visible = false
 	if standing_in:
-		_dye(model, Color.from_hsv(fmod(person.id * 0.38, 1.0), 0.45, 0.8))
+		_dye(model, Color.from_hsv(fmod(person.id * 0.38, 1.0), 0.28, 0.95))
 	return model
 
 

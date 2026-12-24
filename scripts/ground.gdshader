@@ -12,6 +12,7 @@ uniform vec2 map_size;
 uniform float tile_size;
 uniform vec2 river_edges; // Distance from the middle to the waterline, and to the top of the bank.
 
+uniform float paved = 0.0; // 1 once the town has learned to pave its roads.
 uniform float grid = 0.0; // 1 while building.
 uniform vec4 marked; // Start and size of the highlighted area, in tiles.
 uniform vec4 mark_color : source_color;
@@ -48,6 +49,8 @@ void fragment() {
 
 	vec3 soil = d.rgb * mix(1.0, 1.18, trodden);
 	soil = mix(soil, r.rgb * vec3(0.95, 0.9, 0.8), bank * 0.45);
+	vec4 cobble = texture(rock, at.xz / 2.6);
+	soil = mix(soil, cobble.rgb * vec3(1.12, 1.06, 0.98), paved * smoothstep(0.42, 0.6, use.r * inside + (cobble.a - 0.5) * 0.25));
 	vec3 color = mix(mix(grass_color, soil, earth), r.rgb, stone);
 	float wet = 1.0 - smoothstep(river_edges.x - 0.6, river_edges.x + 0.9, river);
 	color *= mix(1.0, 0.5, wet);
