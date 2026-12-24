@@ -40,7 +40,8 @@ var roads := {} # Vector2i -> true
 var buildings := {} # kind -> top-left tile
 var paid := {} # kind -> what it cost, to give back if it is cleared
 var people: Array = [] # See Townsfolk.
-var learned := {} # Key of TownTech.ALL -> true
+var learned := {} # Lesson in TownTech.ALL -> true
+var unlocked := {"cottage": true, "house": true} # Kinds of building that can be built. They never lock again.
 var arrived: Array = [] # Whoever moved in last night, for the town to announce. Not saved.
 var _next_id := 1
 
@@ -96,6 +97,8 @@ func why_not_road(tile: Vector2i, gold: int) -> String:
 
 
 func why_not_building(kind: String, corner: Vector2i, gold: int) -> String:
+	if not unlocked.has(kind):
+		return "%s isn't unlocked yet. %s" % [BUILDINGS[kind].name, TownTech.missing(kind, self)]
 	if buildings.has(kind) and not BUILDINGS[kind].has("many"):
 		return "You already have this building."
 	var rect := rect_of(corner)
@@ -138,6 +141,15 @@ func is_working(kind: String) -> bool:
 	return _touches(kind, joined_roads())
 
 
+## Whether any building of a kind stands, or stands open on a road.
+func has_any(kind: String) -> bool:
+	return buildings.keys().any(func(key: String): return kind_of(key) == kind)
+
+
+func has_open(kind: String) -> bool:
+	return buildings.keys().any(func(key: String): return kind_of(key) == kind and is_working(key))
+
+
 func _touches(kind: String, joined: Dictionary) -> bool:
 	for x in FOOTPRINT:
 		for y in FOOTPRINT:
@@ -177,6 +189,16 @@ func demolish(key: String) -> int:
 	buildings.erase(key)
 	paid.erase(key)
 	return back
+
+
+## Unlocks every building whose needs are met. Returns the new ones, to announce.
+func unlock() -> Array[String]:
+	var out: Array[String] = []
+	for kind: String in BUILDINGS:
+		if not unlocked.has(kind) and TownTech.missing(kind, self) == "":
+			unlocked[kind] = true
+			out.append(kind)
+	return out
 
 
 # --- People ------------------------------------------------------------------
@@ -250,7 +272,7 @@ func new_day() -> int:
 # --- Saving ------------------------------------------------------------------
 
 func to_data() -> Dictionary:
-	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "paid": paid, "people": people, "learned": learned.keys(), "next_id": _next_id}
+	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "paid": paid, "people": people, "learned": learned.keys(), "unlocked": unlocked.keys(), "next_id": _next_id}
 	for t: Vector2i in roads:
 		data.roads.append([t.x, t.y])
 	for kind: String in buildings:
@@ -278,4 +300,10 @@ static func from_data(data: Dictionary) -> TownLayout:
 	out._next_id = int(data.get("next_id", 1))
 	if not data.has("people"):
 		out.settle(out.places().size())
+	for kind: String in data.get("unlocked", []):
+		out.unlocked[kind] = true
+	for key: String in out.buildings:
+		out.unlocked[kind_of(key)] = true
+	if not data.has("unlocked"):
+		out.unlock() # Nothing to announce: these could already be built before buildings were locked.
 	return out

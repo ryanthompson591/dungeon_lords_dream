@@ -4,7 +4,7 @@ By night you dream the dungeon. By day you have to survive it.
 
 A small 3D action game made with [Godot 4.8](https://godotengine.org/download).
 
-1. **Dream:** dig tunnels outward from the cave mouth, tile by tile, and place monsters and chests in them. Everything
+1. **Dream:** dig tunnels outward from the cave mouth, tile by tile, and place monsters, chests and doors in them. Everything
    costs Reverie, and erasing gives it back.
 2. **Wake** in town. It starts as a campfire. Lay roads and put up buildings, each of which helps the hero.
 3. **Crawl:** walk into the cave and fight through that exact dungeon. Each kill adds gold to every chest. Opening one
@@ -52,7 +52,8 @@ own house or at the inn.
   Inspector on its scene in `scenes/monsters`. `scripts/boss.gd` has the bosses' special attacks.
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
 - `scripts/town_layout.gd`: the town's size, buildings, their prices and the road price.
-- `scripts/townsfolk.gd`: the residents' jobs and names. `scripts/town_tech.gd`: what the town can learn.
+- `scripts/townsfolk.gd`: the residents' jobs and names. `scripts/town_tech.gd`: the tech tree, which
+  unlocks buildings and holds what the town can learn.
 - `scripts/town_land.gd`: the town's hills, river and bridge. `scripts/town_scenery.gd` draws them and scatters the
   trees, rocks and grass.
 - `scripts/game.gd`: hitpoints, levels, Reverie income (and its name), saving and the order of the loop.
@@ -66,7 +67,7 @@ own house or at the inn.
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, chests, bosses, duels, newfoes, land, people, indoors
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, bosses, duels, newfoes, land, people, indoors
 ```
 
 ## Art

@@ -1,40 +1,70 @@
 class_name TownTech
-## What the town can learn, as three branches. Each step needs the one before it, gold and enough residents.
-## Read one anywhere with Game.town.knows("forge").
-
-const BRANCHES := {"Building": ["paving", "masonry", "lofts"], "Trade": ["signposts", "market", "brewing"], "Dungeon": ["forge", "militia", "shrine"]}
+## The town's one tech tree. Some steps are buildings, which unlock by themselves once their needs are met.
+## The rest are lessons, which are paid for and learned on the town screen; read one anywhere with
+## Game.town.knows("forge").
+##   after: the step that comes first. A building counts once it stands open on a road.
+##   people: residents needed.   at: column and row on the town screen.
 
 const ALL := {
-	"paving": {"name": "Paved roads", "cost": 60, "people": 2, "does": "You move 30% faster on roads."},
-	"masonry": {"name": "Masonry", "cost": 160, "people": 6, "does": "Buildings cost 15% less."},
-	"lofts": {"name": "Lofts", "cost": 260, "people": 12, "does": "Room for 2 more people in every cottage."},
-	"signposts": {"name": "Signposts", "cost": 50, "people": 1, "does": "2 more people arrive each night."},
-	"market": {"name": "Market day", "cost": 140, "people": 6, "does": "Everyone pays twice the tax."},
-	"brewing": {"name": "Strong brews", "cost": 240, "people": 12, "does": "Potions heal 25 more."},
-	"forge": {"name": "Hotter forge", "cost": 90, "people": 3, "does": "The blacksmith can improve gear one level further."},
-	"militia": {"name": "Training yard", "cost": 180, "people": 8, "does": "+20 hitpoints."},
-	"shrine": {"name": "Dream shrine", "cost": 300, "people": 14, "does": "+10 Reverie every night."},
+	"cottage": {"after": "", "people": 0, "at": Vector2i(0, 0)},
+	"paving": {"name": "Paved roads", "after": "cottage", "cost": 60, "people": 2, "at": Vector2i(1, 0), "does": "You move 30% faster on roads."},
+	"masonry": {"name": "Masonry", "after": "paving", "cost": 160, "people": 6, "at": Vector2i(2, 0), "does": "Buildings cost 15% less."},
+	"lofts": {"name": "Lofts", "after": "masonry", "cost": 260, "people": 12, "at": Vector2i(3, 0), "does": "Room for 2 more people in every cottage."},
+	"tavern": {"after": "cottage", "people": 2, "at": Vector2i(1, 1)},
+	"signposts": {"name": "Signposts", "after": "tavern", "cost": 50, "people": 4, "at": Vector2i(2, 1), "does": "2 more people arrive each night."},
+	"market": {"name": "Market day", "after": "signposts", "cost": 140, "people": 6, "at": Vector2i(3, 1), "does": "Everyone pays twice the tax."},
+	"brewing": {"name": "Strong brews", "after": "market", "cost": 240, "people": 12, "at": Vector2i(4, 1), "does": "Potions heal 25 more."},
+	"inn": {"after": "tavern", "people": 5, "at": Vector2i(2, 2)},
+	"guild": {"after": "inn", "people": 10, "at": Vector2i(3, 2)},
+	"blacksmith": {"after": "cottage", "people": 3, "at": Vector2i(1, 3)},
+	"forge": {"name": "Hotter forge", "after": "blacksmith", "cost": 90, "people": 4, "at": Vector2i(2, 3), "does": "The blacksmith can improve gear one level further."},
+	"militia": {"name": "Training yard", "after": "forge", "cost": 180, "people": 8, "at": Vector2i(3, 3), "does": "+20 hitpoints."},
+	"shrine": {"name": "Dream shrine", "after": "militia", "cost": 300, "people": 14, "at": Vector2i(4, 3), "does": "+10 Reverie every night."},
+	"house": {"after": "", "people": 0, "at": Vector2i(0, 4)},
+	"church": {"after": "house", "people": 6, "at": Vector2i(1, 4)},
 }
 
 
-## The step that must come first, or "".
-static func before(id: String) -> String:
-	for branch: Array in BRANCHES.values():
-		var i := branch.find(id)
-		if i > 0:
-			return branch[i - 1]
+static func is_building(id: String) -> bool:
+	return TownLayout.BUILDINGS.has(id)
+
+
+static func name_of(id: String) -> String:
+	return TownLayout.BUILDINGS[id].name if is_building(id) else ALL[id].name
+
+
+static func what_it_does(id: String) -> String:
+	return TownLayout.BUILDINGS[id].does if is_building(id) else ALL[id].does
+
+
+## Unlocked, for a building. Learned, for a lesson.
+static func has(id: String, town: TownLayout) -> bool:
+	return town.unlocked.has(id) if is_building(id) else town.knows(id)
+
+
+## Whether the steps after this one may begin.
+static func is_done(id: String, town: TownLayout) -> bool:
+	return town.has_open(id) if is_building(id) else town.knows(id)
+
+
+## What is still missing besides gold, or "".
+static func missing(id: String, town: TownLayout) -> String:
+	var step: Dictionary = ALL[id]
+	if step.after != "" and not is_done(step.after, town):
+		if not is_building(step.after):
+			return "Learn %s first." % name_of(step.after).to_lower()
+		var place := name_of(step.after).to_lower().trim_prefix("your ")
+		return ("Join your %s to the campfire by road first." if town.has_any(step.after) else "Build the %s first.") % place
+	if town.people.size() < step.people:
+		return "Needs %d residents. You have %d." % [step.people, town.people.size()]
 	return ""
 
 
+## Why a lesson can't be learned now, or "".
 static func why_not(id: String, town: TownLayout, gold: int) -> String:
-	var tech: Dictionary = ALL[id]
-	var first := before(id)
 	if town.knows(id):
 		return "Already learned."
-	if first != "" and not town.knows(first):
-		return "Learn %s first." % ALL[first].name
-	if town.people.size() < tech.people:
-		return "Needs %d residents. You have %d." % [tech.people, town.people.size()]
-	if gold < tech.cost:
-		return "Costs %d gold. You have %d." % [tech.cost, gold]
-	return ""
+	var why := missing(id, town)
+	if why == "" and gold < ALL[id].cost:
+		return "Costs %d gold. You have %d." % [ALL[id].cost, gold]
+	return why

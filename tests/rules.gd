@@ -8,6 +8,7 @@ func _ready() -> void:
 	_check_dungeon()
 	_check_town()
 	_check_people()
+	_check_unlocks()
 	_check_smith_and_friends()
 	_check_saving()
 	print("RULES: ", "PASS" if _failed == 0 else "%d FAILED" % _failed)
@@ -52,6 +53,11 @@ func _check_dungeon() -> void:
 	d.erase(at(13, 5))
 	check(d.cramped_bosses().size() == 1 and d.cramped_bosses()[0] == at(14, 5), "a boss that loses its hall is noticed")
 	check(DungeonLayout.depth_at(7) == 1 and DungeonLayout.depth_at(16) == 3 and DungeonLayout.worth_at(3) == 1.5, "deeper monsters are worth more")
+	check(d.why_not_place("door", at(15, 4), 99) != "" and d.why_not_place("door", at(15, 14), 2) != "" and d.why_not_place("door", at(15, 14), 3) == "" and d.place("door", at(15, 14)) == -3, "a door costs 3 and needs rock on both sides")
+	var monsters := d.monster_count()
+	check(d.loose_doors().is_empty() and monsters == d.things.size() - d.chest_count() - 1, "a door is not a monster")
+	d.dig(at(14, 14))
+	check(d.loose_doors().size() == 1, "a door with no rock beside it is noticed")
 	var day := 15 * DungeonLayout.TUNNEL_COST + 2 * DungeonLayout.cost_of("skeleton") + DungeonLayout.CHEST_COST
 	check(day == 30 and Game.FIRST_NIGHT_REVERIE == day, "15 tunnels, 2 skeletons and a chest cost one day's reverie")
 
@@ -62,7 +68,9 @@ func _check_town() -> void:
 	check(t.why_not_road(TownLayout.CAMPFIRE, 99) != "", "no road over the campfire")
 	var fire := TownLayout.CAMPFIRE
 	check(t.why_not_road(fire + Vector2i(1, 0), 0) != "", "no road without gold")
-	check(t.why_not_building("inn", fire - Vector2i.ONE, 999) != "", "no building over the campfire")
+	check("unlocked" in t.why_not_building("inn", fire + Vector2i(3, 0), 999), "an inn can't be built at first")
+	t.unlocked["inn"] = true
+	check("campfire" in t.why_not_building("inn", fire - Vector2i.ONE, 999), "no building over the campfire")
 	check(t.why_not_building("inn", fire + Vector2i(3, 0), 99) != "" and t.why_not_building("inn", fire + Vector2i(3, 0), 100) == "", "buildings cost gold")
 	t.buildings["inn"] = fire + Vector2i(3, 0)
 	check(t.why_not_building("inn", fire - Vector2i(6, 3), 999) != "", "one of each building")
@@ -92,7 +100,7 @@ func _check_land() -> void:
 	for x in TownLand.BRIDGE.size.x:
 		check(TownLand.is_water(start + Vector2i(x, 0)) and TownLand.is_water(start + Vector2i(x, 1)), "the bridge crosses water")
 	check(not TownLand.is_water(start - Vector2i(1, 0)) and not TownLand.is_water(start + Vector2i(TownLand.BRIDGE.size.x, 0)), "the bridge reaches both banks")
-	check(t.why_not_road(start + Vector2i(0, 1), 99) != "" and t.why_not_building("inn", start + Vector2i(0, 1), 999) != "", "nothing is built in the river")
+	check(t.why_not_road(start + Vector2i(0, 1), 99) != "" and t.why_not_building("house", start + Vector2i(0, 1), 999) != "", "nothing is built in the river")
 	t.buildings["inn"] = start + Vector2i(5, 0)
 	t.roads[start + Vector2i(4, 0)] = true
 	check(not t.is_working("inn"), "the bridge alone doesn't open a building across the river")
@@ -128,13 +136,14 @@ func _check_people() -> void:
 	for p: Dictionary in t.people:
 		ids[p.id] = p.name
 	check(ids.size() == 7 and ids.values().size() == 7, "everyone is somebody")
-	check(TownTech.why_not("masonry", t, 999) != "" and TownTech.why_not("paving", t, 59) != "" and TownTech.why_not("paving", t, 60) == "" , "tech needs the step before it, and gold")
+	check(TownTech.why_not("masonry", t, 999) != "" and TownTech.why_not("paving", t, 59) != "" and TownTech.why_not("paving", t, 60) == "", "tech needs the step before it, and gold")
 	check(TownTech.why_not("signposts", TownLayout.new(), 999) != "", "tech needs residents")
 	t.learned = {"paving": true, "masonry": true, "lofts": true, "market": true}
 	check(t.income() == 14, "market day doubles tax")
 	check(t.settle(9).size() == 4, "lofts make room for two more in each cottage")
+	t.unlocked["blacksmith"] = true
 	var copy := TownLayout.from_data(JSON.parse_string(JSON.stringify(t.to_data())))
-	check(copy.people == t.people and copy.learned == t.learned and copy._next_id == t._next_id, "people and tech survive saving")
+	check(copy.people == t.people and copy.learned == t.learned and copy.unlocked == t.unlocked and copy._next_id == t._next_id, "people and tech survive saving")
 	check(copy.demolish("cottage") == 60 and copy.demolish("cottage#2") == 58, "clearing gives back what was paid")
 	copy.settle()
 	check(copy.people.size() == 1, "people with no home leave")
@@ -181,6 +190,39 @@ func _check_smith_and_friends() -> void:
 	Game.save_game()
 	Game._reset()
 	check(Game.load_game() and Game.friends == {"wren": {"heard": 2, "day": 5}} and Game.protection() > 0.15, "friends and upgrades survive saving")
+
+
+func _check_unlocks() -> void:
+	var fire := TownLayout.CAMPFIRE
+	var t := TownLayout.new()
+	for x in range(1, 14):
+		t.roads[fire + Vector2i(x, 0)] = true
+	check(t.unlocked.keys() == ["cottage", "house"] and t.unlock().is_empty(), "only a cottage and a house can be built at first")
+	t.build("cottage", fire + Vector2i(1, 1))
+	check(t.unlock().is_empty(), "an empty cottage unlocks nothing")
+	t.new_day()
+	check(t.unlock() == ["tavern"] and t.unlock().is_empty(), "2 residents unlock the tavern, once")
+	t.new_day()
+	check(t.unlock() == ["blacksmith"], "3 unlock the blacksmith")
+	t.build("tavern", fire + Vector2i(3, 1))
+	t.build("blacksmith", fire + Vector2i(5, 1))
+	t.settle(9)
+	check(t.unlock() == ["inn"], "an open tavern and 5 residents unlock the inn")
+	t.build("house", fire + Vector2i(7, 1))
+	check(t.unlock() == ["church"], "your house and 6 residents unlock the church")
+	t.build("inn", fire + Vector2i(9, 1))
+	t.build("church", fire + Vector2i(11, 1))
+	t.settle(9)
+	check(t.unlock() == ["guild"] and t.unlocked.size() == TownLayout.BUILDINGS.size(), "an inn and 10 residents unlock the guild, the last one")
+	t.demolish("cottage")
+	t.settle()
+	check(t.unlocked.has("guild") and t.unlock().is_empty(), "nothing locks again when people leave")
+	for id: String in TownTech.ALL:
+		var after: String = TownTech.ALL[id].after
+		check(after == "" or TownTech.ALL[after].people <= TownTech.ALL[id].people and TownTech.ALL[after].at.x < TownTech.ALL[id].at.x, "%s comes after what it needs" % id)
+	check(TownLayout.BUILDINGS.keys().all(func(k: String): return TownTech.ALL.has(k)), "every building is in the tree")
+	var old := TownLayout.from_data({"roads": [], "buildings": {"guild": [9, 4]}})
+	check(old.unlocked.has("guild") and not old.unlocked.has("inn"), "buildings already standing in an older town stay unlocked")
 
 
 func _check_saving() -> void:
