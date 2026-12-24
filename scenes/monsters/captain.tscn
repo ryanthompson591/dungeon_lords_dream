@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/boss.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/characters/Skeleton_Warrior.glb" id="2"]
+
+[sub_resource type="CapsuleShape3D" id="shape"]
+radius = 0.7
+height = 1.8
+
+[node name="Captain" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 7
+script = ExtResource("1")
+kind = "captain"
+weapon = "Skeleton_Axe"
+health = 420
+damage = 36
+notice_tiles = 4
+speed = 3.8
+attack_range = 3.4
+attack_half_angle = 85.0
+windup_time = 0.75
+recover_time = 0.9
+specials = Array[String](["charge", "summon"])
+special_every = 5.0
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("shape")
+
+[node name="Model" parent="." instance=ExtResource("2")]
+transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 0, 0, 0)

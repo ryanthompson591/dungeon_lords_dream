@@ -18,7 +18,7 @@ enum State { MOVE, ATTACK, DODGE, HURT, LOCKED, DEAD }
 ## Swings turn to face the closest enemy within this range.
 @export var aim_range := 6.0
 @export var hurt_time := 0.3
-@export var invincible_after_hit := 0.9
+@export var invincible_after_hit := 0.7
 
 const COMBO: Array[Dictionary] = [
 	{"anim": "1H_Melee_Attack_Slice_Diagonal", "heavy_anim": "2H_Melee_Attack_Slice", "time": 0.42, "damage": 1.0, "push": 5.0, "lunge": 4.0},

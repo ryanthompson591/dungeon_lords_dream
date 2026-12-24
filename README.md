@@ -10,7 +10,11 @@ A small 3D action game made with [Godot 4.8](https://godotengine.org/download).
    and empties the rest until you kill something else. Chests sometimes hold gear or a potion too.
 3. **Return:** walk out with what you found, or die and lose it. Experience and Reverie are kept either way.
 4. **Town:** it starts as a campfire. Lay roads and put up buildings, each of which helps the hero.
-5. **Sleep** and dream again, with enough new Reverie for about 15 tunnels, 2 monsters and a chest.
+5. **Sleep** and dream again, with enough new Reverie for about 15 tunnels, 2 monsters and a chest. Each level gained
+   and each kind of boss beaten makes every later night bring more.
+
+Monsters get stronger, and worth more, the further they are from the cave mouth. Bosses cost far more Reverie and need a
+3 by 3 hall to fight in.
 
 ## Playing from source
 
@@ -35,7 +39,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 
 - `scripts/items.gd`: every weapon, shield and charm. A new line here can turn up in chests.
 - `scripts/hero.gd` and `scripts/monster.gd`: speed, health and attack timing. Each monster's numbers are in the
-  Inspector on its scene in `scenes/monsters`.
+  Inspector on its scene in `scenes/monsters`. `scripts/boss.gd` has the bosses' special attacks.
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
 - `scripts/town_layout.gd`: buildings, their prices and the road price.
 - `scripts/game.gd`: hitpoints, levels, Reverie income (and its name), saving and the order of the loop.
@@ -45,7 +49,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: death, mouse, chase, chests, duels
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: death, mouse, chase, chests, bosses, duels
 ```
 
 ## Credits
