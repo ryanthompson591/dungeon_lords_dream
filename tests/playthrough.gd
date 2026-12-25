@@ -716,6 +716,7 @@ func _indoors() -> void:
 		var inside = get_tree().current_scene
 		var lost := await _unreachable(inside)
 		_expect(lost.is_empty(), "everything in the %s can be reached %s" % [kind, lost])
+		_expect(inside.find_children("*", "Sleeper", true, false).is_empty(), "nobody is asleep there yet")
 		if kind == "blacksmith":
 			await _trade(inside)
 		elif kind == "tavern":
@@ -726,10 +727,13 @@ func _indoors() -> void:
 		await _scene("Town")
 		town = get_tree().current_scene
 		_expect(town._spot() == kind and town.hero.state == Hero.State.MOVE, "and out by the same door")
+	_expect(not Game.laura_home, "Laura is not home before the burning town is beaten")
+	Game.laura_home = true
 	get_tree().current_scene.hero.position = get_tree().current_scene._doorstep("house")
 	await _frames(2)
 	await _tap(KEY_E)
 	await _scene("Interior")
+	_expect(not get_tree().current_scene.find_children("*", "Sleeper", true, false).is_empty(), "then she sleeps in his bed, and he still can")
 	get_tree().current_scene.hero.position = get_tree().current_scene.room.things.bed
 	await _frames(2)
 	var day := Game.day

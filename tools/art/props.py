@@ -335,7 +335,99 @@ GOLD = paint("d39a2a", wear=.8, dirt=.7)
 BONE = paint("c4b48f", wear=.35, dirt=.8, blotch=.2, extra=lambda p, n, c: tint(c, "5c4a33", .5 * smoothstep(.1, .0, p[:, 1]) + .3 * noise(p, 12, 6)))
 STILL = (0, 0, 0)
 
+# A patchwork blanket over somebody asleep on their back. In metres / BED, with the bed's middle at 0 and the head at -z.
+BED = 3.0
+
+
+def smoothmax(a, b, k=.11):
+    h = np.clip(.5 + .5 * (a - b) / k, 0, 1)
+    return b + (a - b) * h + k * h * (1 - h)
+
+
+def blanket_height(x, z):
+    """How high the cloth lies over the body beneath it."""
+    def bump(cx, half, top, soft=1.0):
+        return top - ((x - cx) / half) ** 2 * .16 * soft
+    down = smoothstep(-.35, .95, z)
+    h = np.full(len(x), .70, F)
+    h = smoothmax(h, np.where(z < .35, bump(0, .30, .965 - .05 * smoothstep(-.3, .2, z)), 0))
+    for s in (-1, 1):
+        h = smoothmax(h, bump(s * (.11 + .02 * down), .17, .925 - .06 * down) - smoothstep(.95, 1.10, z) * .3 - smoothstep(.1, -.2, z) * .3)
+        h = smoothmax(h, .99 - ((x - s * .17) / .13) ** 2 * .12 - np.abs(z - .97) * .9)          # Toes
+    h = h + .012 * noise(np.stack([x * 1.5, z * 0, z * .8], 1).astype(F), 4, 3) + .010 * np.sin(x * 21 + z * 6 + 3 * noise(np.stack([x, 0 * x, z], 1).astype(F), 2, 4)) * smoothstep(.0, .5, np.abs(x) + .2)
+    return h
+
+
+def blanket(p):
+    q = p * F(BED)
+    x, z = q[:, 0], q[:, 2]
+    over = np.maximum(np.abs(x) - .72, 0)
+    h = blanket_height(np.clip(x, -.72, .72), z)
+    sheet = np.maximum(q[:, 1] - h, h - .11 - q[:, 1]) * .7
+    sheet = np.maximum(sheet, np.abs(x) - .76)
+    hang = np.maximum(np.abs(np.abs(x) - .775 - .012 * np.sin(z * 17 + np.sign(x)) * smoothstep(.7, .45, q[:, 1])) - .022, np.maximum(q[:, 1] - .70, .40 + .02 * np.sin(z * 5) - q[:, 1]))
+    d = np.maximum(join(.05, sheet, hang), np.maximum(-.37 + .02 * np.sin(x * 7) - z, z - 1.27))
+    fold = np.maximum(np.abs(q[:, 1] - h - .022) - .024, np.maximum(np.abs(z + .28 + .02 * np.sin(x * 5)) - .10, np.abs(x) - .77))
+    return np.minimum(d, fold * .7) / F(BED)
+
+
+def pillow(p):
+    """Stuffed with straw, and dented by her head."""
+    q = p * F(BED) - vec(0, .74, -.95)
+    u, w = np.abs(q[:, 0]) / .60, np.abs(q[:, 2]) / .31
+    fat = .125 * np.sqrt(np.clip(1 - np.maximum(u, 0) ** 4, 0, 1) * np.clip(1 - w ** 4, 0, 1)) + .012 - .055 * np.exp(-((q[:, 0] / .20) ** 2 + ((q[:, 2] - .03) / .19) ** 2)) * (q[:, 1] > 0)
+    d = np.maximum((np.abs(q[:, 1]) - fat) * .55, np.maximum(np.abs(q[:, 0]) - .62, np.abs(q[:, 2]) - .33))
+    return (d + .008 * noise(q, 7, 8) + .004 * np.sin(q[:, 0] * 30 + 6 * noise(q, 4, 9))) / F(BED)
+
+
+def spread_hair():
+    """Laura's hair, lying loose on the pillow to either side of her head."""
+    rng = np.random.default_rng(12)
+    locks = []
+    for a in np.concatenate([np.linspace(-172, -12, 40), np.linspace(12, 172, 40)]):
+        side, way = np.sign(a), np.radians(a + rng.uniform(-6, 6))
+        long, wave, spread = rng.uniform(.30, .44), rng.uniform(0, 6), rng.uniform(.10, .55)
+        x, z, pts, r = np.sin(way) * .075, -.90 - np.cos(way) * .075, [], []
+        for k in np.linspace(0, 1, 11):
+            out = np.hypot(x, z + .90)
+            pts.append((x, .835 + .035 * min(1, (out / .22) ** 2) - .11 * smoothstep(-.72, -.58, np.float32(z)) + rng.uniform(-.002, .002), z))
+            r.append(.0150 * (1 - k ** 2) ** .7 + .0025)
+            # They set out from the head, then turn down towards the shoulders.
+            turn = mix(way, side * (np.pi - spread), min(1, k * 1.9)) + .28 * np.sin(wave + k * 8) * k
+            x, z = x + np.sin(turn) * long / 10, z - np.cos(turn) * long / 10
+            if k > .2 and abs(x) < .115:
+                x = side * .115
+        locks.append((pts, r))
+
+    def f(p):
+        q = p * F(BED)
+        d = np.full(len(p), 9, F)
+        for pts, r in locks:
+            d = join(.016, d, path(q, pts, r))
+        return (d + .003 * noise(q * vec(1, .3, 1), 60, 10)) / F(BED)
+    return f
+
+
+def patchwork(p, n, c):
+    q = p * F(BED)
+    u, v = q[:, 0] / .26 + 20.5, q[:, 2] / .26 + 20.3
+    i, j = np.floor(u), np.floor(v)
+    cloths = np.array([hexcol(h) for h in ("6e2a30", "7d3a2c", "4a4a35", "8a6a44", "5a2630", "3f4450", "7a5236")])
+    c = cloths[((i * 5 + j * 3 + i * j) % len(cloths)).astype(int)].astype(F)
+    edge = np.minimum(.5 - np.abs(u - i - .5), .5 - np.abs(v - j - .5))
+    c = c * (1 + .12 * noise(q, 30, 5) + .10 * noise(q, 7, 6))[:, None]
+    c = tint(c, "1d1512", smoothstep(.05, .015, edge) * .6)
+    stitch = (np.abs(edge - .10) < .018) & (np.mod((np.where(np.abs(u - i - .5) > np.abs(v - j - .5), v, u)) * 7, 1) < .55)
+    c = tint(c, "b9a27a", stitch * .55)
+    linen = (q[:, 2] < -.16) & (q[:, 1] > .70)
+    return tint(c, "b3a688", (linen & (q[:, 2] < -.165 + .02 * np.sin(q[:, 0] * 5))) * .92)
+
+
 MODELS = {
+    "bedding": ("props", [
+        ("blanket", [Part(blanket, paint("6e2a30", wear=.5, dirt=.5, blotch=.12, extra=patchwork), None, .95)], (-.30, .10, -.16), (.30, .37, .44), .006, 3000, 1024, STILL),
+        ("pillow", [Part(pillow, paint("a3977d", wear=.4, dirt=.6, blotch=.10), None, .95), Part(spread_hair(), paint("17131a", wear=.6, dirt=.65, blotch=.10), None, .75)],
+         (-.23, .18, -.45), (.23, .33, -.13), .0030, 3200, 512, STILL)]),
     "dagger_rusty": ("weapons", [
         ("dagger_rusty", [Part(blade, paint("8d8f92", wear=1.0, dirt=.4, blotch=.25, extra=rusty(.75)), rough=.5, metal=.6), Part(hilt, paint("4c3020", wear=.8), rough=.8), Part(guard, METAL, rough=.55, metal=.6)],
          (-.09, -.12, -.05), (.09, .46, .05), .0025, 1400, 512, STILL)]),
@@ -375,4 +467,4 @@ if __name__ == "__main__":
         folder, pieces = MODELS[name]
         out = OUT % (folder, name)
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        mesh.save_static(out, pieces)
+        mesh.save_static(out, pieces, BED if name == "bedding" else 1.0)

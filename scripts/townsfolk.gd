@@ -54,6 +54,13 @@ static func make_model(person: Dictionary) -> Node3D:
 	return model
 
 
+## A named character's model, at the size everyone has in town.
+static func model_of(title: String) -> Node3D:
+	var model: Node3D = load("res://assets/characters/%s.glb" % title).instantiate()
+	model.scale = Vector3.ONE * SCALE
+	return model
+
+
 ## Tints a stand-in, so that people can at least be told apart.
 static func _dye(model: Node3D, color: Color) -> void:
 	for m: MeshInstance3D in Fx.meshes(model):
