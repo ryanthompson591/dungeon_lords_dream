@@ -30,6 +30,7 @@ void fragment() {
 	float body = smoothstep(0.02, 0.32, heat) * (1.0 - smoothstep(0.55, 0.95, y)) * (1.0 - smoothstep(0.7, 1.0, abs(UV.x * 2.0 - 1.0)));
 	vec3 hue = mix(vec3(0.85, 0.10, 0.01), vec3(1.0, 0.42, 0.05), smoothstep(0.05, 0.4, heat));
 	hue = mix(hue, vec3(1.0, 0.82, 0.38), smoothstep(0.4, 0.85, heat));
-	ALBEDO = hue * strength;
-	ALPHA = body * 0.85;
+	// Faded in the colour, not in ALPHA: the engine sometimes adds the colour without its alpha, which showed as glowing squares.
+	ALBEDO = hue * strength * body * 0.85;
+	ALPHA = 1.0;
 }

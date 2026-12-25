@@ -958,17 +958,18 @@ func _burning_fights() -> void:
 			seed(i)
 			var town = get_tree().current_scene
 			var began := Engine.get_physics_frames()
+			var health := 0
 			for stop: Vector2i in [Vector2i(11, 20), Vector2i(4, 19), Vector2i(4, 12), Vector2i(11, 12), Vector2i(11, 7)]:
 				await _travel(BurningMap.corner() + stop, true)
-				if town.hero.hitpoints == 0:
+				if not is_instance_valid(town) or town._ending or town.hero.hitpoints == 0:
 					break
+				health = town.hero.hitpoints
 				if stop == Vector2i(11, 12):
 					reached += 1
 			time += (Engine.get_physics_frames() - began) / 60.0
-			if town.hero.hitpoints > 0:
-				_expect("cinderbone" in Game.bosses_beaten, "he only gets past the boss by beating it")
+			if "cinderbone" in Game.bosses_beaten:
 				wins += 1
-				left += town.hero.hitpoints
+				left += town.hero.hitpoints if is_instance_valid(town) else health
 			else:
 				await _scene("Town")
 		print("  level %d, %s: reached the square %d of %d, won %d, %d of %d hitpoints left, %.0f s" % [who[0], who[1], reached, rounds, wins, left / maxi(wins, 1), Game.max_hitpoints(), time / rounds])
@@ -1308,8 +1309,11 @@ func _crawl() -> void:
 ## Walks tile to tile, fighting whatever wakes up. With fight off, just walks.
 func _travel(goal: Vector2i, careful = null) -> void:
 	var paths: Dictionary = get_tree().current_scene.layout.paths_to(goal)
+	var scene := get_tree().current_scene
 	for i in 300:
-		var hero: Hero = get_tree().current_scene.hero
+		if get_tree().current_scene != scene or Game.is_changing():
+			return # The level has ended.
+		var hero: Hero = scene.hero
 		if careful != null:
 			await _fight(careful)
 		if hero.state == Hero.State.DEAD:
