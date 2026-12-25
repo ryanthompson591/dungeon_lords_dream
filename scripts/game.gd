@@ -51,8 +51,8 @@ var found_this_run: Array = [] # Gear that is lost if the hero dies before leavi
 var potions_this_run := 0
 
 ## What has happened in the dungeon since the hero last slept. He can come and go, and it stays as he left it.
-## slain: tile -> how many of what stood there are dead. burning_slain: the same, in the burning town. opened: tiles of opened chests. doors: tiles of open doors. wounds: hitpoints lost.
-const FRESH_DAY := {"slain": {}, "burning_slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "visits": 0, "fell": false}
+## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. doors: tiles of open doors. wounds: hitpoints lost.
+const FRESH_DAY := {"slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "visits": 0, "fell": false}
 var today := FRESH_DAY.duplicate(true)
 
 var phase := "dream" # The scene to resume: dream, crawl or town.

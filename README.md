@@ -22,7 +22,7 @@ Monsters get stronger, and worth more, the further they are from the cave mouth.
 
 Once the hero has a house and is level 5, a path opens from the campfire to the south edge of the town. It leads to the
 burning town: a level of its own with a boss, Cinderbone, in its square. If he dies or
-leaves, he comes back up the path as fit as he went, and can try again as often as he likes.
+leaves, he comes back up the path as fit as he went, and can try again as often as he likes, but every monster is back.
 Cinderbone can be placed in the dungeon only after it is beaten there. Beating it brings Laura home, and the hero won't go back.
 
 ## Playing from source
