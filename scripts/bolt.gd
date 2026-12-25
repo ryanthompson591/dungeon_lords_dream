@@ -38,6 +38,10 @@ func _physics_process(delta: float) -> void:
 
 ## Hurts whatever it has reached. Returns whether that uses it up.
 func _touch() -> bool:
+	for a: Ally in get_tree().get_nodes_in_group("allies"):
+		if Hero._flat(a.global_position - global_position).length() < HIT_RADIUS:
+			a.take_hit(global_position - velocity.normalized(), damage)
+			return true
 	var hero: Hero = get_tree().get_first_node_in_group("hero")
 	if hero.state in [Hero.State.DODGE, Hero.State.DEAD]:
 		return false

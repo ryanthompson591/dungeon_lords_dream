@@ -4,6 +4,7 @@ extends CanvasLayer
 
 const BAR := Vector2(380, 28)
 const SLOT := 52.0 # Skill pictures.
+const ALLY_BAR := Vector2(170, 10)
 const BOSS_BAR := Vector2(560, 16)
 
 var _bar: Control
@@ -16,6 +17,8 @@ var _boss_hp := 0
 var _boss_hp_max := 1
 var _skills: Control
 var _hero: Hero
+var _allies: Control
+var _company: Company
 var _points := Ui.label("", 22, Ui.GOLD)
 var _gold := Ui.label("", 26, Ui.GOLD)
 var _prompt := Ui.label("", 26)
@@ -30,6 +33,10 @@ func _ready() -> void:
 	add_child(_bar)
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_allies = Control.new()
+	_allies.draw.connect(_draw_allies)
+	_allies.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_allies)
 	_skills = Control.new()
 	_skills.draw.connect(_draw_skills)
 	add_child(_skills)
@@ -60,6 +67,13 @@ func show_skills_of(hero: Hero) -> void:
 	hero.mana_changed.connect(_skills.queue_redraw)
 	Game.skills_changed.connect(_skills.queue_redraw)
 	_points.position.y -= SLOT + 74
+
+
+## Shows who came along and how they are, in the top left corner.
+func show_company(company: Company) -> void:
+	_company = company
+	company.changed.connect(_allies.queue_redraw)
+	_allies.queue_redraw()
 
 
 func _process(_delta: float) -> void:
@@ -143,6 +157,22 @@ func _draw_boss() -> void:
 	var at := bar.position + Vector2(0, -10)
 	_bar.draw_string_outline(Ui.TITLE_FONT, at, _boss, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, 24, 6, Ui.INK)
 	_bar.draw_string(Ui.TITLE_FONT, at, _boss, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, 24, Ui.PARCHMENT)
+
+
+func _draw_allies() -> void:
+	if not is_instance_valid(_company):
+		return
+	var font := _message.get_theme_default_font()
+	var at := Vector2(24, 34)
+	for a in _company.allies:
+		var words := "%s%s" % [Adventurers.ALL[a.id].name, "  (down)" if a.is_down() else ""]
+		_allies.draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, Ui.INK)
+		_allies.draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("9a92ac") if a.is_down() else Ui.PARCHMENT)
+		var bar := Rect2(at + Vector2(0, 8), ALLY_BAR)
+		_allies.draw_rect(bar.grow(3), Ui.INK)
+		_allies.draw_rect(bar, Color("33402f"))
+		_allies.draw_rect(Rect2(bar.position, Vector2(ALLY_BAR.x * a.hitpoints / a.max_hitpoints, ALLY_BAR.y)), Color("6fbf5a"))
+		at.y += 50
 
 
 ## Drawn up from the bottom left corner of the screen. Spells he can't afford are grey.

@@ -26,6 +26,6 @@ func take_hit(from: Vector3, amount: int, push: float) -> void:
 	_push = Hero._flat(global_position - from).normalized() * push * 0.4
 	_anim.stop(true)
 	_anim.play("Block_Hit", 0.05, 1.5)
-	if state == State.CHASE: # And answers.
+	if state == State.CHASE and push > 0.0: # And answers.
 		_facing = Hero._flat(from - global_position).normalized()
 		_wind_up(windup_time)

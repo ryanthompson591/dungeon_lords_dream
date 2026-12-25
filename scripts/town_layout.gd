@@ -33,7 +33,7 @@ const BUILDINGS := {
 	"church": {"name": "Church", "cost": 150, "tall": 9.2, "people": {"priest": 1},
 		"does": "Once a day, death lets you go."},
 	"guild": {"name": "Adventurers guild", "cost": 200, "tall": 7.0, "people": {"adventurer": 4},
-		"does": "+1 Reverie for each kill."},
+		"does": "Recruit allies. +1 Reverie for each kill."},
 }
 
 ## Pretty things that cover one tile. Townsfolk stop at the ones beside a road. Clearing one gives back its price.

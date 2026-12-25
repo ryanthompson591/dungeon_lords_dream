@@ -152,6 +152,7 @@ func _wake_others() -> void:
 			m.wake()
 
 
+## A hit with no push behind it, like an ally's, hurts without making it flinch.
 func take_hit(from: Vector3, amount: int, push: float) -> void:
 	if state == State.DEAD:
 		return
@@ -171,7 +172,7 @@ func take_hit(from: Vector3, amount: int, push: float) -> void:
 		_die()
 		return
 	# Once it has started swinging, a hit won't stop it: dodge!
-	if state in [State.WINDUP, State.RISING]:
+	if push <= 0.0 or state in [State.WINDUP, State.RISING]:
 		return
 	_hits_taken += 1
 	state = State.STAGGER
@@ -302,9 +303,10 @@ func _strike(hero: Hero) -> void:
 		Sfx.play_at("bolt", global_position)
 		return
 	Sfx.play_at("swing", global_position, -2)
-	var gap := Hero._flat(hero.global_position - global_position)
-	if gap.length() <= attack_range + 0.2 and _facing.angle_to(gap) <= deg_to_rad(attack_half_angle):
-		hero.take_hit(global_position, damage)
+	for target: Node3D in [hero] + get_tree().get_nodes_in_group("allies"):
+		var gap := Hero._flat(target.global_position - global_position)
+		if gap.length() <= attack_range + 0.2 and _facing.angle_to(gap) <= deg_to_rad(attack_half_angle):
+			target.take_hit(global_position, damage)
 
 
 func _throw(way: Vector3) -> void:
@@ -330,16 +332,7 @@ func _die() -> void:
 
 ## Walks straight at the hero when nothing is in the way, otherwise tile by tile along the path.
 func _next_point(goal: Vector3) -> Vector3:
-	var aside := Hero._flat(goal - global_position).normalized().rotated(Vector3.UP, PI / 2) * 0.5
-	var space := get_world_3d().direct_space_state
-	var clear := true
-	for s: float in [-1.0, 1.0]:
-		var ray := PhysicsRayQueryParameters3D.create(global_position + aside * s + Vector3.UP, goal + aside * s + Vector3.UP, 1)
-		clear = clear and space.intersect_ray(ray).is_empty()
-	if clear:
-		return goal
-	var here := DungeonView.tile_at(global_position)
-	return DungeonView.tile_center(paths.get(here, here))
+	return DungeonView.way_to(self, goal, paths)
 
 
 static func _lane(length: float, half_width := 0.45) -> ArrayMesh:

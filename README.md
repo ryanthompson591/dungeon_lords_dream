@@ -55,13 +55,21 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 
 Every open building can be entered (E at its door). The blacksmith upgrades weapons, shields and armor, and buys them.
 The tavern has adventurers to meet, each with a story told a part a day, or sooner over a drink. You can sleep in your
-own house or at the inn.
+own house or at the inn. At the adventurers guild he recruits allies.
+
+## Allies
+
+From level 10 one ally can follow him into the dungeon and the burning town, two from level 30 and three from level 50. A healer
+slowly heals him, a ranger shoots and a mage casts, all from behind him: monsters hunt only the hero, though a stray blow hurts
+anyone. An ally who goes down is out until he sleeps. The guild's roster is where they are recruited, chosen, trained and equipped.
 
 ## Where to change things
 
 - `scripts/items.gd`: every weapon, shield and charm. A new line here can turn up in chests.
 - `scripts/skills.gd`: every skill and spell, the level each comes at, and its numbers. `scripts/hero.gd` plays them out.
 - `scripts/adventurers.gd`: the named adventurers, their stories, advice and gifts.
+- `scripts/allies.gd`: how many allies he may take, what each kind does, and what their training and gear cost and add. `scripts/ally.gd`
+  plays them out. Give an adventurer an `"ally"` in `adventurers.gd` to let the guild recruit them.
 - `scripts/room.gd` builds the inside of each building, and `scripts/interior.gd` decides who is there and what they do.
 - `scripts/hero.gd` and `scripts/monster.gd`: speed, health and attack timing. Each monster's numbers are in the
   Inspector on its scene in `scenes/monsters`. `scripts/boss.gd` has the bosses' special attacks.
@@ -88,7 +96,7 @@ own house or at the inn.
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, bosses, duels, newfoes, land, people, indoors, skills, gifted
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, bosses, duels, newfoes, land, people, indoors, skills, gifted, allies, ally_fights
 ```
 
 ## Art

@@ -16,6 +16,7 @@ var _spots: Array[Dictionary] = [] # {"at", "prompt", "act"}
 var _look := Node3D.new() # What the camera follows: the middle of the room, leaning toward the hero.
 var _talk := TalkPanel.new()
 var _smithy := Smithy.new()
+var _guild := GuildPanel.new()
 var _busy := false
 
 @onready var _hud: Hud = $Hud
@@ -39,8 +40,11 @@ func _ready() -> void:
 	_camera.aim()
 	add_child(_talk)
 	add_child(_smithy)
+	add_child(_guild)
 	_talk.closed.connect(_let_go)
 	_smithy.closed.connect(_let_go)
+	_guild.closed.connect(_let_go)
+	_guild.closed.connect(_show_gold)
 	_add_spot(room.door(), "Leave", _leave)
 	_fill()
 	_show_gold()
@@ -121,19 +125,23 @@ func _fill() -> void:
 		_add_spot(room.things.book, "Read the guest book", _read_guest_book)
 	if room.things.has("board"):
 		_add_spot(room.things.board, "Read the notice board", _read_board)
+	if room.things.has("roster"):
+		_add_spot(room.things.roster, "Choose your allies", _choose_allies)
 	if room.things.has("candles"):
 		_add_spot(room.things.candles, "Light a candle", _light_candle)
 
 
-## Two in three adventurers are at the tavern on any day, and the rest are at home.
+## Two in three adventurers are at the tavern on any day, and the rest are at home. Those who travel with the
+## hero wait at the guild.
 func _guests() -> Array:
-	var adventurers: Array = Game.town.people_with("adventurer").duplicate()
+	var with_him: Array = Game.town.people_with("adventurer").filter(func(p: Dictionary): return p.get("character", "") in Game.company)
+	var adventurers: Array = Game.town.people_with("adventurer").filter(func(p: Dictionary): return not p in with_him)
 	adventurers.sort_custom(func(a: Dictionary, b: Dictionary): return hash([a.id, Game.day]) < hash([b.id, Game.day]))
 	var out := adventurers.slice(0, ceili(adventurers.size() * 2 / 3.0))
 	if _kind == "tavern":
 		return out
 	var staff_jobs := Townsfolk.STAFF
-	return Game.town.people.filter(func(p: Dictionary): return p.home == Game.inside and not p in out and not p.job in staff_jobs)
+	return (with_him if _kind == "guild" else []) + Game.town.people.filter(func(p: Dictionary): return p.home == Game.inside and not p in out and not p in with_him and not p.job in staff_jobs)
 
 
 func _who_runs_it() -> Dictionary:
@@ -273,6 +281,8 @@ func _talk_to_adventurer(person: Dictionary, words := "") -> void:
 			answers.append(["Buy a drink, hear more (%d gold)" % DRINK_COST, _buy_drink.bind(person)])
 	answers.append(["Any advice?", func(): _talk_to_adventurer(person, who.advice)])
 	answers.append(["What do you carry?", func(): _talk_to_adventurer(person, "%s. %s." % [Items.ALL[who.gear].name, Items.describe(who.gear)])])
+	if _kind == "guild" and who.has("ally"):
+		answers.append(["Travel with me", _choose_allies.bind(id)])
 	_say(person, words, answers)
 
 
@@ -325,6 +335,12 @@ func _read_board() -> void:
 	lines.append("Monsters slain: %d.  Bosses beaten: %d of %d" % [Game.slain, Game.bosses_beaten.size(), DungeonLayout.MONSTERS.keys().filter(DungeonLayout.is_boss).size()])
 	lines.append("The guild pays its members in dreams: +1 %s for each kill." % Game.REVERIE)
 	_hud.say("\n".join(lines), 6.0)
+
+
+func _choose_allies(id := "") -> void:
+	_hold()
+	_talk.visible = false
+	_guild.open(id)
 
 
 func _light_candle() -> void:

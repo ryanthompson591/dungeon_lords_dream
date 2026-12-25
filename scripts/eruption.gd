@@ -27,7 +27,7 @@ func _physics_process(delta: float) -> void:
 		return
 	Fx.burst(get_parent(), global_position + Vector3.UP * 0.3, Color("ff7a3a"), 24, 9.0, 0.2)
 	Sfx.play_at("slam", global_position, -3)
-	var hero: Hero = get_tree().get_first_node_in_group("hero")
-	if Hero._flat(hero.global_position - global_position).length() < RADIUS:
-		hero.take_hit(global_position, damage)
+	for target: Node3D in [get_tree().get_first_node_in_group("hero")] + get_tree().get_nodes_in_group("allies"):
+		if Hero._flat(target.global_position - global_position).length() < RADIUS:
+			target.take_hit(global_position, damage)
 	queue_free()

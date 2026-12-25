@@ -25,6 +25,7 @@ var carried := 0
 var chest_gold := 0 # In every chest. Kills add to it; opening any chest empties them all.
 var danger_slain := 0 # Since a chest was last opened. Improves the gear inside.
 var hero: Hero
+var company := Company.new()
 var chests: Array[Dictionary] = []
 var doors: Array[Door] = []
 var paths := {} # Tile -> next tile toward the hero.
@@ -55,6 +56,9 @@ func _ready() -> void:
 	hero.mana_used = int(Game.today.mana_used)
 	_hud.show_skills_of(hero)
 	hero.died.connect(_on_hero_died)
+	company.setup(hero)
+	add_child(company)
+	_hud.show_company(company)
 	_camera.target = hero
 	_camera.snap()
 	var from_mouth := {}
@@ -234,6 +238,7 @@ func _remember() -> void:
 	Game.today.wounds = hero.max_hitpoints - hero.hitpoints
 	Game.today.guard_used = hero.guard_used
 	Game.today.mana_used = hero.mana_used
+	Game.today.ally_wounds = company.wounds()
 	Game.today.blessing_used = Game.today.blessing_used or (Game.town.is_working("church") and not hero.blessed)
 
 
@@ -259,6 +264,7 @@ func _track_hero() -> void:
 	_view.focus(hero.global_position)
 	steps = {}
 	paths = layout.paths_to(tile, steps, _shut_tiles())
+	company.paths = paths
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
 		m.paths = paths
 		m.steps = steps
@@ -401,6 +407,9 @@ func _level_up_words(before: int) -> String:
 		words += "  More hitpoints and harder hits."
 	for id: String in Skills.new_spells(before, Game.level):
 		words += "\nNew spell: %s. Press %s to cast it." % [Skills.ALL[id].name, Skills.key_name(id)]
+	if Allies.most(Game.level) > Allies.most(before):
+		words += "\n%s" % ("Someone could fight beside you now. " if Allies.most(before) == 0 else "One more ally can come with you now. ")
+		words += "Go to the adventurers guild." if Game.town.is_working("guild") else "You need an adventurers guild to recruit them."
 	return words
 
 

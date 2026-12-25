@@ -165,6 +165,9 @@ func _special(hero: Hero, delta: float) -> Vector3:
 	if not _charge_hit and Hero._flat(hero.global_position - global_position).length() < 1.7:
 		_charge_hit = true
 		hero.take_hit(global_position, damage)
+	for a: Ally in get_tree().get_nodes_in_group("allies"):
+		if Hero._flat(a.global_position - global_position).length() < 1.7:
+			a.take_hit(global_position, damage)
 	return _facing * CHARGE_SPEED
 
 

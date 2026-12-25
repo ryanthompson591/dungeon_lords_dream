@@ -4,9 +4,10 @@ class_name Adventurers
 
 ## "gear" is what they carry. If one ever falls in the dungeon, it is what they would leave behind.
 ## "talks" are told in order, one each time he asks for their story, on different days.
+## "ally" marks those who can be recruited at the guild, and what they are there: a key of Allies.CALLINGS.
 ## "gift" is given with the last talk: an item id, "potion", or gold.
 const ALL := {
-	"wren": {"name": "Wren Alder", "calling": "Ranger", "model": "ranger", "gear": "swift_boots",
+	"wren": {"name": "Wren Alder", "calling": "Ranger", "ally": "ranger", "model": "ranger", "gear": "swift_boots",
 		"greeting": "Your chimney smoke shows for miles. I followed it down.",
 		"talks": [
 			"I kept the king's forest until he sold it for timber. Nineteen years I knew every tree in it. Now it's a mast, somewhere at sea.",
@@ -22,7 +23,7 @@ const ALL := {
 			"You came back for your dead, I hear, even when the dead was only you. That is more than Harrow did. If you ever need a bridge held, ask me.",
 		], "gift": 60,
 		"advice": "A shield only soaks up so many blows. Dodge the ones you can see, and keep it for the ones you can't."},
-	"maelis": {"name": "Maelis Quill", "calling": "Wizard, struck off", "model": "wizard", "gear": "dream_shard",
+	"maelis": {"name": "Maelis Quill", "calling": "Wizard, struck off", "ally": "mage", "model": "wizard", "gear": "dream_shard",
 		"greeting": "Don't mind the ink. It only bites paper.",
 		"talks": [
 			"The College says dreams are the mind emptying its pockets. I wrote that some dreams are doors. They burned the paper, and then my rooms.",
@@ -30,6 +31,14 @@ const ALL := {
 			"Here is what I believe: it isn't that you dream of the dungeon. It dreams too, and one of you is going to wake first. Be kind to it while you can.",
 		], "gift": "potion",
 		"advice": "Mages need a clear line to hit you. Put a corner between you and make them walk."},
+	"sister_anwen": {"name": "Sister Anwen", "calling": "Gravekeeper", "ally": "healer", "model": "sister_anwen", "gear": "vigor_ring",
+		"greeting": "Peace on you. And on whoever is standing behind you.",
+		"talks": [
+			"I buried a whole company at Fallow Ford. The next spring the graves were open, and dug from the inside. I have been walking after them since.",
+			"Those are my dead in your cave. I know their teeth. I'm not angry with you. They were always going to follow somebody's dreaming.",
+			"When you put one down, say something. Anything. It needn't be holy. I think it is why they fall more quietly for you now.",
+		], "gift": "potion",
+		"advice": "The deeper they lie, the harder they hit. Every eight paces or so from the mouth, expect worse."},
 	"pim": {"name": "Pim Nettle", "calling": "Thief, retired", "model": "rogue", "gear": "lucky_coin",
 		"greeting": "Before you check your purse, it's all there. I counted.",
 		"talks": [
@@ -54,15 +63,7 @@ const ALL := {
 			"You do know, don't you? I could tell. I sent a letter home, with a drawing of this town on it. I drew you too. You came out all right.",
 		], "gift": "potion",
 		"advice": "I practise the third swing most. Two quick ones, and then the hard one that knocks them back."},
-	"sister_anwen": {"name": "Sister Anwen", "calling": "Gravekeeper", "model": "sister_anwen", "gear": "vigor_ring",
-		"greeting": "Peace on you. And on whoever is standing behind you.",
-		"talks": [
-			"I buried a whole company at Fallow Ford. The next spring the graves were open, and dug from the inside. I have been walking after them since.",
-			"Those are my dead in your cave. I know their teeth. I'm not angry with you. They were always going to follow somebody's dreaming.",
-			"When you put one down, say something. Anything. It needn't be holy. I think it is why they fall more quietly for you now.",
-		], "gift": "potion",
-		"advice": "The deeper they lie, the harder they hit. Every eight paces or so from the mouth, expect worse."},
-	"corvin": {"name": "Corvin Ash", "calling": "Bounty hunter", "model": "corvin", "gear": "chain",
+	"corvin": {"name": "Corvin Ash", "calling": "Bounty hunter", "ally": "ranger", "model": "corvin", "gear": "chain",
 		"greeting": "I'm looking for somebody. Not you. Sit down.",
 		"talks": [
 			"There's a paper in my coat with a face on it. A thief. Four hundred gold owed to a man named Sallow. Seen anyone like that?",
@@ -98,13 +99,13 @@ const SMALL_TALK: Array[String] = [
 
 
 ## Turns a newcomer into the next named adventurer who hasn't been to this town. "people" is everyone
-## living there. Once all have come, newcomers stay as they are.
+## living there. Once all have come, newcomers stay as they are. Those who can be recruited come back if they left.
 static func introduce(person: Dictionary, people: Array) -> void:
 	if person.has("character"):
 		return
 	var known := people.map(func(p: Dictionary): return p.get("character", ""))
 	for id: String in ALL:
-		if not id in known and not id in Game.friends:
+		if not id in known and (not id in Game.friends or ALL[id].has("ally")):
 			person.character = id
 			person.name = ALL[id].name
 			person.model = ALL[id].model

@@ -33,6 +33,22 @@ static func exit_point() -> Vector3:
 	return Vector3(0, 0, TILE * 1.5)
 
 
+## Where someone should walk next to get somewhere: straight there if nothing is in the way, and otherwise
+## to the next tile. Paths is from DungeonLayout.paths_to.
+static func way_to(walker: Node3D, goal: Vector3, paths: Dictionary) -> Vector3:
+	var from := walker.global_position
+	var aside := Hero._flat(goal - from).normalized().rotated(Vector3.UP, PI / 2) * 0.5
+	var space := walker.get_world_3d().direct_space_state
+	var clear := true
+	for s: float in [-1.0, 1.0]:
+		var ray := PhysicsRayQueryParameters3D.create(from + aside * s + Vector3.UP, goal + aside * s + Vector3.UP, 1)
+		clear = clear and space.intersect_ray(ray).is_empty()
+	if clear:
+		return goal
+	var here := tile_at(from)
+	return tile_center(paths.get(here, here))
+
+
 func build(new_layout: DungeonLayout) -> void:
 	layout = new_layout
 	for c in get_children():

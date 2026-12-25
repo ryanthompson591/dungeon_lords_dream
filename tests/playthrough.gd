@@ -13,6 +13,8 @@ extends Node
 ## land:   walk over the hills and the bridge, and push against the river and the map's edges
 ## people: build for people, watch them walk the roads, and learn a town tech
 ## indoors: go into every building, trade with the smith, talk to an adventurer and sleep in bed
+## allies: recruit and train allies with the keyboard, and see them follow, help, get hurt and stay down
+## ally_fights: the same fights with and without allies, and who did the damage
 ## burning: open the path south, take it to the burning town, leave, die there, and beat its boss to unlock it
 ## burning_fights: fight through the burning town with heroes of different levels
 ## duels:  fight many skeletons skilfully and by mashing, and report how each goes
@@ -59,6 +61,8 @@ func _run(mode: String) -> void:
 		"burning": await _burning()
 		"burning_fights": await _burning_fights()
 		"indoors": await _indoors()
+		"allies": await _allies()
+		"ally_fights": await _ally_fights()
 	DirAccess.remove_absolute(Game.save_path)
 	print("%s: %s" % [mode.to_upper(), "FAILED" if _failed else "PASS"])
 	get_tree().quit(1 if _failed else 0)
@@ -740,6 +744,165 @@ func _indoors() -> void:
 	await _tap(KEY_E)
 	await _scene("Dream")
 	_expect(Game.day == day + 1 and Game.inside == "", "sleeping in bed brings the dream")
+
+
+## Everyone who can be recruited lives in a town with a guild.
+func _town_with_guild() -> void:
+	var fire := TownLayout.CAMPFIRE
+	for x in range(-8, 5):
+		Game.town.roads[fire + Vector2i(x, 1)] = true
+	var kinds := ["tavern", "inn", "guild"]
+	for i in kinds.size():
+		Game.town.build(kinds[i], fire + Vector2i(i * 2 - 8, 2))
+	Game.town.settle(99)
+
+
+func _allies() -> void:
+	Game._reset()
+	_town_with_guild()
+	Game.level = 9
+	Game.gold = 1000
+	Game.phase = "town"
+	Game.go_inside("guild")
+	await _scene("Interior")
+	var inside = get_tree().current_scene
+	var lost := await _unreachable(inside)
+	_expect(lost.is_empty(), "everything in the guild can be reached %s" % [lost])
+	inside.hero.position = inside.room.things.roster
+	await _frames(2)
+	await _tap(KEY_E)
+	_expect(inside._guild.visible and inside._guild.find_child("join", true, false).disabled, "the roster opens, but nobody follows at level 9")
+	await _tap(KEY_ESCAPE)
+	_expect(not inside._guild.visible and not get_tree().paused and inside.hero.state == Hero.State.MOVE, "Esc closes it")
+	Game.level = 30
+	await _tap(KEY_E)
+	for id: String in ["sister_anwen", "wren", "maelis"]:
+		await _press("card_" + id)
+		await _press("join")
+	_expect(Game.company == ["sister_anwen", "wren"] and Game.allies.size() == 3 and Game.gold == 700, "three recruits, and two of them come")
+	await _press("card_wren")
+	await _press("join")
+	await _press("card_maelis")
+	await _press("join")
+	_expect(Game.company == ["sister_anwen", "maelis"], "they change places")
+	await _press("improve_vigor")
+	await _press("improve_weapon")
+	_expect(Game.allies.maelis.vigor == 1 and Game.allies.maelis.weapon == 1 and Game.gold == 700 - 40 - 120, "training and a better staff")
+	await _tap(KEY_ESCAPE)
+	# Down a long, winding tunnel after him.
+	Game.layout = DungeonLayout.new()
+	for y in range(8, 17):
+		Game.layout.dig(_at(15, y))
+	for x in range(16, 24):
+		Game.layout.dig(_at(x, 8))
+	for y in range(9, 14):
+		Game.layout.dig(_at(23, y))
+	Game.layout.place("skeleton", _at(23, 13))
+	Game.layout.place("door", _at(19, 8))
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	var crawl = get_tree().current_scene
+	var hero: Hero = crawl.hero
+	var allies: Array[Ally] = crawl.company.allies
+	_expect(allies.map(func(a: Ally): return a.id) == ["sister_anwen", "maelis"], "both came along")
+	var healer: Ally = allies[0]
+	var mage: Ally = allies[1]
+	hero.hitpoints -= 20
+	var before := hero.hitpoints
+	await _seconds(13.0)
+	_expect(hero.hitpoints > before and hero.hitpoints <= before + 9, "the healer heals him slowly: %d in 13 seconds" % (hero.hitpoints - before))
+	for tile: Vector2i in [_at(15, 8), _at(18, 8)]:
+		await _travel(tile)
+	crawl._open_door(crawl.doors[0])
+	await _travel(_at(23, 8))
+	await _seconds(1.5)
+	var gaps := allies.map(func(a: Ally): return snappedf(a.global_position.distance_to(hero.global_position), 0.1))
+	_expect(gaps.max() < 5.5 and allies.all(func(a: Ally): return absf(a.global_position.y) < 0.3), "they keep up round corners and through the door: %s" % [gaps])
+	var foe: Monster = get_tree().get_nodes_in_group("enemies")[0]
+	_expect(foe.state == Monster.State.DORMANT, "they don't wake what sleeps")
+	foe.health = 500
+	foe.position = DungeonView.tile_center(_at(23, 10)) # Round the corner from the mage.
+	foe.wake()
+	await _seconds(1.4)
+	foe.state = Monster.State.STAGGER
+	foe._timer = 999.0
+	await _seconds(8.0)
+	_expect(foe.health < 500 and foe._timer > 900.0, "the mage hurts it without making it flinch: %d" % (500 - foe.health))
+	foe._timer = 0.0
+	var well := healer.hitpoints
+	healer.take_hit(foe.global_position, 10)
+	_expect(healer.hitpoints == well - 10, "allies can be hurt")
+	mage.take_hit(foe.global_position, 9999)
+	await _seconds(1.0)
+	_expect(mage.is_down() and not healer.is_down(), "and go down")
+	hero.hitpoints = hero.max_hitpoints
+	foe.free()
+	await _travel(DungeonLayout.ENTRANCE.get_center())
+	await _walk(DungeonView.exit_point() + Vector3(0, 0, -1.6))
+	await _tap(KEY_E)
+	await _scene("Town")
+	_expect(Allies.is_down("maelis") and not Allies.is_down("sister_anwen"), "one who went down stays hurt")
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	_expect(get_tree().current_scene.company.allies.size() == 1, "and stays home the next time")
+	Game.sleep()
+	await _scene("Dream")
+	_expect(not Allies.is_down("maelis"), "until he sleeps")
+	Game.saw_fire = true
+	Game.enter_burning_town()
+	await _scene("BurningTown")
+	_expect(get_tree().current_scene.company.allies.size() == 2, "they come to the burning town too")
+
+
+## [level, weapon, armor, how far the allies are trained and equipped, monsters]
+func _ally_fights() -> void:
+	var only := OS.get_cmdline_user_args().slice(1)
+	for f: Array in [
+			[10, "greatsword", "chain", 0, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["sister_anwen"]],
+			[10, "greatsword", "chain", 2, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["wren"]],
+			[10, "greatsword", "chain", 2, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["maelis"]],
+			[30, "greataxe", "plate", 6, 2, ["warrior", "gravecaller", "warrior", "guard", "mage"], ["maelis", "wren"]],
+			[50, "greataxe", "plate", 8, 3, ["warrior", "gravecaller", "warrior", "guard", "mage"], ["sister_anwen", "maelis", "wren"]]]:
+		if not only.is_empty() and not f[6][0] + str(f[0]) in only:
+			continue
+		for with_them: bool in [false, true]:
+			var wins := 0
+			var left := 0
+			var share := 0.0
+			var time := 0.0
+			var rounds := 6
+			for i in rounds:
+				Game._reset()
+				Game.level = f[0]
+				Game.gain_item(f[1])
+				Game.gain_item(f[2])
+				if with_them:
+					for id: String in f[6]:
+						Game.allies[id] = {"weapon": f[4], "armor": f[4], "vigor": f[3], "power": f[3], "haste": f[3]}
+						Game.company.append(id)
+				_simple_dungeon(f[5])
+				Game.phase = "crawl"
+				get_tree().change_scene_to_file("res://scenes/crawl.tscn")
+				await _scene("Crawl")
+				seed(i)
+				var crawl = get_tree().current_scene
+				var hero: Hero = crawl.hero
+				for m: Monster in get_tree().get_nodes_in_group("enemies"): # Deeper monsters for a stronger hero.
+					m.deepen(1 + f[0] / 8)
+				AllyShot.dealt = 0
+				var full := 0
+				for m: Monster in get_tree().get_nodes_in_group("enemies"):
+					full += m.health
+				var began := Engine.get_physics_frames()
+				await _travel(_at(15, 3), true)
+				time += (Engine.get_physics_frames() - began) / 60.0
+				share += float(AllyShot.dealt) / full
+				if hero.hitpoints > 0:
+					wins += 1
+					left += hero.hitpoints
+				else:
+					await _scene("Town")
+			print("  level %d, %s: won %d of %d, %d of %d hitpoints left, %.0f s, allies did %d%% of the damage" % [f[0], "with " + " + ".join(f[6]) if with_them else "alone", wins, rounds, left / maxi(wins, 1), Game.max_hitpoints(), time / rounds, roundi(share / rounds * 100)])
 
 
 func _trade(inside: Node) -> void:

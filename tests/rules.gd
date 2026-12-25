@@ -12,6 +12,7 @@ func _ready() -> void:
 	_check_unlocks()
 	_check_smith_and_friends()
 	_check_skills()
+	_check_allies()
 	_check_saving()
 	print("RULES: ", "PASS" if _failed == 0 else "%d FAILED" % _failed)
 	get_tree().quit(mini(_failed, 1))
@@ -282,6 +283,64 @@ func _check_skills() -> void:
 	old.skills = {"roll": 2, "block": 1, "bolt": 1}
 	_write(JSON.stringify(old))
 	check(Game.load_game() and Game.skills == {"roll": 1, "block": 1} and Game.skill("bolt") == 0 and Game.skill_points() == 2, "a save from when skills came sooner loads with points back")
+	Game._reset()
+
+
+func _check_allies() -> void:
+	Game.save_path = "user://rules_test.json"
+	Game._reset()
+	Game.phase = "town"
+	Game.gold = 5000
+	Game.level = 9
+	for id: String in Allies.candidates():
+		check(Allies.CALLINGS.has(Adventurers.ALL[id].ally) and ResourceLoader.exists("res://assets/weapons/%s.glb" % Allies.calling(id).model), "%s can be an ally" % id)
+	check(Allies.CALLINGS.keys().all(func(c: String): return Allies.candidates().any(func(id: String): return Adventurers.ALL[id].ally == c)), "someone can be recruited for each calling")
+	check(not Allies.recruit("wren"), "nobody can be recruited before they come to town")
+	for id: String in Allies.candidates():
+		Game.town.people.append({"id": 1, "job": "adventurer", "home": "inn", "name": id, "model": "ranger", "character": id})
+	check(not Allies.recruit("wren") and Game.gold == 5000, "nobody follows a hero below level 10")
+	check([9, 10, 29, 30, 49, 50, 99].map(Allies.most) == [0, 1, 1, 2, 2, 3, 3], "1 ally at level 10, 2 at 30 and 3 at 50")
+	Game.level = 10
+	check(Allies.recruit("sister_anwen") and Game.company == ["sister_anwen"] and Game.gold == 5000 - Allies.HIRE_COST, "a recruit costs gold and comes along")
+	check(not Allies.recruit("sister_anwen"), "and is recruited once")
+	check(not Allies.take_along("maelis"), "only recruits can come along")
+	check(Allies.recruit("maelis") and Game.company == ["sister_anwen"] and not Allies.take_along("maelis"), "a second recruit stays behind until there is room")
+	Allies.leave_behind("sister_anwen")
+	check(Allies.take_along("maelis") and Game.company == ["maelis"], "they can be swapped")
+	var heals := Allies.power("sister_anwen")
+	check(heals / Allies.every("sister_anwen") <= 0.5, "healing starts very slow")
+	check(Allies.improve("sister_anwen", "power") and Allies.improve("sister_anwen", "power") and is_equal_approx(Allies.power("sister_anwen"), heals * 1.12), "training makes them stronger")
+	check(not Allies.improve("sister_anwen", "power") and not Allies.improve("sister_anwen", "weapon"), "how far depends on the hero's level")
+	Game.level = 15
+	var gold := Game.gold
+	check(Allies.improve("sister_anwen", "weapon") and Allies.improve("sister_anwen", "armor") and Game.gold == gold - 220 and Allies.protection("sister_anwen") > 0.0, "better gear can be bought")
+	Game.level = 60
+	Game.gold = 100000
+	for id: String in Allies.candidates():
+		Allies.recruit(id)
+		for what: String in Allies.UNTRAINED:
+			for i in 20:
+				Allies.improve(id, what)
+			check(Allies.level_for(id, what) == 0 and not Allies.can_improve(id, what), "%s's %s has an end" % [id, what])
+	check(Game.company.size() == 3, "three at most")
+	Game.today.ally_wounds = {"maelis": 9999}
+	check(Allies.is_down("maelis") and not Allies.is_down("wren"), "one who fell is out until he sleeps")
+	Game.save_game()
+	var kept := Game.allies.duplicate(true)
+	var with_him := Game.company.duplicate()
+	Game._reset()
+	check(Game.allies.is_empty() and Game.company.is_empty(), "a new game starts alone")
+	check(Game.load_game() and Game.allies == kept and Game.company == with_him and Allies.is_down("maelis"), "allies survive saving")
+	var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Game.save_path))
+	old.erase("allies")
+	old.erase("company")
+	old.today.erase("ally_wounds")
+	_write(JSON.stringify(old))
+	check(Game.load_game() and Game.allies.is_empty() and Game.today.ally_wounds.is_empty(), "a save from before allies loads")
+	Game.friends = {"wren": {"heard": 3, "day": 1}, "osric": {"heard": 3, "day": 1}}
+	var back := {"id": 1, "job": "adventurer", "name": "Nobody", "model": "ranger"}
+	Adventurers.introduce(back, [])
+	check(back.character == "wren", "someone who can be recruited comes back after leaving")
 	Game._reset()
 
 

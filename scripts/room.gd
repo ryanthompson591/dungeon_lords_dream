@@ -215,7 +215,7 @@ func _guild() -> void:
 	_seat(Vector3(2.9, 0, 0.6), -PI / 2)
 	_place(Vector3(3.6, 0, -2.4), -0.3)
 	_place(Vector3(-4.4, 0, -1.8), 0.6)
-	things = {"board": Vector3(0, 0, -3.3)}
+	things = {"board": Vector3(0, 0, -3.3), "roster": Vector3(0, 0, 1.9)}
 
 
 # --- Furniture ---------------------------------------------------------------

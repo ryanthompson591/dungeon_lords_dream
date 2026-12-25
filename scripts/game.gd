@@ -47,12 +47,15 @@ var deaths := 0
 var saw_fire := false # He has seen the cutscene that leads to the burning town.
 var laura_home := false # He has carried Laura home from it. True once the cutscene after Cinderbone is over.
 var friends := {} # Adventurer -> {"heard": how many of their stories, "day": when he last heard one}. See adventurers.gd.
+var allies := {} # Recruited adventurer -> how far each stat and piece of gear has come. See allies.gd.
+var company: Array = [] # The recruits who come along.
 var found_this_run: Array = [] # Gear that is lost if the hero dies before leaving.
 var potions_this_run := 0
 
 ## What has happened in the dungeon since the hero last slept. He can come and go, and it stays as he left it.
 ## slain: tile -> how many of what stood there are dead. burning_slain: the same, in the burning town. opened: tiles of opened chests. doors: tiles of open doors. wounds: hitpoints lost.
-const FRESH_DAY := {"slain": {}, "burning_slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "visits": 0, "fell": false}
+## ally_wounds: the same for each ally.
+const FRESH_DAY := {"slain": {}, "burning_slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "ally_wounds": {}, "visits": 0, "fell": false}
 var today := FRESH_DAY.duplicate(true)
 
 var phase := "dream" # The scene to resume: dream, crawl or town.
@@ -279,6 +282,8 @@ func _reset() -> void:
 	saw_fire = false
 	laura_home = false
 	friends = {}
+	allies = {}
+	company = []
 	town_message = ""
 	hero_died = false
 	inside = ""
@@ -465,6 +470,7 @@ func save_game() -> void:
 		"gear": gear, "equipped": equipped, "sharpened": sharpened, "skills": skills, "potions": potions,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
 		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home,
+		"allies": allies, "company": company,
 	}))
 
 
@@ -517,6 +523,8 @@ func load_game() -> bool:
 	bosses_beaten = data.bosses_beaten
 	saw_fire = data.get("saw_fire", false)
 	laura_home = data.get("laura_home", false)
+	allies = Allies.from_data(data.get("allies", {}))
+	company = data.get("company", []).filter(func(id: String): return allies.has(id)).slice(0, Allies.most(level))
 	today.merge(data.get("today", {}), true)
 	layout = DungeonLayout.from_data(data.dungeon)
 	return true
