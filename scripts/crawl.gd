@@ -339,7 +339,11 @@ func _on_monster_died(m: Monster) -> void:
 
 
 func _level_up_words(before: int) -> String:
-	var words := "Level %d!  Press V to spend your skill point%s." % [Game.level, "" if Game.skill_points() == 1 else "s"]
+	var words := "Level %d!" % Game.level
+	if Skills.can_learn_any(Game.level, Game.skills):
+		words += "  Press V to spend your skill point%s." % ("" if Game.skill_points() == 1 else "s")
+	else:
+		words += "  More hitpoints and harder hits."
 	for id: String in Skills.new_spells(before, Game.level):
 		words += "\nNew spell: %s. Press %s to cast it." % [Skills.ALL[id].name, Skills.key_name(id)]
 	return words

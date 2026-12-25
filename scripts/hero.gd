@@ -12,6 +12,7 @@ signal mana_changed
 enum State { MOVE, ATTACK, DODGE, HURT, LOCKED, DEAD, BLOCK, WHIRL, CAST }
 
 @export var speed := 5.8
+@export var run_speed := 8.7 ## While Shift is held.
 @export var dodge_speed := 12.5
 @export var dodge_time := 0.36
 @export var dodge_cooldown := 0.25
@@ -46,6 +47,7 @@ const CAST_TIME := 0.42
 const CAST_POINT := 0.5 # How far through a cast the spell comes.
 const SPELL_RANGE := 11.0
 const STRIDE := 1.75 # Metres between footsteps.
+const RUN_STRIDE := 2.3
 
 var can_fight := true
 var on_grass := false
@@ -87,7 +89,7 @@ func _ready() -> void:
 	hitpoints = max_hitpoints
 	HeroGear.dress(_model, can_fight)
 	Game.gear_changed.connect(_on_gear_changed)
-	Fx.loop(_anim, ["Idle", "Running_A", "Blocking"])
+	Fx.loop(_anim, ["Idle", "Running_A", "Running_B", "Blocking"])
 	_play("Idle")
 	# Sounds come from where they are around the hero, not around the camera high above.
 	var ears := AudioListener3D.new()
@@ -135,10 +137,10 @@ func _physics_process(delta: float) -> void:
 	var move := Vector3.ZERO
 	match state:
 		State.MOVE:
-			move = wish * speed * (1.0 + Game.item("charm").get("speed_bonus", 0.0))
+			move = wish * top_speed() * (1.0 + Game.item("charm").get("speed_bonus", 0.0))
 			if wish.length() > 0.1:
 				_facing = wish.normalized()
-				_play("Running_A", clampf(wish.length(), 0.5, 1.0) * 1.15)
+				_play("Running_B" if is_running() else "Running_A", clampf(wish.length(), 0.5, 1.0) * (1.4 if is_running() else 1.15))
 			else:
 				_play("Idle")
 			if can_fight:
@@ -198,10 +200,19 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if state == State.MOVE:
 		_walked += _flat(get_real_velocity()).length() * delta
-		if _walked > STRIDE:
+		if _walked > (RUN_STRIDE if is_running() else STRIDE):
 			_walked = 0.0
 			Sfx.play("step_grass" if on_grass else "step")
 	_model.rotation.y = lerp_angle(_model.rotation.y, atan2(_facing.x, _facing.z), 1.0 - exp(-22.0 * delta))
+
+
+func is_running() -> bool:
+	return state == State.MOVE and Input.is_action_pressed("run")
+
+
+## How fast his own legs take him just now. Enemies that aim ahead of him expect no more than this.
+func top_speed() -> float:
+	return run_speed if is_running() else speed
 
 
 func take_hit(from: Vector3, damage := 1) -> void:

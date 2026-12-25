@@ -306,7 +306,7 @@ func why_not_enter() -> String:
 func enter_dungeon() -> void:
 	_start_run()
 	today.visits += 1
-	_enter("crawl", "Your dream was real." if today.visits == 1 else "Back into the dark.")
+	_enter("crawl", "")
 
 
 func return_with_gold(amount: int) -> void:
@@ -451,6 +451,7 @@ func load_game() -> bool:
 	reverie = int(data.reverie)
 	level = int(data.level)
 	xp = int(data.xp)
+	skills = Skills.allowed(level, skills)
 	if int(data.version) < 4:
 		layout = DungeonLayout.from_data(data.dungeon, VERSION_3_MOUTH)
 		return true

@@ -123,7 +123,6 @@ def effects():
     versions("potion", -25, mix(layer("oga/unlock-4", 0.4, rate=1.4), layer("oga/drink-4", 1.0, at=0.2), layer("oga/drink-5", 0.9, at=0.6), layer("kit/shimmer-short-soft", 0.25, at=0.9)))
     versions("equip", -26, mix(layer("rpg/beltHandle2", 0.6), layer("rpg/metalLatch", 0.6, at=0.15), layer("rpg/handleSmallLeather", 0.8)),
         mix(layer("rpg/clothBelt2", 0.8), layer("rpg/drawKnife1", 0.4, at=0.2)))
-    versions("heartbeat", -19, layer("oga/heartbeat-2", 1.0, low=240)[1])
 
     # --- His skills and spells ---
     # The ordinary block is a dull clank. This one rings.
@@ -176,9 +175,7 @@ def effects():
         far(layer("rpg/doorOpen_2", 1.0, rate=0.55), layer("rpg/doorClose_4", 0.9, at=2.4, rate=0.6)),
         far(layer("oga/zombie-1", 1.0, rate=0.6)),
         far(layer("oga/laugh-1", 1.0, rate=0.6)),
-        far(*[layer("rpg/footstep0%d" % (i % 5), 0.9 - 0.12 * i, at=0.55 * i + 0.05 * (i % 2), rate=0.75) for i in range(6)]),
-        far(layer("oga/breath-3", 1.0, rate=0.7)),
-        far(layer("hit/impactMining_001", 1.0, rate=0.6), layer("hit/impactMining_003", 0.6, at=0.35, rate=0.7), layer("hit/impactMining_002", 0.4, at=0.6, rate=0.8)))
+        far(layer("oga/breath-3", 1.0, rate=0.7)))
     versions("drip", -33, *[layer("kit/props-drip", 1.0, rate=r, length=0.9, fade=0.3)[1] for r in (0.8, 1.0, 1.2)])
 
 

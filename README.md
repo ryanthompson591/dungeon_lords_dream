@@ -15,7 +15,7 @@ A small 3D action game made with [Godot 4.8](https://godotengine.org/download).
    and each kind of boss beaten makes every later night bring more.
 
 Each level brings a skill point, for learning to roll, block and cut in a whirl, or for improving a spell. Spells come
-by themselves at levels 3, 5, 7 and 10. They cost mana, which comes back with sleep and with every blow that lands.
+by themselves at levels 8, 11, 14 and 18. They cost mana, which comes back with sleep and with every blow that lands.
 
 Monsters get stronger, and worth more, the further they are from the cave mouth. Bosses cost far more Reverie and need a
 3 by 3 hall to fight in.
@@ -27,6 +27,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | | Keyboard and mouse | Gamepad (Xbox names) |
 |---|---|---|
 | Move | WASD or arrows | Left stick |
+| Run (hold) | Shift | Press the right stick |
 | Attack the closest enemy | Left click or J | X |
 | Dodge | Space or K | A |
 | Block (hold) | Right click or L | LT |

@@ -267,7 +267,7 @@ func _aim_point(hero: Hero) -> Vector3:
 	if bolt_range <= 0:
 		return hero.global_position
 	var flight := global_position.distance_to(hero.global_position) / bolt_speed
-	return hero.global_position + Hero._flat(hero.velocity).limit_length(hero.speed) * flight * LEADS_BY
+	return hero.global_position + Hero._flat(hero.velocity).limit_length(hero.top_speed()) * flight * LEADS_BY
 
 
 func _turn_toward(point: Vector3, most: float) -> void:

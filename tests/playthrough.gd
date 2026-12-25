@@ -42,6 +42,7 @@ func _run(mode: String) -> void:
 		"loop": await _loop()
 		"death": await _death()
 		"mouse": await _mouse()
+		"run": await _run_about()
 		"chase": await _chase()
 		"trips": await _trips()
 		"doors": await _doors()
@@ -363,6 +364,52 @@ func _chase() -> void:
 		for m: Monster in foes:
 			near += int(m.global_position.distance_to(hero.global_position) < 14.0)
 		_expect(near == foes.size(), "all %d arrive" % foes.size())
+
+
+func _run_about() -> void:
+	Game._reset()
+	for y in range(6, 17):
+		Game.layout.dig(_at(15, y))
+	Game.layout.things[_at(15, 6)] = "skeleton"
+	Game.return_with_gold(0)
+	await _scene("Town")
+	var walked := await _pace(KEY_S)
+	_hold(KEY_SHIFT, true)
+	var ran := await _pace(KEY_W)
+	_hold(KEY_SHIFT, false)
+	_expect(ran > walked * 1.4 and ran < walked * 1.6, "Shift runs in town: %.1f m a second, not %.1f" % [ran, walked])
+	Game.enter_dungeon()
+	_expect(Game._fade_label.text == "", "he walks into the dungeon with no words in the way")
+	await _scene("Crawl")
+	var hero: Hero = get_tree().current_scene.hero
+	walked = await _pace(KEY_W)
+	_hold(KEY_SHIFT, true)
+	ran = await _pace(KEY_W)
+	_expect(ran > walked * 1.4, "and in the dungeon: %.1f, not %.1f" % [ran, walked])
+	_send(KEY_J, true)
+	await _frames(3)
+	_send(KEY_J, false)
+	_expect(hero.state == Hero.State.ATTACK, "he can strike with Shift held")
+	await _seconds(1.0)
+	await _tap(KEY_SPACE)
+	_expect(hero.state == Hero.State.DODGE, "and dodge")
+	await _seconds(1.0)
+	_hold(KEY_SHIFT, false)
+	_expect(absf(await _pace(KEY_S) - walked) < 0.3, "letting go walks again")
+
+
+## Metres a second with this key held.
+func _pace(key: Key) -> float:
+	var hero: Hero = get_tree().current_scene.hero
+	_hold(key, true)
+	await _seconds(0.2)
+	var from := hero.position
+	for i in 30:
+		await get_tree().physics_frame
+	var gone := Hero._flat(hero.position - from).length() * 2.0
+	_hold(key, false)
+	await _seconds(0.2)
+	return gone
 
 
 func _mouse() -> void:
@@ -776,12 +823,12 @@ func _compare_gifted() -> void:
 	var only := OS.get_cmdline_user_args().slice(1) # Fights to run: how many monsters, or the boss. Nothing means all.
 	# [monsters, weapon, hero level, what he has learned]
 	for f: Array in [
-			[["warrior", "mage"], "sword", 3, {"roll": 1, "block": 1}],
-			[["skeleton", "mage", "skeleton"], "sword", 5, {"roll": 1, "block": 1, "whirl": 1, "bolt": 0}],
-			[["warrior", "mage", "warrior", "skeleton", "mage"], "greatsword", 8, {"roll": 2, "whirl": 2, "bolt": 1, "frost": 1}]]:
+			[["warrior", "mage"], "sword", 3, {"roll": 1}],
+			[["skeleton", "mage", "skeleton"], "sword", 5, {"roll": 1, "block": 1, "whirl": 1}],
+			[["warrior", "mage", "warrior", "skeleton", "mage"], "greatsword", 8, {"roll": 2, "whirl": 2, "block": 2}]]:
 		if only.is_empty() or str(f[0].size()) in only:
 			await _compare(" + ".join(f[0]), f[1], f[2], f[3], 16, _simple_dungeon.bind(f[0]), _at(15, 3))
-	for f: Array in [["captain", "sword", 4, {"roll": 1, "whirl": 1}], ["archmage", "greatsword", 7, {"roll": 2, "whirl": 2, "bolt": 1}], ["king", "greataxe", 11, {"roll": 3, "whirl": 3, "bolt": 2, "mend": 1}]]:
+	for f: Array in [["captain", "sword", 4, {"roll": 1, "whirl": 1}], ["archmage", "greatsword", 7, {"roll": 2, "whirl": 2, "block": 1}], ["king", "greataxe", 11, {"roll": 3, "whirl": 3, "block": 2, "bolt": 1}]]:
 		if only.is_empty() or f[0] in only:
 			await _compare(f[0], f[1], f[2], f[3], 12, _hall.bind(f[0]), _at(15, 6))
 
@@ -861,7 +908,7 @@ func _skills() -> void:
 	# Rolling: longer once learned, and through monsters at rank 3.
 	var lengths := []
 	for rank in [0, 1, 3]:
-		foes = await _practice(["skeleton"], 8, {"roll": rank})
+		foes = await _practice(["skeleton"], 9, {"roll": rank})
 		hero = get_tree().current_scene.hero
 		if rank < 3:
 			foes[0].position.z -= 12
@@ -876,7 +923,7 @@ func _skills() -> void:
 	_expect(hero.position.z < foes[0].position.z and foes[0]._timer < 1.0 and hero.collision_mask == 5 and hero.collision_layer == 2, "at rank 3 he rolls through a monster and staggers it")
 	# Blocking.
 	for rank in [1, 3]:
-		foes = await _practice(["skeleton"], 8, {"block": rank})
+		foes = await _practice(["skeleton"], 11, {"block": rank})
 		hero = get_tree().current_scene.hero
 		_hold(KEY_L, true)
 		await _seconds(0.5)
@@ -910,7 +957,7 @@ func _skills() -> void:
 	await _seconds(0.8)
 	_expect(foes[0].health == health, "and can't be used again at once")
 	# Spells.
-	foes = await _practice(["skeleton", "guard"], 13, {})
+	foes = await _practice(["skeleton", "guard"], 18, {})
 	hero = get_tree().current_scene.hero
 	foes[0].position.z -= 3.0
 	foes[1].position.z -= 5.0
@@ -931,14 +978,14 @@ func _skills() -> void:
 	hero._invincible = 99.0
 	await _tap(KEY_3)
 	await _seconds(0.6)
-	_expect(hero.hitpoints == 75, "mend heals 25")
+	_expect(hero.hitpoints == 90, "mend heals 40")
 	foes[0].position = hero.position + Vector3(-0.8, 0, -3)
 	foes[1].position = hero.position + Vector3(0.8, 0, -3)
 	_hold_still(foes)
 	hero.mana_used = 0
 	await _tap(KEY_4)
 	await _seconds(1.4)
-	_expect(foes[0].health == 930 and foes[1].health == 930, "the falling star hits everything around it, shield or not")
+	_expect(foes[0].health == 880 and foes[1].health == 880, "the falling star hits everything around it, shield or not")
 	hero.mana_used = Game.max_mana()
 	await _tap(KEY_1)
 	await _seconds(0.5)
