@@ -4,11 +4,11 @@ extends Node
 
 const COUNTS := {
 	"swing": 4, "swing_heavy": 3, "hit": 5, "hurt": 3, "block": 3, "dodge": 3, "step": 5, "step_grass": 5,
-	"potion": 1, "equip": 2, "heartbeat": 1,
+	"potion": 1, "equip": 2,
 	"parry": 2, "spell_bolt": 2, "spell_frost": 2, "spell_mend": 1, "spell_star": 1, "whirl": 2, "learn": 1,
 	"bones": 3, "shatter": 3, "alert": 4, "charge": 2, "bolt": 2, "bolt_hit": 2, "roar": 3, "slam": 3,
 	"chest": 1, "coin": 2, "dig": 5, "summon": 3, "put": 1, "erase": 2, "deny": 1,
-	"place": 3, "hammer": 1, "sharpen": 1, "click": 1, "dread": 8, "drip": 3,
+	"place": 3, "hammer": 1, "sharpen": 1, "click": 1, "dread": 6, "drip": 3,
 }
 const VOICES := 14
 const REPEAT_GAP := 50 # Milliseconds before the same sound may play again, so fast drags don't roar.

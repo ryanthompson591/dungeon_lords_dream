@@ -1,16 +1,14 @@
 class_name CaveSounds
 extends Node
 ## Makes the crawl uneasy. Listens for danger to drive the music, and in the quiet plays far-off noises
-## somewhere in the dark. When the hero is badly hurt, all he hears clearly is his own heart.
+## somewhere in the dark.
 
 const CALM_AFTER := 3.0 # Seconds without an awake monster before the drums leave.
 const FAR := 11.0
-const HEART_BELOW := 0.3 # Share of hitpoints.
 
 var _calm := CALM_AFTER
 var _next_dread := randf_range(6.0, 12.0)
 var _next_drip := 2.0
-var _next_beat := 0.0
 var _boss_awake := false
 
 
@@ -44,10 +42,6 @@ func _process(delta: float) -> void:
 	if _next_dread <= 0.0:
 		_next_dread = randf_range(13.0, 28.0)
 		_somewhere("dread", hero, FAR)
-	_next_beat -= delta
-	if _next_beat <= 0.0 and hero.hitpoints < hero.max_hitpoints * HEART_BELOW:
-		_next_beat = 1.1
-		Sfx.play("heartbeat", 0.0, 0.0)
 
 
 func _somewhere(sound: String, hero: Hero, away: float) -> void:
