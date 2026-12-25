@@ -13,7 +13,7 @@ const FAIR_LEVEL := 5 # Past this level of his, they begin to get stronger.
 
 func _init() -> void:
 	layout = BurningMap.new()
-	slain = Game.today.burning_slain
+	slain = {} # Everything he killed is back each time he comes.
 
 
 func _ready() -> void:

@@ -880,7 +880,7 @@ func _burning() -> void:
 	# Dying there.
 	await _to_burning_town()
 	town = get_tree().current_scene
-	_expect(get_tree().get_nodes_in_group("enemies").size() == foes.size() - 1, "the dead stay dead that day")
+	_expect(get_tree().get_nodes_in_group("enemies").size() == foes.size(), "everything he killed is back")
 	town.hero.guard_used = 99
 	town.hero.take_hit(Vector3.ZERO, 9999)
 	await _scene("Town")
@@ -897,7 +897,7 @@ func _burning() -> void:
 	await _arrive_in_town()
 	await _to_burning_town()
 	town = get_tree().current_scene
-	_expect(get_tree().get_nodes_in_group("enemies").size() == foes.size(), "sleep fills the burning town again")
+	_expect(get_tree().get_nodes_in_group("enemies").size() == foes.size(), "and again the next day")
 	var boss: Boss = get_tree().get_nodes_in_group("enemies").filter(func(m): return m is Boss)[0]
 	town.hero.position = boss.position + Vector3(0, 0, 3)
 	await _seconds(0.3)
