@@ -42,6 +42,7 @@ func _run(mode: String) -> void:
 		"loop": await _loop()
 		"death": await _death()
 		"mouse": await _mouse()
+		"run": await _run_about()
 		"chase": await _chase()
 		"trips": await _trips()
 		"doors": await _doors()
@@ -363,6 +364,52 @@ func _chase() -> void:
 		for m: Monster in foes:
 			near += int(m.global_position.distance_to(hero.global_position) < 14.0)
 		_expect(near == foes.size(), "all %d arrive" % foes.size())
+
+
+func _run_about() -> void:
+	Game._reset()
+	for y in range(6, 17):
+		Game.layout.dig(_at(15, y))
+	Game.layout.things[_at(15, 6)] = "skeleton"
+	Game.return_with_gold(0)
+	await _scene("Town")
+	var walked := await _pace(KEY_S)
+	_hold(KEY_SHIFT, true)
+	var ran := await _pace(KEY_W)
+	_hold(KEY_SHIFT, false)
+	_expect(ran > walked * 1.4 and ran < walked * 1.6, "Shift runs in town: %.1f m a second, not %.1f" % [ran, walked])
+	Game.enter_dungeon()
+	_expect(Game._fade_label.text == "", "he walks into the dungeon with no words in the way")
+	await _scene("Crawl")
+	var hero: Hero = get_tree().current_scene.hero
+	walked = await _pace(KEY_W)
+	_hold(KEY_SHIFT, true)
+	ran = await _pace(KEY_W)
+	_expect(ran > walked * 1.4, "and in the dungeon: %.1f, not %.1f" % [ran, walked])
+	_send(KEY_J, true)
+	await _frames(3)
+	_send(KEY_J, false)
+	_expect(hero.state == Hero.State.ATTACK, "he can strike with Shift held")
+	await _seconds(1.0)
+	await _tap(KEY_SPACE)
+	_expect(hero.state == Hero.State.DODGE, "and dodge")
+	await _seconds(1.0)
+	_hold(KEY_SHIFT, false)
+	_expect(absf(await _pace(KEY_S) - walked) < 0.3, "letting go walks again")
+
+
+## Metres a second with this key held.
+func _pace(key: Key) -> float:
+	var hero: Hero = get_tree().current_scene.hero
+	_hold(key, true)
+	await _seconds(0.2)
+	var from := hero.position
+	for i in 30:
+		await get_tree().physics_frame
+	var gone := Hero._flat(hero.position - from).length() * 2.0
+	_hold(key, false)
+	await _seconds(0.2)
+	return gone
 
 
 func _mouse() -> void:

@@ -27,6 +27,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | | Keyboard and mouse | Gamepad (Xbox names) |
 |---|---|---|
 | Move | WASD or arrows | Left stick |
+| Run (hold) | Shift | Press the right stick |
 | Attack the closest enemy | Left click or J | X |
 | Dodge | Space or K | A |
 | Block (hold) | Right click or L | LT |

@@ -7,6 +7,7 @@ const REVERIE := Color("c9a2ff")
 const INK := Color("1c1826")
 const TITLE_FONT := preload("res://assets/fonts/MedievalSharp.ttf")
 const CONTROLS := """Move: WASD, arrows or left stick
+Run: hold Shift, or press the right stick
 Attack: left click, J or gamepad X
 Dodge: Space, K or gamepad A
 Block: hold right mouse, L or gamepad LT

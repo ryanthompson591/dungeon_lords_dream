@@ -186,7 +186,7 @@ func _erupt(hero: Hero) -> void:
 		var e := Eruption.new()
 		e.damage = damage
 		e.delay = 0.75 + i * 0.16
-		var ahead := Hero._flat(hero.velocity).limit_length(hero.speed) * 0.35 * i
+		var ahead := Hero._flat(hero.velocity).limit_length(hero.top_speed()) * 0.35 * i
 		var aside := Vector3.ZERO if i == 0 else Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 1.4
 		e.position = Hero._flat(hero.global_position) + ahead + aside
 		get_parent().add_child(e)
