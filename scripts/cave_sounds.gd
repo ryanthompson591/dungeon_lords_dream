@@ -6,6 +6,8 @@ extends Node
 const CALM_AFTER := 3.0 # Seconds without an awake monster before the drums leave.
 const FAR := 11.0
 
+var outdoors := false # No echo and nothing dripping.
+
 var _calm := CALM_AFTER
 var _next_dread := randf_range(6.0, 12.0)
 var _next_drip := 2.0
@@ -13,7 +15,7 @@ var _boss_awake := false
 
 
 func _ready() -> void:
-	Music.play("crawl")
+	Music.play("crawl", not outdoors)
 
 
 func _process(delta: float) -> void:
@@ -29,13 +31,13 @@ func _process(delta: float) -> void:
 	_calm = 0.0 if hunted else _calm + delta
 	if boss != _boss_awake:
 		_boss_awake = boss
-		Music.play("boss" if boss else "crawl")
+		Music.play("boss" if boss else "crawl", not outdoors)
 		if boss:
 			Music.sting("boss_wakes")
 	Music.danger(_calm < CALM_AFTER)
 
 	_next_drip -= delta
-	if _next_drip <= 0.0:
+	if _next_drip <= 0.0 and not outdoors:
 		_next_drip = randf_range(3.0, 9.0)
 		_somewhere("drip", hero, 5.0)
 	_next_dread -= delta * float(_calm >= CALM_AFTER)

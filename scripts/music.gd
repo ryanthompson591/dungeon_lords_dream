@@ -37,11 +37,11 @@ func _ready() -> void:
 
 
 ## Fades to another track: title, dream, crawl, boss or town. An empty name fades to silence.
-func play(track: String) -> void:
+func play(track: String, echo := true) -> void:
 	if track == playing:
 		return
 	playing = track
-	Sfx.set_echo(track in ["crawl", "boss"])
+	Sfx.set_echo(echo and track in ["crawl", "boss"])
 	_fade_out(_player)
 	_player = null
 	if track != "":

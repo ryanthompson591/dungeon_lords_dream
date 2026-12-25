@@ -56,6 +56,7 @@ var phase := "dream" # The scene to resume: dream, crawl or town.
 var town_message := "" # Shown once on arriving in town.
 var inside := "" # The building the hero is in, or has just come out of.
 var from_cave := false # True when he has just walked out of the dungeon.
+var night_words := "" # Shown as the dream begins.
 var hero_died := false # True when the hero was carried back to town.
 
 var sheet: CharacterSheet
@@ -334,12 +335,33 @@ func die_in_dungeon(lost: int) -> void:
 	_enter("town", "The dungeon takes you...")
 
 
-func sleep() -> void:
+## In his own bed he may be offered the burning town before the dream begins.
+func sleep(in_own_bed := false) -> void:
 	day += 1
 	today = FRESH_DAY.duplicate(true)
 	gold += town.new_day()
 	reverie += nightly_reverie()
-	_enter("dream", "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE])
+	night_words = "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE]
+	if not in_own_bed or not DungeonLayout.is_locked("cinderbone", bosses_beaten):
+		start_dream()
+		return
+	inside = ""
+	phase = "dream" # If he quits before the dream begins, he carries on from there.
+	save_game()
+	change_scene("res://scenes/asleep.tscn")
+
+
+func start_dream() -> void:
+	_enter("dream", night_words)
+
+
+## Plays the cutscene first, once its pages are in assets/burning_town.
+func go_to_burning_town() -> void:
+	change_scene("res://scenes/burning_intro.tscn" if ResourceLoader.exists("res://assets/burning_town/cutscene.json") else "res://scenes/burning_town.tscn")
+
+
+func enter_burning_town() -> void:
+	change_scene("res://scenes/burning_town.tscn")
 
 
 func go_inside(building: String) -> void:
@@ -468,7 +490,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var scene := get_tree().current_scene
 	var page := "Skills" if event.is_action_pressed("skills") else ("Gear" if event.is_action_pressed("sheet") else "")
-	if page != "" and scene != null and scene.name in ["Crawl", "Town", "Interior"] and not get_tree().paused:
+	if page != "" and scene != null and scene.name in ["Crawl", "BurningTown", "Town", "Interior"] and not get_tree().paused:
 		sheet.open(page)
 		get_viewport().set_input_as_handled()
 		return

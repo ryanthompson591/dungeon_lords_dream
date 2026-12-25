@@ -16,6 +16,7 @@ const DEPTH_TILES := 8
 
 ## Chest gold is what each kill adds to every chest. Danger improves the gear they hold.
 ## Killing a monster gives back a little reverie. Bosses need a hall to fight in, one of each at most.
+## A boss marked as earned can only be placed once the hero has beaten it elsewhere.
 ## A pack is several for one price; its gold and experience are for each. The model, scale and tint are for the dream.
 const MONSTERS := {
 	"skeleton": {"name": "Skeleton", "color": Color("d8d0b8"), "cost": 5, "danger": 1, "chest_gold": 15, "xp": 10, "reverie": 1, "model": "monster_skeleton", "does": "Plain and dependable."},
@@ -27,6 +28,7 @@ const MONSTERS := {
 	"guard": {"name": "Bone Guard", "color": Color("6aa0f0"), "cost": 9, "danger": 3, "chest_gold": 34, "xp": 24, "reverie": 1, "model": "monster_guard", "does": "Its shield stops blows until it swings."},
 	"gravecaller": {"name": "Gravecaller", "color": Color("50e0a0"), "cost": 11, "danger": 3, "chest_gold": 40, "xp": 28, "reverie": 1, "model": "monster_gravecaller", "does": "Raises fallen monsters."},
 	"captain": {"name": "Bone Captain", "color": Color("ff5040"), "cost": 40, "danger": 8, "chest_gold": 150, "xp": 90, "reverie": 5, "boss": true, "model": "monster_captain", "scale": 2.8, "does": "Charges, and calls skeletons."},
+	"cinderbone": {"name": "Cinderbone", "color": Color("ff8a20"), "cost": 55, "danger": 10, "chest_gold": 200, "xp": 120, "reverie": 7, "boss": true, "earned": true, "model": "monster_cinderbone", "scale": 2.8, "does": "Charges, and the ground burns behind it."},
 	"archmage": {"name": "Archmage", "color": Color("c050ff"), "cost": 70, "danger": 12, "chest_gold": 270, "xp": 160, "reverie": 9, "boss": true, "model": "monster_archmage", "scale": 2.8, "does": "Fans of bolts, and never stands still."},
 	"king": {"name": "Hollow King", "color": Color("ffd040"), "cost": 120, "danger": 20, "chest_gold": 500, "xp": 300, "reverie": 15, "boss": true, "model": "monster_king", "scale": 2.8, "does": "Everything the others do, and the floor bursts."},
 }
@@ -46,6 +48,11 @@ static func cost_of(kind: String) -> int:
 
 static func is_boss(kind: String) -> bool:
 	return MONSTERS.get(kind, {}).get("boss", false)
+
+
+## Whether the hero still has to beat this boss before he can dream it.
+static func is_locked(kind: String, bosses_beaten: Array) -> bool:
+	return MONSTERS.get(kind, {}).get("earned", false) and not kind in bosses_beaten
 
 
 ## How deep a tile is, from 1 at the cave mouth, given its steps from there.

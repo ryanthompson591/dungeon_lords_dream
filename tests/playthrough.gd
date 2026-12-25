@@ -13,6 +13,8 @@ extends Node
 ## land:   walk over the hills and the bridge, and push against the river and the map's edges
 ## people: build for people, watch them walk the roads, and learn a town tech
 ## indoors: go into every building, trade with the smith, talk to an adventurer and sleep in bed
+## burning: sleep at home, choose the burning town, leave it, die in it, and beat its boss to unlock it
+## burning_fights: fight through the burning town with heroes of different levels
 ## duels:  fight many skeletons skilfully and by mashing, and report how each goes
 ## skills: use every skill and spell with its key, and the skills page
 ## gifted: the same fights with and without what a hero of that level has learned, to see how much it helps
@@ -54,6 +56,8 @@ func _run(mode: String) -> void:
 		"skills": await _skills()
 		"gifted": await _compare_gifted()
 		"people": await _people()
+		"burning": await _burning()
+		"burning_fights": await _burning_fights()
 		"indoors": await _indoors()
 	DirAccess.remove_absolute(Game.save_path)
 	print("%s: %s" % [mode.to_upper(), "FAILED" if _failed else "PASS"])
@@ -133,7 +137,7 @@ func _loop() -> void:
 			await _build_house()
 		await _walk(Vector3(1.8, 0, -1.8))
 		await _tap(KEY_E)
-		await _scene("Dream")
+		await _dream_on()
 		print("  day %d: %d gold, +%d reverie, level %d, %d monsters, gear %s%s" % [Game.day - 1, Game.gold, Game.reverie - reverie_before, Game.level, Game.layout.monster_count(), Game.gear, " (died)" if Game.hero_died else ""])
 		if Game.town.is_working("house") and Game.level >= 3:
 			return
@@ -191,6 +195,14 @@ func _simple_dungeon(kinds: Array) -> void:
 		Game.layout.dig(_at(15, y))
 	for i in kinds.size():
 		Game.layout.place(kinds[i], _at(15, 12 - i * 2))
+
+
+## After sleeping: with a house of his own he is offered the burning town first, and dreams the dungeon instead.
+func _dream_on() -> void:
+	if Game.town.is_working("house"):
+		await _scene("Asleep")
+		await _tap(KEY_ENTER)
+	await _scene("Dream")
 
 
 func _into_cave() -> void:
@@ -730,7 +742,7 @@ func _indoors() -> void:
 	await _frames(2)
 	var day := Game.day
 	await _tap(KEY_E)
-	await _scene("Dream")
+	await _dream_on()
 	_expect(Game.day == day + 1 and Game.inside == "", "sleeping in bed brings the dream")
 
 
@@ -765,6 +777,146 @@ func _chat(inside: Node) -> void:
 	_expect(Game.friends[id].heard == 3 and Game.gold + Game.potions * 15 >= before - 10, "hears the whole story and gets a gift")
 	await _tap(KEY_ESCAPE)
 	_expect(not inside._talk.visible and inside.hero.state == Hero.State.MOVE, "Esc ends the talk")
+
+
+func _asleep_at_home() -> void:
+	Game.return_with_gold(0)
+	await _scene("Town")
+	get_tree().current_scene.hero.position = get_tree().current_scene._doorstep("house")
+	await _frames(2)
+	await _tap(KEY_E)
+	await _scene("Interior")
+	get_tree().current_scene.hero.position = get_tree().current_scene.room.things.bed
+	await _frames(2)
+	await _tap(KEY_E)
+
+
+func _to_burning_town() -> void:
+	await _asleep_at_home()
+	await _scene("Asleep")
+	await _tap(KEY_DOWN)
+	await _tap(KEY_ENTER)
+	await _scene("BurningTown")
+
+
+func _burning() -> void:
+	Game._reset()
+	Game.gold = 50
+	Game.town.build("house", TownLayout.CAMPFIRE + Vector2i(2, 2))
+	for x in range(0, 4):
+		Game.town.roads[TownLayout.CAMPFIRE + Vector2i(x, 1)] = true
+	for y in range(8, 17):
+		for x in range(14, 17):
+			Game.layout.dig(_at(x, y))
+	Game.reverie = 500
+	Game.sleep()
+	await _scene("Dream")
+	_expect(Game.day == 2, "sleeping by the fire, with no house to go to, goes straight to the dream")
+	# The boss can't be dreamed yet.
+	var dream = get_tree().current_scene
+	dream.choose_tool("cinderbone")
+	await _cursor_to(_at(15, 10))
+	await _tap(KEY_SPACE)
+	_expect(not "cinderbone" in Game.layout.things.values() and "locked" in dream._hint.text, "Cinderbone can't be placed before it is beaten")
+	await _asleep_at_home()
+	await _scene("Asleep")
+	_expect(Game.day == 3, "a night in his own bed offers a choice")
+	await _tap(KEY_ENTER)
+	await _scene("Dream")
+	_expect(Game.day == 3, "the dungeon's dream is the first of the two, and the day counts once")
+	# In by the gate, and out again.
+	var reverie := Game.reverie
+	await _to_burning_town()
+	var town = get_tree().current_scene
+	var lost := []
+	var from_gate: Dictionary = town.layout.paths_to(DungeonLayout.ENTRANCE.get_center())
+	for tile: Vector2i in town.layout.things:
+		if not from_gate.has(tile):
+			lost.append(tile)
+	_expect(lost.is_empty() and town.layout.cut_off_tiles().is_empty(), "every monster can be reached %s" % [lost])
+	_expect(town.chests.is_empty() and town._hud._banner.text == "", "there is nothing to open, and it isn't cleared")
+	await _tap(KEY_L)
+	await _seconds(0.7)
+	_expect(not Game.is_changing(), "L doesn't leave while the boss stands")
+	await _walk(DungeonView.exit_point() + Vector3(0, 0, -1.6))
+	await _tap(KEY_E)
+	await _scene("Dream")
+	_expect(Game.day == 4 and Game.reverie == reverie + Game.nightly_reverie(), "leaving by the gate brings the dream, and one night's Reverie")
+	# Dying there.
+	await _to_burning_town()
+	town = get_tree().current_scene
+	town.hero.guard_used = 99
+	town.hero.take_hit(Vector3.ZERO, 9999)
+	await _scene("Dream")
+	_expect(Game.gold == 50 and Game.deaths == 0 and Game.why_not_enter() == "" and Game.hitpoints_now() == Game.max_hitpoints(), "dying there costs nothing")
+	# Beating the boss.
+	await _to_burning_town()
+	town = get_tree().current_scene
+	reverie = Game.reverie
+	var foes := get_tree().get_nodes_in_group("enemies")
+	var small: Monster = foes.filter(func(m): return m.kind == "skeleton")[0]
+	small.take_hit(town.hero.position, 9999, 1.0)
+	_expect(Game.xp == 10 and Game.reverie == reverie and Game.today.slain.is_empty(), "a kill gives experience and nothing else")
+	var boss: Boss = foes.filter(func(m): return m is Boss)[0]
+	town.hero.position = boss.position + Vector3(0, 0, 3)
+	await _seconds(0.3)
+	boss.take_hit(town.hero.position, 9999, 1.0)
+	await _seconds(0.8)
+	_expect(Game.bosses_beaten == ["cinderbone"] and "L to exit" in town._hud._banner.text, "beating the boss clears the town")
+	await _tap(KEY_L)
+	await _scene("Dream")
+	dream = get_tree().current_scene
+	dream.choose_tool("cinderbone")
+	await _cursor_to(_at(15, 10))
+	await _tap(KEY_SPACE)
+	_expect("cinderbone" in Game.layout.things.values(), "now it can be placed")
+	await _asleep_at_home()
+	await _scene("Dream")
+	_expect(true, "and the town is not offered again")
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	_expect(get_tree().get_nodes_in_group("enemies").any(func(m): return m is Cinderbone), "it waits in his own dungeon")
+
+
+## How far heroes who dodge get: [level, weapon, armor].
+func _burning_fights() -> void:
+	for who: Array in [[3, "sword", ""], [5, "sword", "leather"], [8, "greatsword", "chain"], [12, "greataxe", "chain"]]:
+		var only := OS.get_cmdline_user_args().slice(1)
+		if not only.is_empty() and not str(who[0]) in only:
+			continue
+		var wins := 0
+		var reached := 0
+		var left := 0
+		var time := 0.0
+		var rounds := 6
+		for i in rounds:
+			Game._reset()
+			Game.level = who[0]
+			Game.potions = 2
+			Game.town.build("house", TownLayout.CAMPFIRE + Vector2i(2, 0))
+			Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
+			for id: String in [who[1], who[2]]:
+				if id != "":
+					Game.gain_item(id)
+			get_tree().change_scene_to_file("res://scenes/burning_town.tscn")
+			await _scene("BurningTown")
+			seed(i)
+			var town = get_tree().current_scene
+			var began := Engine.get_physics_frames()
+			for stop: Vector2i in [Vector2i(11, 20), Vector2i(4, 19), Vector2i(4, 12), Vector2i(11, 12), Vector2i(11, 7)]:
+				await _travel(BurningMap.corner() + stop, true)
+				if town.hero.hitpoints == 0:
+					break
+				if stop == Vector2i(11, 12):
+					reached += 1
+			time += (Engine.get_physics_frames() - began) / 60.0
+			if town.hero.hitpoints > 0:
+				_expect("cinderbone" in Game.bosses_beaten, "he only gets past the boss by beating it")
+				wins += 1
+				left += town.hero.hitpoints
+			else:
+				await _scene("Dream")
+		print("  level %d, %s: reached the square %d of %d, won %d, %d of %d hitpoints left, %.0f s" % [who[0], who[1], reached, rounds, wins, left / maxi(wins, 1), Game.max_hitpoints(), time / rounds])
 
 
 func _press(called: String) -> void:
@@ -1100,7 +1252,7 @@ func _crawl() -> void:
 
 ## Walks tile to tile, fighting whatever wakes up. With fight off, just walks.
 func _travel(goal: Vector2i, careful = null) -> void:
-	var paths: Dictionary = Game.layout.paths_to(goal)
+	var paths: Dictionary = get_tree().current_scene.layout.paths_to(goal)
 	for i in 300:
 		var hero: Hero = get_tree().current_scene.hero
 		if careful != null:

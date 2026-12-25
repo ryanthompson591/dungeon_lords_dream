@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/sight.gdshaderinc"
 // Trees, rocks and mountains, painted with the same textures as the ground. The models' vertex colours
 // say what is what: red is leaves, blue is bark, neither is stone. Green is how much light reaches there.
 
@@ -27,15 +28,8 @@ vec4 from_all_sides(sampler2D picture, float size) {
 }
 
 void fragment() {
-	if (!IN_SHADOW_PASS) {
-		vec3 sight = hero - CAMERA_POSITION_WORLD;
-		float along = dot(at - CAMERA_POSITION_WORLD, sight) / dot(sight, sight);
-		float off = distance(at, CAMERA_POSITION_WORLD + sight * along);
-		float seen = max(smoothstep(1.2, 3.2, off), smoothstep(0.94, 1.0, along));
-		float dots = fract(52.98 * fract(dot(floor(FRAGCOORD.xy), vec2(0.0671, 0.00584))));
-		if (seen < 0.25 + 0.75 * dots && seen < 1.0 && dots > 0.18) {
-			discard;
-		}
+	if (!IN_SHADOW_PASS && hides_hero(at, hero, CAMERA_POSITION_WORLD, FRAGCOORD.xy)) {
+		discard;
 	}
 	vec4 turf = from_all_sides(grass, 3.4);
 	vec4 stone = from_all_sides(rock, 4.5);

@@ -20,6 +20,9 @@ by themselves at levels 8, 11, 14 and 18. They cost mana, which comes back with 
 Monsters get stronger, and worth more, the further they are from the cave mouth. Bosses cost far more Reverie and need a
 3 by 3 hall to fight in.
 
+Once the hero has a house, each night in his own bed offers the burning town: a level of its own with a boss, Cinderbone, in
+its square. Dying there costs nothing. Cinderbone can be placed in the dungeon only after it is beaten there.
+
 ## Playing from source
 
 Open Godot, choose **Import**, pick `project.godot`, then press F5.
@@ -61,6 +64,10 @@ own house or at the inn.
 - `scripts/hero.gd` and `scripts/monster.gd`: speed, health and attack timing. Each monster's numbers are in the
   Inspector on its scene in `scenes/monsters`. `scripts/boss.gd` has the bosses' special attacks.
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
+- `scripts/burning_map.gd`: the burning town's streets, buildings and monsters, drawn as text. `scripts/burning_view.gd` sets it
+  on fire, and `scripts/burning_town.gd` has its rules.
+- `assets/intro` holds the opening comic. A comic made the same way in `assets/burning_town` (`cutscene.json`, with its `panels`
+  and `text` pictures) plays before the burning town. Until there is one, the level starts straight away.
 - `scripts/town_layout.gd`: the town's size, buildings, decorations, their prices and the road price.
 - `scripts/small_talk.gd`: what townsfolk say when the hero walks past. Give a person in `Game.town.people` a
   `"says"` list and they say those lines instead. `scripts/villager.gd` has how long they stay in and what they stop for.

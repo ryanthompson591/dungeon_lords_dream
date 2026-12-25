@@ -1,6 +1,6 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
-## Screens: title, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
+## Screens: asleep, burning, burning_alley, burning_square, burning_boss, burning_won, title, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
 ## and the inside of each building: blacksmith, forge, tavern, talk, house, inn, church, guild, cottage
 
 func _ready() -> void:
@@ -69,7 +69,7 @@ func _run(out: String, screen: String) -> void:
 		Game.sharpened = {"sword": 2}
 		Game.inside = {"forge": "blacksmith", "talk": "tavern"}.get(screen, screen)
 		screen = {"forge": "forge", "talk": "talk"}.get(screen, "interior")
-	var scene: String = {"forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
+	var scene: String = {"burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
 	await _frames(8)
 	var s = get_tree().current_scene
@@ -120,6 +120,26 @@ func _run(out: String, screen: String) -> void:
 				m.free()
 			s._open(s.chests[0])
 			await get_tree().create_timer(1.0).timeout
+		"burning":
+			await _stand(DungeonView.tile_center(BurningMap.corner() + Vector2i(11, 23)))
+			await _seconds(1.5)
+		"burning_alley":
+			await _stand(DungeonView.tile_center(BurningMap.corner() + Vector2i(4, 16)))
+			await _seconds(1.5)
+		"burning_square":
+			await _stand(DungeonView.tile_center(BurningMap.corner() + Vector2i(11, 8)))
+			await _seconds(1.5)
+		"burning_boss", "burning_won":
+			var boss: Boss = get_tree().get_nodes_in_group("enemies").filter(func(m): return m is Boss)[0]
+			s.hero.max_hitpoints = 9999
+			s.hero.hitpoints = 9999
+			await _stand(boss.position + Vector3(-4, 0, 3.5))
+			await _seconds(1.8)
+			boss._begin("charge")
+			await _seconds(1.5)
+			if screen == "burning_won":
+				boss.take_hit(s.hero.position, 9999, 1.0)
+				await _seconds(1.5)
 		"tunnel":
 			await _stand(DungeonView.tile_center(Vector2i(15, 15) + off))
 			await get_tree().create_timer(0.5).timeout

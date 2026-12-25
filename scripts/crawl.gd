@@ -16,8 +16,10 @@ const MONSTER_SCENES := {
 	"captain": preload("res://scenes/monsters/captain.tscn"),
 	"archmage": preload("res://scenes/monsters/archmage.tscn"),
 	"king": preload("res://scenes/monsters/king.tscn"),
+	"cinderbone": preload("res://scenes/monsters/cinderbone.tscn"),
 }
 
+var layout: DungeonLayout = Game.layout
 var carried := 0
 var chest_gold := 0 # In every chest. Kills add to it; opening any chest empties them all.
 var danger_slain := 0 # Since a chest was last opened. Improves the gear inside.
@@ -37,7 +39,6 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	var layout: DungeonLayout = Game.layout
 	_view.build(layout)
 	hero = preload("res://scenes/hero.tscn").instantiate()
 	hero.position = Vector3(0, 0, 2)
@@ -58,14 +59,47 @@ func _ready() -> void:
 	var from_mouth := {}
 	layout.paths_to(DungeonLayout.ENTRANCE.get_center(), from_mouth)
 	for tile: Vector2i in layout.things:
-		_add_thing(tile, layout.things[tile], DungeonLayout.depth_at(from_mouth.get(tile, 0)))
+		_add_thing(tile, layout.things[tile], _depth(from_mouth.get(tile, 0)))
 	_add_exit_glow()
 	_add_lantern()
-	add_child(CaveSounds.new())
+	_add_sounds()
 	_show_hero()
 	_show_gold()
 	_track_hero()
-	_hud.say("Kills fill the chests with gold. Open one, and get out alive." if Game.today.visits <= 1 else "Everything is as you left it.")
+	_hud.say(_greeting())
+
+
+# --- What another place to fight may do differently: see burning_town.gd ------
+
+func _greeting() -> String:
+	return "Kills fill the chests with gold. Open one, and get out alive." if Game.today.visits <= 1 else "Everything is as you left it."
+
+
+func _depth(steps_away: int) -> int:
+	return DungeonLayout.depth_at(steps_away)
+
+
+func _add_sounds() -> void:
+	add_child(CaveSounds.new())
+
+
+func _exit_prompt() -> String:
+	return "E   Leave with %d gold" % carried if carried > 0 else "E   Leave with nothing"
+
+
+func _cleared_words() -> String:
+	return "Dungeon cleared - L to exit"
+
+
+func _tally() -> String:
+	return "Carrying %d gold\n%d %s\nChests hold %d" % [carried, Game.reverie, Game.REVERIE, _chest_value()]
+
+
+func _lose() -> void:
+	Game.die_in_dungeon(carried)
+
+
+# --- Filling the dungeon -----------------------------------------------------
 
 
 func _add_thing(tile: Vector2i, kind: String, depth: int) -> void:
@@ -84,7 +118,7 @@ func _add_thing(tile: Vector2i, kind: String, depth: int) -> void:
 		var door := Door.new()
 		door.setup(true)
 		door.position = DungeonView.tile_center(tile)
-		door.rotation.y = Game.layout.door_turn(tile)
+		door.rotation.y = layout.door_turn(tile)
 		door.set_meta("key", key)
 		add_child(door)
 		doors.append(door)
@@ -131,7 +165,7 @@ func _on_raising(corpse: Monster) -> void:
 ## Skeletons rise beside a boss that calls them. They are worth nothing.
 func _on_boss_called(boss: Boss, how_many: int) -> void:
 	var at := DungeonView.tile_at(boss.global_position)
-	var spots := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN].filter(func(side: Vector2i): return Game.layout.is_floor(at + side) and not Game.layout.things.has(at + side))
+	var spots := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN].filter(func(side: Vector2i): return layout.is_floor(at + side) and not layout.things.has(at + side))
 	for side: Vector2i in spots.slice(0, how_many):
 		var m: Monster = MONSTER_SCENES.skeleton.instantiate()
 		m.position = DungeonView.tile_center(at + side)
@@ -144,7 +178,7 @@ func _on_boss_called(boss: Boss, how_many: int) -> void:
 func _process(delta: float) -> void:
 	_track_hero()
 	_cleared = _cleared + delta if _is_cleared() and not _ending else 0.0
-	_hud.set_banner("Dungeon cleared - L to exit" if _cleared > 0.0 else "")
+	_hud.set_banner(_cleared_words() if _cleared > 0.0 else "")
 	_show_boss()
 	var chest := _chest_in_reach()
 	if _ending:
@@ -154,14 +188,14 @@ func _process(delta: float) -> void:
 	elif _door_in_reach() != null:
 		_hud.set_prompt("E   Open the door")
 	elif _at_exit():
-		_hud.set_prompt("E   Leave with %d gold" % carried if carried > 0 else "E   Leave with nothing")
+		_hud.set_prompt(_exit_prompt())
 	else:
 		_hud.set_prompt("")
 
 
 ## Every monster is dead and every chest claimed. Chests left over when the gold is gone can't be opened, so they don't count.
 func _is_cleared() -> bool:
-	return Game.layout.things.values().any(func(kind: String): return DungeonLayout.MONSTERS.has(kind)) \
+	return layout.things.values().any(func(kind: String): return DungeonLayout.MONSTERS.has(kind)) \
 			and get_tree().get_nodes_in_group("enemies").is_empty() \
 			and (chest_gold == 0 or chests.all(func(c: Dictionary): return c.open))
 
@@ -218,12 +252,12 @@ func _shut_tiles() -> Dictionary:
 
 func _track_hero() -> void:
 	var tile := DungeonView.tile_at(hero.global_position)
-	if tile == _hero_tile or not Game.layout.is_floor(tile):
+	if tile == _hero_tile or not layout.is_floor(tile):
 		return
 	_hero_tile = tile
 	_view.focus(hero.global_position)
 	steps = {}
-	paths = Game.layout.paths_to(tile, steps, _shut_tiles())
+	paths = layout.paths_to(tile, steps, _shut_tiles())
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
 		m.paths = paths
 		m.steps = steps
@@ -304,13 +338,15 @@ func _gain(amount: int, at: Vector3) -> void:
 
 ## Reverie is kept even if the hero dies: the dungeon remembers.
 func _gain_reverie(amount: int, at: Vector3) -> void:
+	if amount == 0:
+		return
 	Game.reverie += amount
 	Fx.float_text(self, at + Vector3(1.4, 1.2, 0), "+%d" % amount, Ui.REVERIE)
 	_show_gold()
 
 
 func _show_gold() -> void:
-	_hud.set_gold("Carrying %d gold\n%d %s\nChests hold %d" % [carried, Game.reverie, Game.REVERIE, _chest_value()])
+	_hud.set_gold(_tally())
 
 
 func _show_hero() -> void:
@@ -383,7 +419,7 @@ func _on_hero_died() -> void:
 	Music.sting("fallen")
 	_hud.set_gold("")
 	await get_tree().create_timer(1.6).timeout
-	Game.die_in_dungeon(carried)
+	_lose()
 
 
 func _add_exit_glow() -> void:

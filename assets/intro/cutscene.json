@@ -259,6 +259,7 @@
         },
         {
           "id": "panel_10",
+          "music": "dream",
           "image": "panels/panel_10.png",
           "x": 28,
           "y": 686,

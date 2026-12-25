@@ -1,4 +1,4 @@
-"""Sculpts what waits in the dungeon: skeletons in their many ranks, a ghoul, a burster and the three bosses.
+"""Sculpts what waits in the dungeon: skeletons in their many ranks, a ghoul, a burster and the four bosses.
 
 They share the Dreamer's proportions and use the animations of the KayKit skeletons (CC0).
 Run: python monsters.py [quick] [names... | assemble]
@@ -436,6 +436,26 @@ def burnt_edges(p, n, c):
     return tint(c, "2a120a", smoothstep(.26, .08, seams(p)) * smoothstep(.80, .95, p[:, 1]) * smoothstep(1.40, 1.28, p[:, 1]) * .8)
 
 
+# Cinderbone: bones burnt black, with the fire still going inside
+
+def charred(p, n, c):
+    """Burnt bone: ash on what faces up, and embers in the cracks."""
+    c = tint(c, "8a8078", smoothstep(.45, 1.0, n[:, 1] + .5 * noise(p, 14, 341)) * .45)
+    crack = np.abs(noise(p * vec(1, .5, 1), 26, 342))
+    return tint(c, "ff6a1a", smoothstep(.06, .015, crack) * (noise(p, 8, 343) > -.15))
+
+
+def fire_heart(p):
+    """A lump of embers filling the ribs."""
+    return join(.05, ellipsoid(p, (0, 1.235, -.004), (.100, .125, .066)), ellipsoid(p, (0, 1.10, -.010), (.060, .075, .046))) + .016 * noise(p, 15, 344)
+
+
+def flaring_horns(p):
+    m = mirror(p - FACE)
+    d = path(m, [(.070, .085, -.030), (.140, .135, -.050), (.200, .215, -.040), (.205, .310, .000), (.165, .385, .045)], [.034, .031, .024, .014, .002])
+    return np.minimum(d + .003 * np.sin(length(m) * 260), path(m, [(.030, .125, .020), (.044, .185, .030), (.040, .235, .015)], [.016, .011, .002]))
+
+
 # Bonelings are all head
 
 def big_head(shape, by=1.42):
@@ -454,6 +474,8 @@ def rusty_steel(color="77716a", rust=.75):
 RUST = dict(rough=.6, metal=.45)
 GOLD = paint("a8842e", wear=.9, dirt=.8, blotch=.12)
 FLESH = paint("7d8462", wear=.25, dirt=.8, blotch=.14, extra=dead_skin())
+
+BURNT = paint("3a302a", wear=.35, dirt=.7, blotch=.2, extra=charred)
 
 # Name: size, stoop (degrees), parts, top.
 MONSTERS = {
@@ -545,6 +567,19 @@ MONSTERS = {
         Part(wide_belt, leather("2c1c14"), skirt, .6),
         Part(buckle, GOLD, skirt, .45, .6),
     ], 1.96),
+    "cinderbone": (1.0, {"spine": 5, "chest": 5, "head": -9}, [
+        Part(trunk, BURNT, torso_and_neck, .8), Part(arm_bones, BURNT, arms, .8), Part(leg_bones, BURNT, legs, .8), Part(skull, BURNT, rigid("head"), .8), Part(jaw, BURNT, rigid("head"), .8),
+        Part(eyes(.014), glowing("ffd040"), rigid("head"), glow=True),
+        Part(fire_heart, molten_paint, torso, glow=True),
+        Part(flaring_horns, paint("2c221d", wear=.8, dirt=.6, blotch=.2, extra=charred), rigid("head"), .6),
+        Part(dented(lambda p: shoulder(p, 3, 1.42, True), 345), rusty_steel("2b2725", .4), arms, **RUST),
+        Part(dented(bracer, 347), rusty_steel("2b2725", .4), arms, **RUST),
+        Part(leg_plates, rusty_steel("2b2725", .4), legs, **RUST),
+        Part(dented(fauld, 349), rusty_steel("2b2725", .4), skirt, **RUST),
+        Part(fit(rags, 1.05), cloth("2a1512"), skirt),
+        Part(torn_cape, cloth("2a1512"), hang),
+        Part(wide_belt, leather("1f1613"), skirt, .6),
+    ], 2.05),
     "archmage": (1.0, {"spine": 4, "chest": 4, "head": -8}, [
         *bare("b5aa8a", (upper_trunk, arm_bones, leg_bones), "7ad0ff"),
         Part(lambda p: crown(p, .11), GOLD, rigid("head"), .4, .65),

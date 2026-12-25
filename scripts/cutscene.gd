@@ -1,13 +1,16 @@
 extends Control
-## The comic that opens a new game. assets/intro/cutscene.json holds the pages: which pictures,
-## where they go on a 1920x1080 canvas, and how long each panel stays up.
+## A comic told panel by panel. scenes/intro.tscn opens a new game, and scenes/burning_intro.tscn leads to
+## the burning town. cutscene.json in the comic's folder holds the pages: which pictures, where they go on
+## a 1920x1080 canvas, how long each panel stays up, and any music that begins with it.
 
-const FOLDER := "res://assets/intro/"
+@export_dir var folder := "res://assets/intro"
+@export var music := "title"
+@export var next := "new_game" ## What Game does once it is over.
+
 const FADE := 0.6
 const TEXT_DELAY := 0.35 # Between a panel and its first balloon, and between balloons.
 const TEXT_FADE := 0.3
 const HINT_SECONDS := 6.0
-const DREAM_MUSIC_FROM := "panel_10" # The violet glow. It plays on into the first dream.
 
 var _pages: Array
 var _page := 0
@@ -25,8 +28,8 @@ var _turn: Tween
 
 
 func _ready() -> void:
-	Music.play("title")
-	var script: Dictionary = (load(FOLDER + "cutscene.json") as JSON).data
+	Music.play(music)
+	var script: Dictionary = (load(folder.path_join("cutscene.json")) as JSON).data
 	_pages = script.pages
 	_canvas.size = Vector2(script.canvas.width, script.canvas.height)
 	_background.set_anchors_preset(PRESET_FULL_RECT)
@@ -87,8 +90,8 @@ func _show_panel() -> void:
 	_panel += 1
 	var panel: Dictionary = _pages[_page].panels[_panel]
 	_hold = panel.suggested_hold_ms / 1000.0
-	if panel.id == DREAM_MUSIC_FROM:
-		Music.play("dream")
+	if panel.has("music"):
+		Music.play(panel.music)
 	_reveal = create_tween()
 	_reveal.tween_property(_picture(panel, _panels), "modulate:a", 1.0, FADE)
 	for text: Dictionary in panel.texts:
@@ -109,18 +112,18 @@ func _turn_page() -> void:
 		_show_panel())
 
 
-## The old save is only replaced here, so quitting during the intro keeps it.
+## A new game only replaces the old save here, so quitting during the intro keeps it.
 func _finish() -> void:
 	if _done or Game.is_changing():
 		return
 	_done = true
-	Game.new_game()
+	Game.call(next)
 
 
 ## Adds one of the comic's pictures, invisible until it is faded in.
 func _picture(entry: Dictionary, layer: Control) -> TextureRect:
 	var picture := TextureRect.new()
-	picture.texture = load(FOLDER + entry.image)
+	picture.texture = load(folder.path_join(entry.image))
 	picture.position = Vector2(entry.x, entry.y)
 	picture.mouse_filter = MOUSE_FILTER_IGNORE
 	picture.modulate.a = 0.0

@@ -104,7 +104,7 @@ func _interact(spot: String) -> void:
 		"fire":
 			_busy = true
 			hero.lock()
-			Game.sleep()
+			Game.sleep(Game.town.is_working("house"))
 		"cave":
 			var why := Game.why_not_enter()
 			if why != "":

@@ -310,7 +310,7 @@ func _take_gift(from: String, gift) -> String:
 
 func _sleep() -> void:
 	_hold()
-	Game.sleep()
+	Game.sleep(_kind == "house")
 
 
 func _read_guest_book() -> void:
@@ -322,7 +322,7 @@ func _read_guest_book() -> void:
 func _read_board() -> void:
 	var met := Game.friends.size()
 	var lines := ["Adventurers you have met: %d of %d" % [met, Adventurers.ALL.size()]]
-	lines.append("Monsters slain: %d.  Bosses beaten: %d of 3" % [Game.slain, Game.bosses_beaten.size()])
+	lines.append("Monsters slain: %d.  Bosses beaten: %d of %d" % [Game.slain, Game.bosses_beaten.size(), DungeonLayout.MONSTERS.keys().filter(DungeonLayout.is_boss).size()])
 	lines.append("The guild pays its members in dreams: +1 %s for each kill." % Game.REVERIE)
 	_hud.say("\n".join(lines), 6.0)
 
