@@ -3,6 +3,7 @@ class_name TownTech
 ## The rest are lessons, which are paid for and learned on the town screen; read one anywhere with
 ## Game.town.knows("forge").
 ##   after: the step that comes first. A building counts once it stands open on a road.
+##   story: what must happen before the lord comes, for a step that waits for his visit. See Game.lord_is_coming().
 ##   people: residents needed.   at: column and row on the town screen.
 
 const ALL := {
@@ -15,7 +16,7 @@ const ALL := {
 	"market": {"name": "Market day", "after": "signposts", "cost": 140, "people": 6, "at": Vector2i(3, 1), "does": "Everyone pays twice the tax."},
 	"brewing": {"name": "Strong brews", "after": "market", "cost": 240, "people": 12, "at": Vector2i(4, 1), "does": "Potions heal 25 more."},
 	"inn": {"after": "tavern", "people": 5, "at": Vector2i(2, 2)},
-	"guild": {"after": "inn", "people": 10, "at": Vector2i(3, 2)},
+	"guild": {"after": "inn", "people": 0, "story": "Needs a boss in your dungeon, and the burning town beaten. Then sleep.", "at": Vector2i(3, 2)},
 	"blacksmith": {"after": "cottage", "people": 3, "at": Vector2i(1, 3)},
 	"forge": {"name": "Hotter forge", "after": "blacksmith", "cost": 90, "people": 4, "at": Vector2i(2, 3), "does": "The blacksmith can improve gear one level further."},
 	"militia": {"name": "Training yard", "after": "forge", "cost": 180, "people": 8, "at": Vector2i(3, 3), "does": "+20 hitpoints."},
@@ -55,6 +56,8 @@ static func missing(id: String, town: TownLayout) -> String:
 			return "Learn %s first." % name_of(step.after).to_lower()
 		var place := name_of(step.after).to_lower().trim_prefix("your ")
 		return ("Join your %s to the campfire by road first." if town.has_any(step.after) else "Build the %s first.") % place
+	if step.has("story") and not town.lord_visited:
+		return step.story
 	if town.people.size() < step.people:
 		return "Needs %d residents. You have %d." % [step.people, town.people.size()]
 	return ""

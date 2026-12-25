@@ -1,6 +1,6 @@
 extends Control
 ## A comic told panel by panel. scenes/intro.tscn opens a new game, scenes/burning_intro.tscn leads to the
-## burning town, and scenes/rescue.tscn follows its boss. cutscene.json in the comic's folder holds the pages: which pictures, where they go on
+## burning town, scenes/rescue.tscn follows its boss, and in scenes/lord.tscn a lord visits. cutscene.json in the comic's folder holds the pages: which pictures, where they go on
 ## a 1920x1080 canvas, how long each panel stays up, and any music that begins with it.
 
 @export_dir var folder := "res://assets/intro"

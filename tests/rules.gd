@@ -236,13 +236,15 @@ func _check_unlocks() -> void:
 	t.build("inn", fire + Vector2i(9, 1))
 	t.build("church", fire + Vector2i(11, 1))
 	t.settle(9)
-	check(t.unlock() == ["guild"] and t.unlocked.size() == TownLayout.BUILDINGS.size(), "an inn and 10 residents unlock the guild, the last one")
+	check(t.unlock().is_empty() and "boss" in TownTech.missing("guild", t), "an open inn alone doesn't unlock the guild")
+	t.lord_visited = true
+	check(TownLayout.from_data(t.to_data()).lord_visited and t.unlock() == ["guild"] and t.unlocked.size() == TownLayout.BUILDINGS.size(), "the lord's visit does, the last one")
 	t.demolish("cottage")
 	t.settle()
 	check(t.unlocked.has("guild") and t.unlock().is_empty(), "nothing locks again when people leave")
 	for id: String in TownTech.ALL:
 		var after: String = TownTech.ALL[id].after
-		check(after == "" or TownTech.ALL[after].people <= TownTech.ALL[id].people and TownTech.ALL[after].at.x < TownTech.ALL[id].at.x, "%s comes after what it needs" % id)
+		check(after == "" or TownTech.ALL[id].has("story") or TownTech.ALL[after].people <= TownTech.ALL[id].people and TownTech.ALL[after].at.x < TownTech.ALL[id].at.x, "%s comes after what it needs" % id)
 	check(TownLayout.BUILDINGS.keys().all(func(k: String): return TownTech.ALL.has(k)), "every building is in the tree")
 	var old := TownLayout.from_data({"roads": [], "buildings": {"guild": [9, 4]}})
 	check(old.unlocked.has("guild") and not old.unlocked.has("inn"), "buildings already standing in an older town stay unlocked")

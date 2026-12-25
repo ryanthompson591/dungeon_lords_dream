@@ -1,0 +1,189 @@
+{
+  "id": "lord",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#121216",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 1167,
+          "height": 505,
+          "suggested_hold_ms": 4000,
+          "description": "Mending a roof in the burnt village, the thatcher sees a gilded carriage arrive",
+          "texts": []
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 28,
+          "y": 547,
+          "width": 1167,
+          "height": 505,
+          "suggested_hold_ms": 3500,
+          "description": "Lord Goldworth announces himself",
+          "texts": []
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 1209,
+          "y": 28,
+          "width": 683,
+          "height": 1024,
+          "suggested_hold_ms": 4000,
+          "description": "He points at the dungeon and demands to go in; the thatcher is unsure",
+          "texts": []
+        }
+      ]
+    },
+    {
+      "id": "page_2",
+      "background": "#121216",
+      "panels": [
+        {
+          "id": "panel_04",
+          "image": "panels/panel_04.png",
+          "x": 28,
+          "y": 28,
+          "width": 563,
+          "height": 505,
+          "suggested_hold_ms": 3000,
+          "description": "He marches in, sword held high",
+          "texts": []
+        },
+        {
+          "id": "panel_05",
+          "image": "panels/panel_05.png",
+          "x": 605,
+          "y": 28,
+          "width": 563,
+          "height": 505,
+          "suggested_hold_ms": 2500,
+          "description": "The doorway shakes with violet light, and a silver glove flies out",
+          "texts": []
+        },
+        {
+          "id": "panel_06",
+          "image": "panels/panel_06.png",
+          "x": 28,
+          "y": 547,
+          "width": 1140,
+          "height": 505,
+          "suggested_hold_ms": 3500,
+          "description": "He tumbles out, dented and terrified",
+          "texts": []
+        },
+        {
+          "id": "panel_07",
+          "image": "panels/panel_07.png",
+          "x": 1182,
+          "y": 28,
+          "width": 710,
+          "height": 1024,
+          "suggested_hold_ms": 4500,
+          "description": "A skeleton follows, and kneels to the thatcher",
+          "texts": []
+        }
+      ]
+    },
+    {
+      "id": "page_3",
+      "background": "#121216",
+      "panels": [
+        {
+          "id": "panel_08",
+          "image": "panels/panel_08.png",
+          "x": 28,
+          "y": 28,
+          "width": 704,
+          "height": 505,
+          "suggested_hold_ms": 3000,
+          "description": "The lord shouts and points at him",
+          "texts": []
+        },
+        {
+          "id": "panel_09",
+          "image": "panels/panel_09.png",
+          "x": 746,
+          "y": 28,
+          "width": 1146,
+          "height": 505,
+          "suggested_hold_ms": 3500,
+          "description": "He drops gold coins into the thatcher's hand",
+          "texts": []
+        },
+        {
+          "id": "panel_10",
+          "image": "panels/panel_10.png",
+          "x": 28,
+          "y": 547,
+          "width": 1004,
+          "height": 505,
+          "suggested_hold_ms": 3500,
+          "description": "The thatcher looks at the coins, tempted",
+          "texts": []
+        },
+        {
+          "id": "panel_11",
+          "image": "panels/panel_11.png",
+          "x": 1046,
+          "y": 547,
+          "width": 846,
+          "height": 505,
+          "suggested_hold_ms": 4000,
+          "description": "He pushes them back against the lord's breastplate",
+          "texts": []
+        }
+      ]
+    },
+    {
+      "id": "page_4",
+      "background": "#121216",
+      "panels": [
+        {
+          "id": "panel_12",
+          "image": "panels/panel_12.png",
+          "x": 28,
+          "y": 28,
+          "width": 928,
+          "height": 422,
+          "suggested_hold_ms": 3500,
+          "description": "The lord climbs into his carriage, shaking his fist",
+          "texts": []
+        },
+        {
+          "id": "panel_13",
+          "image": "panels/panel_13.png",
+          "x": 28,
+          "y": 464,
+          "width": 928,
+          "height": 588,
+          "suggested_hold_ms": 3500,
+          "description": "The thatcher looks up, amazed at himself",
+          "texts": []
+        },
+        {
+          "id": "panel_14",
+          "image": "panels/panel_14.png",
+          "x": 970,
+          "y": 28,
+          "width": 922,
+          "height": 1024,
+          "suggested_hold_ms": 6000,
+          "description": "Laura takes his arm",
+          "texts": []
+        }
+      ]
+    }
+  ]
+}

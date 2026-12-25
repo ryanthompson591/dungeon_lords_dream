@@ -25,6 +25,9 @@ burning town: a level of its own with a boss, Cinderbone, in its square. If he d
 leaves, he comes back up the path as fit as he went, and can try again as often as he likes, but every monster is back.
 Cinderbone can be placed in the dungeon only after it is beaten there. Beating it brings Laura home, and the hero won't go back.
 
+With Laura home, an open inn and a boss in the dungeon, a lord comes the next time the hero wakes. After his visit the
+adventurers guild can be built.
+
 ## Playing from source
 
 Open Godot, choose **Import**, pick `project.godot`, then press F5.
@@ -68,8 +71,8 @@ own house or at the inn.
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
 - `scripts/burning_map.gd`: the burning town's streets, buildings and monsters, drawn as text. `scripts/burning_view.gd` sets it
   on fire, and `scripts/burning_town.gd` has its rules.
-- `assets/intro`, `assets/burning_town` and `assets/rescue` hold the comics that open the game, lead to the burning town and
-  follow Cinderbone's fall. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
+- `assets/intro`, `assets/burning_town`, `assets/rescue` and `assets/lord` hold the comics that open the game, lead to the
+  burning town, follow Cinderbone's fall and bring the lord. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
 - `scripts/town_layout.gd`: the town's size, buildings, decorations, their prices and the road price.
 - `scripts/small_talk.gd`: what townsfolk say when the hero walks past. Give a person in `Game.town.people` a
   `"says"` list and they say those lines instead. `scripts/villager.gd` has how long they stay in and what they stop for.

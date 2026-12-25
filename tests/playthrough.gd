@@ -14,6 +14,7 @@ extends Node
 ## people: build for people, watch them walk the roads, and learn a town tech
 ## indoors: go into every building, trade with the smith, talk to an adventurer and sleep in bed
 ## burning: open the path south, take it to the burning town, leave, die there, and beat its boss to unlock it
+## lord: wake with an inn, a boss and Laura home, see the lord, and get the guild
 ## burning_fights: fight through the burning town with heroes of different levels
 ## duels:  fight many skeletons skilfully and by mashing, and report how each goes
 ## skills: use every skill and spell with its key, and the skills page
@@ -57,6 +58,7 @@ func _run(mode: String) -> void:
 		"gifted": await _compare_gifted()
 		"people": await _people()
 		"burning": await _burning()
+		"lord": await _lord()
 		"burning_fights": await _burning_fights()
 		"indoors": await _indoors()
 	DirAccess.remove_absolute(Game.save_path)
@@ -935,6 +937,48 @@ func _burning() -> void:
 	Game.enter_dungeon()
 	await _scene("Crawl")
 	_expect(get_tree().get_nodes_in_group("enemies").any(func(m): return m is Cinderbone), "it waits in his own dungeon")
+
+
+func _lord() -> void:
+	Game._reset()
+	var fire := TownLayout.CAMPFIRE
+	for y in range(8, 17):
+		for x in range(14, 17):
+			Game.layout.dig(_at(x, y))
+	Game.layout.things[_at(15, 13)] = "skeleton"
+	Game.town.build("inn", fire + Vector2i(2, 1))
+	Game.laura_home = true
+	Game.layout.things[_at(15, 10)] = "captain"
+	await _arrive_in_town()
+	_expect(not Game.town.lord_visited, "no lord while no road leads to the inn")
+	for x in range(1, 4):
+		Game.town.roads[fire + Vector2i(x, 0)] = true
+	Game.layout.things.erase(_at(15, 10))
+	await _arrive_in_town()
+	_expect(not Game.town.lord_visited and not Game.town.unlocked.has("guild"), "nor without a boss")
+	Game.layout.things[_at(15, 10)] = "captain"
+	Game.laura_home = false
+	await _arrive_in_town()
+	_expect(not Game.town.lord_visited, "nor before Laura is home")
+	Game.laura_home = true
+	# A guild that already stands keeps working, and he comes all the same.
+	Game.town.build("guild", fire + Vector2i(4, 1))
+	Game.town.roads[fire + Vector2i(4, 0)] = true
+	Game.phase = "dream"
+	Game.save_game()
+	_expect(Game.load_game() and Game.town.is_working("guild") and Game.lord_is_coming(), "an older save with a guild keeps it, and the lord still comes")
+	Game.town.demolish("guild")
+	Game.town.unlocked.erase("guild")
+	Game.wake_up()
+	await _scene("Lord")
+	await _watch(14)
+	await _scene("Town")
+	var town = get_tree().current_scene
+	_expect(Game.town.unlocked.has("guild") and town._banner.visible, "then the guild unlocks, with an announcement")
+	Game.continue_game()
+	await _scene("Town")
+	await _arrive_in_town()
+	_expect(Game.town.lord_visited, "and he comes only once")
 
 
 ## How far heroes who dodge get: [level, weapon, armor].
