@@ -230,7 +230,9 @@ func _check_unlocks() -> void:
 	t.build("tavern", fire + Vector2i(3, 1))
 	t.build("blacksmith", fire + Vector2i(5, 1))
 	t.settle(9)
-	check(t.unlock() == ["inn"], "an open tavern and 5 residents unlock the inn")
+	check(t.unlock().is_empty() and "burning town" in TownTech.missing("inn", t), "an open tavern and more residents don't unlock the inn")
+	t.laura_saved = true
+	check(TownLayout.from_data(t.to_data()).laura_saved and t.unlock() == ["inn"], "saving Laura does")
 	t.build("house", fire + Vector2i(7, 1))
 	check(t.unlock() == ["church"], "your house and 6 residents unlock the church")
 	t.build("inn", fire + Vector2i(9, 1))
@@ -244,7 +246,7 @@ func _check_unlocks() -> void:
 	check(t.unlocked.has("guild") and t.unlock().is_empty(), "nothing locks again when people leave")
 	for id: String in TownTech.ALL:
 		var after: String = TownTech.ALL[id].after
-		check(after == "" or TownTech.ALL[id].has("story") or TownTech.ALL[after].people <= TownTech.ALL[id].people and TownTech.ALL[after].at.x < TownTech.ALL[id].at.x, "%s comes after what it needs" % id)
+		check(after == "" or TownTech.ALL[id].has("waits_for") or TownTech.ALL[after].people <= TownTech.ALL[id].people and TownTech.ALL[after].at.x < TownTech.ALL[id].at.x, "%s comes after what it needs" % id)
 	check(TownLayout.BUILDINGS.keys().all(func(k: String): return TownTech.ALL.has(k)), "every building is in the tree")
 	var old := TownLayout.from_data({"roads": [], "buildings": {"guild": [9, 4]}})
 	check(old.unlocked.has("guild") and not old.unlocked.has("inn"), "buildings already standing in an older town stay unlocked")

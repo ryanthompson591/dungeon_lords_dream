@@ -401,6 +401,8 @@ func rescue_laura() -> void:
 
 func bring_laura_home() -> void:
 	laura_home = true
+	town.laura_saved = true
+	town_message = "%s can be placed in your dungeon now." % DungeonLayout.MONSTERS.cinderbone.name
 	return_from_burning_town()
 
 
@@ -531,6 +533,7 @@ func load_game() -> bool:
 	bosses_beaten = data.bosses_beaten
 	saw_fire = data.get("saw_fire", false)
 	laura_home = data.get("laura_home", false)
+	town.laura_saved = laura_home
 	today.merge(data.get("today", {}), true)
 	layout = DungeonLayout.from_data(data.dungeon)
 	return true
