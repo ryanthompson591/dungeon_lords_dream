@@ -1,17 +1,19 @@
 extends "res://scripts/crawl.gd"
 ## The burning town: fought through like a dungeon, but there is nothing to claim. Cinderbone waits in the
-## square, and beating it lets the hero place it in his own dungeon. Dying here costs him nothing.
+## square, and beating it lets the hero place it in his own dungeon. The path south of his town leads here.
 ## The streets, buildings and monsters are drawn in burning_map.gd.
 
 const BOSS := "cinderbone"
 ## The monsters keep up with the hero, as he may come here early or late.
 const LEVELS_PER_DEPTH := 3
 const VIEW := Vector3(0, 14.0, 15.6) # Lower than in the tunnels, to see the buildings.
+const AFTERMATH := 5.0 # Seconds from the boss's fall to the cutscene.
 const FAIR_LEVEL := 5 # Past this level of his, they begin to get stronger.
 
 
 func _init() -> void:
 	layout = BurningMap.new()
+	slain = Game.today.burning_slain
 
 
 func _ready() -> void:
@@ -20,7 +22,6 @@ func _ready() -> void:
 	_camera.snap()
 	_camera.aim()
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
-		m.key = "" # They aren't his dungeon's, so it doesn't remember them.
 		m.worth.chest_gold = 0
 		m.worth.danger = 0
 		if not m is Boss:
@@ -56,12 +57,9 @@ func _exit_prompt() -> String:
 	return "E   Leave the burning town"
 
 
+## Beating the boss ends the level by itself, so there is nothing to clear.
 func _is_cleared() -> bool:
-	return get_tree().get_nodes_in_group("enemies").all(func(m: Monster): return m.kind != BOSS)
-
-
-func _cleared_words() -> String:
-	return "%s is beaten - L to exit" % DungeonLayout.MONSTERS[BOSS].name
+	return false
 
 
 func _tally() -> String:
@@ -70,14 +68,28 @@ func _tally() -> String:
 
 func _on_boss_beaten(boss: Boss) -> void:
 	super(boss)
-	_hud.say("%s falls!\nYou can place it in your dungeon now, and every night brings %d more %s." % [DungeonLayout.MONSTERS[BOSS].name, Game.NIGHTLY_PER_BOSS, Game.REVERIE], 7.0)
+	_hud.say("%s falls!\nYou can place it in your dungeon now, and every night brings %d more %s." % [DungeonLayout.MONSTERS[BOSS].name, Game.NIGHTLY_PER_BOSS, Game.REVERIE], AFTERMATH)
+	for m: Monster in get_tree().get_nodes_in_group("enemies"):
+		if m != boss:
+			m.process_mode = PROCESS_MODE_DISABLED # He has won, so nothing may spoil it.
+	await get_tree().create_timer(AFTERMATH, false).timeout
+	if not _ending:
+		_ending = true
+		hero.lock()
+		Game.rescue_laura()
 
 
 func _leave() -> void:
 	_ending = true
 	hero.lock()
-	Game.start_dream()
+	if Game.burning_town_is_beaten():
+		Game.rescue_laura()
+	else:
+		Game.return_from_burning_town()
 
 
 func _lose() -> void:
-	Game.start_dream()
+	if Game.burning_town_is_beaten():
+		Game.rescue_laura()
+	else:
+		Game.return_from_burning_town(true)

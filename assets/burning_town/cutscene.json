@@ -1,0 +1,89 @@
+{
+  "id": "burning_town",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#121216",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 761,
+          "height": 1024,
+          "suggested_hold_ms": 3500,
+          "description": "On a snowy summit at night, the thatcher turns toward a glow far below",
+          "texts": []
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 803,
+          "y": 28,
+          "width": 1089,
+          "height": 647,
+          "suggested_hold_ms": 3500,
+          "description": "The village burns in the valley, at the end of a winding path",
+          "texts": []
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 803,
+          "y": 689,
+          "width": 1089,
+          "height": 363,
+          "suggested_hold_ms": 3000,
+          "description": "Close-up: the flames shine in his wide eyes",
+          "texts": []
+        }
+      ]
+    },
+    {
+      "id": "page_2",
+      "background": "#121216",
+      "panels": [
+        {
+          "id": "panel_04",
+          "image": "panels/panel_04.png",
+          "x": 28,
+          "y": 28,
+          "width": 1020,
+          "height": 505,
+          "suggested_hold_ms": 3000,
+          "description": "He screams and reaches out toward the village",
+          "texts": []
+        },
+        {
+          "id": "panel_05",
+          "image": "panels/panel_05.png",
+          "x": 28,
+          "y": 547,
+          "width": 1020,
+          "height": 505,
+          "suggested_hold_ms": 2500,
+          "description": "He sprints down the mountain",
+          "texts": []
+        },
+        {
+          "id": "panel_06",
+          "image": "panels/panel_06.png",
+          "x": 1062,
+          "y": 28,
+          "width": 830,
+          "height": 1024,
+          "suggested_hold_ms": 3500,
+          "description": "He runs down the last of the path to the burning village",
+          "texts": []
+        }
+      ]
+    }
+  ]
+}

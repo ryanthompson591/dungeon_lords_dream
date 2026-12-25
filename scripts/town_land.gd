@@ -26,6 +26,11 @@ const BRIDGE_ARCH := 0.9
 const STEEP_ROAD := 2.6 # Most a tile can rise from side to side.
 const STEEP_BUILDING := 4.0
 
+## The path to the burning town. It winds from near the campfire to beyond the south edge of the map.
+const PATH_START := 5.0
+const PATH_END := Vector3(-9, 0, 79.5) # Where the hero takes it: past the last tile that can be built on.
+const PATH_HALF := 1.5
+
 static var _bumps: FastNoiseLite
 
 
@@ -37,6 +42,17 @@ static func river_x(z: float) -> float:
 static func river_distance(x: float, z: float) -> float:
 	var lean := river_x(z + 0.5) - river_x(z - 0.5)
 	return absf(x - river_x(z)) / sqrt(1.0 + lean * lean)
+
+
+static func path_x(z: float) -> float:
+	return PATH_END.x * smoothstep(8.0, 62.0, z) + 1.8 * sin((z - PATH_END.z) / 8.0)
+
+
+## 1 on the path, fading to 0 at its edges and where it begins.
+static func on_path(x: float, z: float) -> float:
+	var lean := path_x(z + 0.5) - path_x(z - 0.5)
+	var away := absf(x - path_x(z)) / sqrt(1.0 + lean * lean)
+	return (1.0 - smoothstep(PATH_HALF * 0.6, PATH_HALF * 1.6, away)) * smoothstep(PATH_START, PATH_START + 4.0, z)
 
 
 ## The untouched ground, before any building levels it.

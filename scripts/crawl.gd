@@ -20,6 +20,7 @@ const MONSTER_SCENES := {
 }
 
 var layout: DungeonLayout = Game.layout
+var slain: Dictionary = Game.today.slain # What has died here since the hero last slept.
 var carried := 0
 var chest_gold := 0 # In every chest. Kills add to it; opening any chest empties them all.
 var danger_slain := 0 # Since a chest was last opened. Improves the gear inside.
@@ -126,7 +127,7 @@ func _add_thing(tile: Vector2i, kind: String, depth: int) -> void:
 			door.open(Vector3.ZERO, true)
 		return
 	var pack: int = DungeonLayout.MONSTERS[kind].get("pack", 1)
-	for i in range(int(Game.today.slain.get(key, 0)), pack):
+	for i in range(int(slain.get(key, 0)), pack):
 		var m: Monster = MONSTER_SCENES[kind].instantiate()
 		m.position = DungeonView.tile_center(tile) + (Vector3(0.9, 0, 0).rotated(Vector3.UP, TAU * i / pack) if pack > 1 else Vector3.ZERO)
 		m.deepen(depth)
@@ -372,7 +373,7 @@ func _on_monster_died(m: Monster) -> void:
 	Game.slain += 1
 	danger_slain += worth.danger
 	if m.key != "":
-		Game.today.slain[m.key] = int(Game.today.slain.get(m.key, 0)) + 1
+		slain[m.key] = int(slain.get(m.key, 0)) + 1
 	chest_gold += worth.chest_gold
 	var at := m.global_position
 	if m is Boss:

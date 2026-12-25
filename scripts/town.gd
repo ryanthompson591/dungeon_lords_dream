@@ -1,10 +1,12 @@
 extends Node3D
 ## Day. It begins as a campfire in a clearing; everything else is up to the player. The cave to the north
-## leads into the dungeon, as often as he likes until he sleeps.
+## leads into the dungeon, as often as he likes until he sleeps. Later a path opens to the burning town in the south.
 ## Press B to build: the view rises and gold turns into roads and buildings.
 
 const CAVE := TownLand.CAVE
+const PATH_END := TownLand.PATH_END
 const REACH := 5.4
+const BATTLE := "You hear the sounds of battle to the south."
 const PAVED_SPEED := 1.3
 const ROAD := "road"
 const ERASE := "erase"
@@ -21,6 +23,8 @@ var cursor := TownLayout.CAMPFIRE + Vector2i(0, 2)
 var tool := ROAD
 
 var _busy := false
+var _path_open := false
+var _at_path := false
 var _built: Node3D
 var _panel := BuildPanel.new()
 var _screen := TownScreen.new()
@@ -45,6 +49,8 @@ func _ready() -> void:
 	hero.can_fight = false
 	hero.on_grass = true
 	hero.position = Vector3(2.4, 0, 1.6) if Game.hero_died else (CAVE + Vector3(0, 0, 5) if Game.from_cave else Vector3(3.5, 0, 3.5))
+	if Game.from_south:
+		hero.position = PATH_END + Vector3(0, 0, -5)
 	if Game.town.buildings.has(Game.inside):
 		hero.position = _doorstep(Game.inside)
 	add_child(hero)
@@ -55,7 +61,7 @@ func _ready() -> void:
 	_show_town()
 	hero.floor_snap_length = 0.6 # Keeps his feet on the ground when running downhill.
 	_free_hero()
-	hero.face(hero.position + Vector3.BACK)
+	hero.face(hero.position + (Vector3.FORWARD if Game.from_south else Vector3.BACK))
 	_camera.offset = WALK_VIEW
 	_camera.target = hero
 	_camera.snap()
@@ -69,8 +75,10 @@ func _ready() -> void:
 	if not Game.town.arrived.is_empty():
 		Game.town_message += "\n" + _welcome(Game.town.arrived)
 		Game.town.arrived = []
+	if _open_path() and Game.inside == "" and not Game.from_south:
+		Game.town_message += "\n" + BATTLE
 	if Game.town_message != "":
-		_hud.say(Game.town_message, 6.0)
+		_hud.say(Game.town_message.strip_edges(), 6.0)
 		Game.town_message = ""
 	_unlock()
 	if Game.hero_died:
@@ -82,6 +90,7 @@ func _process(_delta: float) -> void:
 	var paved: bool = Game.town.knows("paving") and Game.town.is_road(TownLayout.tile_at(hero.position))
 	hero.speed = _hero_speed * (PAVED_SPEED if paved else 1.0)
 	_hud.set_prompt("" if _busy or building else _prompt())
+	_pass_path()
 
 
 # --- Walking around ----------------------------------------------------------
@@ -104,7 +113,7 @@ func _interact(spot: String) -> void:
 		"fire":
 			_busy = true
 			hero.lock()
-			Game.sleep(Game.town.is_working("house"))
+			Game.sleep()
 		"cave":
 			var why := Game.why_not_enter()
 			if why != "":
@@ -113,6 +122,10 @@ func _interact(spot: String) -> void:
 			_busy = true
 			hero.lock()
 			Game.enter_dungeon()
+		"path":
+			_busy = true
+			hero.lock()
+			Game.go_to_burning_town()
 		"":
 			pass
 		_:
@@ -124,6 +137,8 @@ func _interact(spot: String) -> void:
 func _spot() -> String:
 	if _near(Vector3.ZERO, 3.2):
 		return "fire"
+	if _path_open and not Game.laura_home and _near(PATH_END, 4.0):
+		return "path"
 	var closest := ""
 	var gap := REACH
 	for kind: String in Game.town.buildings:
@@ -142,6 +157,7 @@ func _prompt() -> String:
 		"": return "B   Build"
 		"fire": return "E   Sleep%s      B   Build" % (" in your own bed" if Game.town.is_working("house") else " by the fire")
 		"cave": return "E   Enter the dungeon with %d of %d hitpoints" % [Game.hitpoints_now(), Game.max_hitpoints()]
+		"path": return "E   Take the path south with %d of %d hitpoints" % [Game.hitpoints_now(), Game.max_hitpoints()]
 	return "E   Enter %s      B   Build" % ("your house" if spot == "house" else "the " + TownLayout.BUILDINGS[TownLayout.kind_of(spot)].name.to_lower())
 
 
@@ -158,6 +174,21 @@ func _doorstep(kind: String) -> Vector3:
 		if (Game.town.is_road(tile) or not Game.town.is_taken(tile)) and not TownLand.is_water(tile):
 			return at
 	return TownLayout.building_center(corner)
+
+
+## Shows the path to the south if it is open. True if there is still a battle at the end of it.
+func _open_path() -> bool:
+	_path_open = Game.south_path_is_open()
+	land.show_path(_path_open)
+	return _path_open and not Game.burning_town_is_beaten()
+
+
+## Once he has brought Laura home from the burning town, he turns back at the end of the path.
+func _pass_path() -> void:
+	var here := _path_open and not building and _near(PATH_END, 4.0)
+	if here and not _at_path and Game.laura_home:
+		_hud.say("You don't feel like revisiting your old town.")
+	_at_path = here
 
 
 func _refuse(why: String) -> void:
@@ -214,6 +245,9 @@ func stop_building() -> void:
 		news.append(_welcome(newcomers))
 	if left > 0:
 		news.append("%d %s left, with nowhere to live." % [left, "person" if left == 1 else "people"])
+	var was_open := _path_open
+	if _open_path() and not was_open:
+		news.append(BATTLE)
 	if not news.is_empty():
 		_hud.say("\n".join(news), 5.0)
 		_crowd.refresh(Game.town)

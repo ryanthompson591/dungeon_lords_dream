@@ -33,6 +33,7 @@ var _tiles_texture: ImageTexture
 var _roads := {}
 var _buildings := {}
 var _decorations := {}
+var _path_open := false
 var _decor := {} # Tile -> what stands there, as [MultiMesh, index, Transform3D, CollisionShape3D or null]
 var _rng := RandomNumberGenerator.new()
 var _trunks := StaticBody3D.new()
@@ -138,6 +139,16 @@ func show_town(town: TownLayout, everything := false) -> void:
 		_place_decor(tile, town)
 
 
+## Treads the path to the south into the ground, and clears what grew on it.
+func show_path(open: bool) -> void:
+	if open == _path_open:
+		return
+	_path_open = open
+	_material.set_shader_parameter("path", 1.0 if open else 0.0)
+	for tile: Vector2i in _decor:
+		_place_decor(tile, Game.town)
+
+
 func _paint_tile(tile: Vector2i, town: TownLayout) -> void:
 	var worn := 1.0 if town.is_road(tile) else (1.0 if tile == TownLayout.CAMPFIRE else 0.0)
 	var built := town.building_at(tile) != ""
@@ -147,9 +158,10 @@ func _paint_tile(tile: Vector2i, town: TownLayout) -> void:
 
 ## Moves decor on a tile to the ground's height, or hides it if something was built there.
 func _place_decor(tile: Vector2i, town: TownLayout) -> void:
-	var hidden := town.is_road(tile) or town.building_at(tile) != "" or town.decorations.has(tile)
+	var built := town.is_road(tile) or town.building_at(tile) != "" or town.decorations.has(tile)
 	for d: Array in _decor.get(tile, []):
 		var where: Transform3D = d[2]
+		var hidden := built or (_path_open and _is_on_path(where.origin, 2.5 if d[3] else 0.0))
 		where.origin.y += ground(where.origin.x, where.origin.z)
 		if d[3]:
 			d[3].position = where.origin
@@ -157,6 +169,11 @@ func _place_decor(tile: Vector2i, town: TownLayout) -> void:
 		if hidden:
 			where.basis = Basis.from_scale(Vector3.ONE * 0.0001)
 		d[0].set_instance_transform(d[1], where)
+
+
+## Room is how much further from the path something needs to be, for a tree or boulder that would block it.
+func _is_on_path(at: Vector3, room: float) -> bool:
+	return at.z > TownLand.PATH_START and [-room, 0.0, room].any(func(aside: float): return TownLand.on_path(at.x + aside, at.z) > 0.35)
 
 
 func _level_ground() -> void:
@@ -205,7 +222,7 @@ func _make_ground() -> void:
 			var i := z * _count.x + x
 			var wx := _corner.x + x
 			var wz := _corner.y + z
-			_colors[i] = Color(clampf(0.5 + dry.get_noise_2d(wx, wz) * 0.9, 0, 1), clampf(_heights[i] / 9.0, 0, 1), minf(TownLand.river_distance(wx, wz) / 20.0, 1.0))
+			_colors[i] = Color(clampf(0.5 + dry.get_noise_2d(wx, wz) * 0.9, 0, 1), clampf(_heights[i] / 9.0, 0, 1), minf(TownLand.river_distance(wx, wz) / 20.0, 1.0), TownLand.on_path(wx, wz))
 			if x + 1 < _count.x and z + 1 < _count.y:
 				_indices.append_array([i, i + 1, i + _count.x, i + 1, i + _count.x + 1, i + _count.x])
 	_tiles = Image.create_empty(TownLayout.SIZE.x, TownLayout.SIZE.y, false, Image.FORMAT_RGB8)

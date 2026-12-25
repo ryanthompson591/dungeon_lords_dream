@@ -13,6 +13,7 @@ uniform float tile_size;
 uniform vec2 river_edges; // Distance from the middle to the waterline, and to the top of the bank.
 
 uniform float paved = 0.0; // 1 once the town has learned to pave its roads.
+uniform float path = 0.0; // 1 once the path to the south is open.
 uniform float grid = 0.0; // 1 while building.
 uniform vec4 marked; // Start and size of the highlighted area, in tiles.
 uniform vec4 mark_color : source_color;
@@ -33,7 +34,7 @@ void fragment() {
 	vec4 d = mix(texture(dirt, at.xz / 4.0), texture(dirt, turned / 9.0), 0.35);
 	vec4 r = mix(texture(rock, at.xz / 5.0), texture(rock, turned / 13.0), 0.3);
 
-	// COLOR holds, from the land: how dry it is, how high it is, and the distance to the river.
+	// COLOR holds, from the land: how dry it is, how high it is, the distance to the river, and the path south.
 	vec3 grass_color = g.rgb * mix(vec3(0.82, 0.96, 0.8), vec3(1.3, 1.08, 0.8), COLOR.r) * mix(0.8, 1.15, COLOR.g);
 	grass_color = mix(vec3(dot(grass_color, vec3(0.35, 0.55, 0.1))), grass_color, 0.62) * vec3(0.98, 0.9, 0.82);
 	float slope = 1.0 - normalize(up).y;
@@ -42,6 +43,7 @@ void fragment() {
 	vec4 use = texture(tiles, tile / map_size);
 	float inside = step(0.0, min(min(tile.x, tile.y), min(map_size.x - tile.x, map_size.y - tile.y)));
 	float trodden = max(smoothstep(0.3, 0.62, use.r), 0.75 * smoothstep(0.2, 0.8, use.g)) * inside;
+	trodden = max(trodden, path * COLOR.a);
 	float bank = 1.0 - smoothstep(river_edges.x + 0.4, river_edges.y + 1.2, river);
 	float bare = max(max(trodden, bank), smoothstep(0.06, 0.16, slope) * 0.9);
 	// The lower parts of the grass give way first, so the edge is ragged like real turf.

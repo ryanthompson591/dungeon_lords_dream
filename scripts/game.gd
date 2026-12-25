@@ -24,6 +24,7 @@ const POTION_HEALS := 40
 const BREWING_HEALS := 25
 const SHRINE_REVERIE := 10
 const SAVE_VERSION := 4
+const SOUTH_PATH_LEVEL := 5 # The path to the burning town opens at this level, once he has a house.
 const VERSION_3_MOUTH := Vector2i(15, 18) # Where the cave mouth was on the smaller map.
 
 var save_path := "user://save.json"
@@ -43,20 +44,22 @@ var potions := 0
 var slain := 0
 var bosses_beaten: Array = [] # Kinds of boss beaten at least once.
 var deaths := 0
+var saw_fire := false # He has seen the cutscene that leads to the burning town.
+var laura_home := false # He has carried Laura home from it. True once the cutscene after Cinderbone is over.
 var friends := {} # Adventurer -> {"heard": how many of their stories, "day": when he last heard one}. See adventurers.gd.
 var found_this_run: Array = [] # Gear that is lost if the hero dies before leaving.
 var potions_this_run := 0
 
 ## What has happened in the dungeon since the hero last slept. He can come and go, and it stays as he left it.
-## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. doors: tiles of open doors. wounds: hitpoints lost.
-const FRESH_DAY := {"slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "visits": 0, "fell": false}
+## slain: tile -> how many of what stood there are dead. burning_slain: the same, in the burning town. opened: tiles of opened chests. doors: tiles of open doors. wounds: hitpoints lost.
+const FRESH_DAY := {"slain": {}, "burning_slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "visits": 0, "fell": false}
 var today := FRESH_DAY.duplicate(true)
 
 var phase := "dream" # The scene to resume: dream, crawl or town.
 var town_message := "" # Shown once on arriving in town.
 var inside := "" # The building the hero is in, or has just come out of.
 var from_cave := false # True when he has just walked out of the dungeon.
-var night_words := "" # Shown as the dream begins.
+var from_south := false # The same for the burning town.
 var hero_died := false # True when the hero was carried back to town.
 
 var sheet: CharacterSheet
@@ -273,11 +276,14 @@ func _reset() -> void:
 	slain = 0
 	bosses_beaten = []
 	deaths = 0
+	saw_fire = false
+	laura_home = false
 	friends = {}
 	town_message = ""
 	hero_died = false
 	inside = ""
 	from_cave = false
+	from_south = false
 	today = FRESH_DAY.duplicate(true)
 	_start_run()
 
@@ -295,6 +301,7 @@ func continue_game() -> void:
 func wake_up() -> void:
 	hero_died = false
 	from_cave = false
+	from_south = false
 	town_message = "Morning. The cave to the north is deeper than it was last night." + town_message
 	_enter("town", "You wake.")
 
@@ -312,6 +319,7 @@ func enter_dungeon() -> void:
 
 func return_with_gold(amount: int) -> void:
 	from_cave = true
+	from_south = false
 	gold += amount
 	hero_died = false
 	town_message = "You made it out with %d gold." % amount if amount > 0 else "You made it out, but with empty pockets."
@@ -324,6 +332,7 @@ func return_with_gold(amount: int) -> void:
 
 func die_in_dungeon(lost: int) -> void:
 	from_cave = false
+	from_south = false
 	today.fell = true
 	hero_died = true
 	deaths += 1
@@ -335,38 +344,66 @@ func die_in_dungeon(lost: int) -> void:
 	_enter("town", "The dungeon takes you...")
 
 
-## In his own bed he may be offered the burning town before the dream begins.
-func sleep(in_own_bed := false) -> void:
+func sleep() -> void:
 	day += 1
 	today = FRESH_DAY.duplicate(true)
 	gold += town.new_day()
 	reverie += nightly_reverie()
-	night_words = "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE]
-	if not in_own_bed or not DungeonLayout.is_locked("cinderbone", bosses_beaten):
-		start_dream()
-		return
-	inside = ""
-	phase = "dream" # If he quits before the dream begins, he carries on from there.
-	save_game()
-	change_scene("res://scenes/asleep.tscn")
+	_enter("dream", "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE])
 
 
-func start_dream() -> void:
-	_enter("dream", night_words)
+# --- The burning town, down the path to the south ----------------------------
+
+func south_path_is_open() -> bool:
+	return burning_town_is_beaten() or (town.buildings.has("house") and level >= SOUTH_PATH_LEVEL)
 
 
-## Plays the cutscene first, once its pages are in assets/burning_town.
+func burning_town_is_beaten() -> bool:
+	return not DungeonLayout.is_locked("cinderbone", bosses_beaten)
+
+
+## The first time, a cutscene leads there. If the boss is already beaten, only the end of the story is left to see.
 func go_to_burning_town() -> void:
-	change_scene("res://scenes/burning_intro.tscn" if ResourceLoader.exists("res://assets/burning_town/cutscene.json") else "res://scenes/burning_town.tscn")
+	_start_run()
+	save_game()
+	if burning_town_is_beaten():
+		rescue_laura()
+	elif saw_fire:
+		enter_burning_town()
+	else:
+		change_scene("res://scenes/burning_intro.tscn")
 
 
 func enter_burning_town() -> void:
+	saw_fire = true
 	change_scene("res://scenes/burning_town.tscn")
+
+
+## The cutscene after Cinderbone falls.
+func rescue_laura() -> void:
+	save_game()
+	change_scene("res://scenes/rescue.tscn")
+
+
+func bring_laura_home() -> void:
+	laura_home = true
+	return_from_burning_town()
+
+
+## He comes back up the path as fit as he went down it, and can try again as often as he likes.
+func return_from_burning_town(beaten_back := false) -> void:
+	from_cave = false
+	from_south = true
+	hero_died = false
+	if beaten_back:
+		town_message = "You were beaten back. Take the path again when you are ready."
+	_enter("town", "")
 
 
 func go_inside(building: String) -> void:
 	inside = building
 	from_cave = false
+	from_south = false
 	hero_died = false # He is up and about, so he shouldn't wake sore by the fire again.
 	save_game()
 	change_scene("res://scenes/interior.tscn")
@@ -427,7 +464,7 @@ func save_game() -> void:
 		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
 		"gear": gear, "equipped": equipped, "sharpened": sharpened, "skills": skills, "potions": potions,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
-		"friends": friends,
+		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home,
 	}))
 
 
@@ -478,6 +515,8 @@ func load_game() -> bool:
 		layout = DungeonLayout.from_data(data.dungeon, VERSION_3_MOUTH)
 		return true
 	bosses_beaten = data.bosses_beaten
+	saw_fire = data.get("saw_fire", false)
+	laura_home = data.get("laura_home", false)
 	today.merge(data.get("today", {}), true)
 	layout = DungeonLayout.from_data(data.dungeon)
 	return true

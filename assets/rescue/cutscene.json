@@ -1,0 +1,120 @@
+{
+  "id": "rescue",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#121216",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 1103,
+          "height": 505,
+          "suggested_hold_ms": 3500,
+          "description": "He stands exhausted over the bones of Cinderbone",
+          "texts": []
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 28,
+          "y": 547,
+          "width": 1103,
+          "height": 505,
+          "suggested_hold_ms": 3500,
+          "description": "The winged woman appears above the bones",
+          "texts": [],
+          "music": "dream"
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 1145,
+          "y": 28,
+          "width": 747,
+          "height": 1024,
+          "suggested_hold_ms": 4000,
+          "description": "Violet smoke streams from the skull to his hand; unseen, she smiles behind him",
+          "texts": []
+        }
+      ]
+    },
+    {
+      "id": "page_2",
+      "background": "#121216",
+      "panels": [
+        {
+          "id": "panel_04",
+          "image": "panels/panel_04.png",
+          "x": 28,
+          "y": 28,
+          "width": 648,
+          "height": 505,
+          "suggested_hold_ms": 2500,
+          "description": "He turns his head and shouts",
+          "texts": [],
+          "music": ""
+        },
+        {
+          "id": "panel_05",
+          "image": "panels/panel_05.png",
+          "x": 690,
+          "y": 28,
+          "width": 1202,
+          "height": 505,
+          "suggested_hold_ms": 4000,
+          "description": "He finds Laura unconscious under fallen beams by their ruined cottage",
+          "texts": []
+        },
+        {
+          "id": "panel_06",
+          "image": "panels/panel_06.png",
+          "x": 28,
+          "y": 547,
+          "width": 900,
+          "height": 505,
+          "suggested_hold_ms": 3000,
+          "description": "He heaves the beam off her",
+          "texts": []
+        },
+        {
+          "id": "panel_07",
+          "image": "panels/panel_07.png",
+          "x": 942,
+          "y": 547,
+          "width": 950,
+          "height": 505,
+          "suggested_hold_ms": 3500,
+          "description": "The winged woman watches coldly as he ignores her",
+          "texts": []
+        }
+      ]
+    },
+    {
+      "id": "page_3",
+      "background": "#121216",
+      "panels": [
+        {
+          "id": "panel_08",
+          "image": "panels/panel_08.png",
+          "x": 28,
+          "y": 28,
+          "width": 1864,
+          "height": 1024,
+          "suggested_hold_ms": 6000,
+          "description": "At dawn he carries Laura up the mountain path, away from the burnt village",
+          "texts": [],
+          "music": "town"
+        }
+      ]
+    }
+  ]
+}

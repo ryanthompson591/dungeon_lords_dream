@@ -1,6 +1,6 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
-## Screens: asleep, burning, burning_alley, burning_square, burning_boss, burning_won, title, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
+## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, title, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
 ## and the inside of each building: blacksmith, forge, tavern, talk, house, inn, church, guild, cottage
 
 func _ready() -> void:
@@ -39,7 +39,7 @@ func _run(out: String, screen: String) -> void:
 	if screen in ["skills", "block", "whirl", "bolt", "frost", "star"]:
 		Game.level = 18
 		Game.skills = {"roll": 2, "block": 1, "whirl": 1, "bolt": 1}
-	if screen in ["town", "build", "map", "bridge", "hill", "cave", "residents", "learning", "decor", "decorating"]:
+	if screen in ["path_start", "path", "path_end", "town", "build", "map", "bridge", "hill", "cave", "residents", "learning", "decor", "decorating"]:
 		var fire := TownLayout.CAMPFIRE
 		for x in range(-4, 10):
 			Game.town.roads[fire + Vector2i(x, 1)] = true
@@ -56,6 +56,8 @@ func _run(out: String, screen: String) -> void:
 		Game.town.learned = {"paving": true, "signposts": true}
 		Game.town.unlock()
 		Game.town.settle(99)
+		if screen.begins_with("path"):
+			Game.level = 5
 	if screen in ["blacksmith", "forge", "tavern", "talk", "house", "inn", "church", "guild", "cottage"]:
 		var fire := TownLayout.CAMPFIRE
 		for x in range(0, 15):
@@ -69,12 +71,12 @@ func _run(out: String, screen: String) -> void:
 		Game.sharpened = {"sword": 2}
 		Game.inside = {"forge": "blacksmith", "talk": "tavern"}.get(screen, screen)
 		screen = {"forge": "forge", "talk": "talk"}.get(screen, "interior")
-	var scene: String = {"burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
+	var scene: String = {"burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
 	await _frames(8)
 	var s = get_tree().current_scene
 	match screen:
-		"intro":
+		"intro", "burning_intro", "rescue":
 			while s._panel < s._pages[0].panels.size() - 1:
 				s._next()
 			await get_tree().create_timer(2.5).timeout
@@ -234,9 +236,17 @@ func _run(out: String, screen: String) -> void:
 			s._screen.show_tab("Tech tree")
 		"town":
 			await _stand(Vector3(3, 0, 4))
+		"path_start":
+			await _stand(Vector3(0, 0, 3))
+			await _seconds(0.5)
+		"path":
+			await _stand(Vector3(TownLand.path_x(40), 0, 40))
+		"path_end":
+			await _stand(TownLand.PATH_END + Vector3(0, 0, -1.5))
+			await _seconds(0.5)
 		"camp":
 			await _stand(Vector3(0, 0, -4))
-	if screen in ["town", "bridge", "cave", "hill", "decor"]:
+	if screen in ["path_start", "path", "path_end", "town", "bridge", "cave", "hill", "decor"]:
 		s._banner.visible = false # So that it doesn't cover the view.
 	if not screen in ["fight", "warriors", "mages", "whirl", "bolt", "frost", "star"]:
 		await _frames(3)

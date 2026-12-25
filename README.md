@@ -20,8 +20,10 @@ by themselves at levels 8, 11, 14 and 18. They cost mana, which comes back with 
 Monsters get stronger, and worth more, the further they are from the cave mouth. Bosses cost far more Reverie and need a
 3 by 3 hall to fight in.
 
-Once the hero has a house, each night in his own bed offers the burning town: a level of its own with a boss, Cinderbone, in
-its square. Dying there costs nothing. Cinderbone can be placed in the dungeon only after it is beaten there.
+Once the hero has a house and is level 5, a path opens from the campfire to the south edge of the town. It leads to the
+burning town: a level of its own with a boss, Cinderbone, in its square. If he dies or
+leaves, he comes back up the path as fit as he went, and can try again as often as he likes.
+Cinderbone can be placed in the dungeon only after it is beaten there. Beating it brings Laura home, and the hero won't go back.
 
 ## Playing from source
 
@@ -66,8 +68,8 @@ own house or at the inn.
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
 - `scripts/burning_map.gd`: the burning town's streets, buildings and monsters, drawn as text. `scripts/burning_view.gd` sets it
   on fire, and `scripts/burning_town.gd` has its rules.
-- `assets/intro` holds the opening comic. A comic made the same way in `assets/burning_town` (`cutscene.json`, with its `panels`
-  and `text` pictures) plays before the burning town. Until there is one, the level starts straight away.
+- `assets/intro`, `assets/burning_town` and `assets/rescue` hold the comics that open the game, lead to the burning town and
+  follow Cinderbone's fall. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
 - `scripts/town_layout.gd`: the town's size, buildings, decorations, their prices and the road price.
 - `scripts/small_talk.gd`: what townsfolk say when the hero walks past. Give a person in `Game.town.people` a
   `"says"` list and they say those lines instead. `scripts/villager.gd` has how long they stay in and what they stop for.

@@ -310,7 +310,7 @@ func _take_gift(from: String, gift) -> String:
 
 func _sleep() -> void:
 	_hold()
-	Game.sleep(_kind == "house")
+	Game.sleep()
 
 
 func _read_guest_book() -> void:
