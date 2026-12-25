@@ -59,5 +59,5 @@ if __name__ == "__main__":
     wanted = set(re.findall(r'"([^"\n]+)"', text))
     names = sys.argv[1:] or [os.path.basename(f)[:-4] for f in glob.glob(os.path.join(ROOT, "assets/characters/*.glb"))]
     for name in sorted(names):
-        if name not in ("Rogue", "dreamer"):  # The hero keeps learning new moves, and his come from the Rogue.
+        if name != "dreamer":  # The hero keeps learning new moves.
             trim(os.path.join(ROOT, "assets/characters", name + ".glb"), wanted)

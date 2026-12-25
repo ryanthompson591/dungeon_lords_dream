@@ -837,7 +837,10 @@ def prepare(name, quick, layers=None):
     print(name, len(made[0][1]), "faces")
 
 
-def build(path, layers=LAYERS, moves=None, stoop=STOOP, size=1.0, stride=1.0, source="Rogue.glb", instead=None, shine=0.0):
+ROGUE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "source", "Rogue.glb")
+
+
+def build(path, layers=LAYERS, moves=None, stoop=STOOP, size=1.0, stride=1.0, source=ROGUE, instead=None, shine=0.0):
     """Writes a character: the rig, the sculpted layers and the animations, or only those named in moves.
     A stride below 1 calms the marching walk of the original.
     instead: {name: (other animation, how many times slower)}, to put another animation under that name."""
