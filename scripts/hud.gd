@@ -19,6 +19,7 @@ var _hero: Hero
 var _points := Ui.label("", 22, Ui.GOLD)
 var _gold := Ui.label("", 26, Ui.GOLD)
 var _prompt := Ui.label("", 26)
+var _banner := Ui.label("", 34, Ui.GOLD, true)
 var _message := Ui.label("", 30, Ui.PARCHMENT, true)
 var _message_tween: Tween
 
@@ -41,6 +42,7 @@ func _ready() -> void:
 	add_child(Ui.pin(_gold, Control.PRESET_TOP_RIGHT, 20))
 	add_child(Ui.pin(_prompt, Control.PRESET_CENTER_BOTTOM, 70))
 	add_child(Ui.pin(_message, Control.PRESET_CENTER_BOTTOM, 116))
+	add_child(Ui.pin(_banner, Control.PRESET_CENTER_TOP, 128))
 
 
 func set_hero(now: int, most: int, guard: int, potions: int) -> void:
@@ -86,6 +88,11 @@ func set_gold(text: String) -> void:
 
 func set_prompt(text: String) -> void:
 	_prompt.text = text
+
+
+## Stays near the top until it is changed.
+func set_banner(text: String) -> void:
+	_banner.text = text
 
 
 func say(text: String, seconds := 3.5) -> void:

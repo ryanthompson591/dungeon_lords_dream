@@ -2,6 +2,7 @@ extends Node3D
 ## Day: the hero fights through the dungeon he dreamed. Leave alive to keep what he finds.
 
 const INTERACT_RANGE := 2.4
+const CLEARED_FOR := 0.5 # Seconds before L leaves, since L also blocks and may be in use as the last monster falls.
 const LID_OPEN := deg_to_rad(-105)
 const MONSTER_SCENES := {
 	"skeleton": preload("res://scenes/monsters/skeleton.tscn"),
@@ -27,6 +28,7 @@ var paths := {} # Tile -> next tile toward the hero.
 var steps := {} # Tile -> how many tiles from the hero.
 var _hero_tile := Vector2i(-1, -1)
 var _ending := false
+var _cleared := 0.0 # Seconds since nothing was left to do here.
 var _rng := RandomNumberGenerator.new()
 
 @onready var _view: DungeonView = $DungeonView
@@ -139,8 +141,10 @@ func _on_boss_called(boss: Boss, how_many: int) -> void:
 		boss.helpers.append(m)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_track_hero()
+	_cleared = _cleared + delta if _is_cleared() and not _ending else 0.0
+	_hud.set_banner("Dungeon cleared - L to exit" if _cleared > 0.0 else "")
 	_show_boss()
 	var chest := _chest_in_reach()
 	if _ending:
@@ -155,7 +159,24 @@ func _process(_delta: float) -> void:
 		_hud.set_prompt("")
 
 
+## Every monster is dead and every chest claimed. Chests left over when the gold is gone can't be opened, so they don't count.
+func _is_cleared() -> bool:
+	return Game.layout.things.values().any(func(kind: String): return DungeonLayout.MONSTERS.has(kind)) \
+			and get_tree().get_nodes_in_group("enemies").is_empty() \
+			and (chest_gold == 0 or chests.all(func(c: Dictionary): return c.open))
+
+
+func _leave() -> void:
+	_ending = true
+	hero.lock()
+	_remember()
+	Game.return_with_gold(carried)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("leave") and _cleared > CLEARED_FOR and not _ending and not hero.state in [Hero.State.LOCKED, Hero.State.DEAD]:
+		_leave()
+		return
 	if not event.is_action_pressed("interact") or _ending or hero.state != Hero.State.MOVE:
 		return
 	var chest := _chest_in_reach()
@@ -167,10 +188,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _door_in_reach() != null:
 		_open_door(_door_in_reach())
 	elif _at_exit():
-		_ending = true
-		hero.lock()
-		_remember()
-		Game.return_with_gold(carried)
+		_leave()
 
 
 ## Leaves the dungeon as it is until he comes back or sleeps.

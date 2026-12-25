@@ -35,6 +35,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | Spells | 1 to 4 | RB casts, RT chooses |
 | Skills and spells | V | Back, then RB |
 | Interact | E | Y |
+| Leave once the dungeon is cleared | L | Walk out |
 | Pause | Esc | Start |
 | Drink a potion | Q | LB |
 | Character sheet | C or Tab | Back |

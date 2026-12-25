@@ -328,6 +328,36 @@ func _chests() -> void:
 	foes[1].take_hit(crawl.hero.position, 999, 1.0)
 	_expect(crawl.chest_gold == 30, "the next kill fills them again, and a deeper mage is worth more")
 	_expect(Game.xp == 30 and Game.reverie == 30 + 2 + 2 + 2 * int("dream_shard" in Game.gear and Game.equipped.charm == "dream_shard"), "kills give experience, kills and chests give reverie")
+	await _seconds(1.0)
+	await _tap(KEY_L)
+	_expect(crawl._hud._banner.text == "" and not Game.is_changing(), "with a chest still to claim, the dungeon isn't cleared and L does nothing")
+	crawl.hero.position = crawl.chests[1].node.position + Vector3(0.8, 0, 0.8)
+	await _frames(3)
+	await _tap(KEY_E)
+	await _seconds(1.5)
+	_expect(crawl._hud._banner.text == "Dungeon cleared - L to exit", "claiming the last one clears it")
+	var carried: int = crawl.carried
+	await _tap(KEY_L)
+	await _scene("Town")
+	_expect(carried >= 45 and Game.gold == carried and Game.phase == "town", "and L takes him out with his %d gold (he has %d)" % [carried, Game.gold])
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	crawl = get_tree().current_scene
+	_expect(crawl._hud._banner.text != "", "coming back, it is still cleared")
+
+	Game._reset()
+	_simple_dungeon(["skeleton", "chest", "chest"])
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	crawl = get_tree().current_scene
+	get_tree().get_nodes_in_group("enemies")[0].take_hit(crawl.hero.position, 999, 1.0)
+	await _seconds(0.2)
+	_expect(crawl._hud._banner.text == "", "gold still waits in the chests")
+	crawl.hero.position = crawl.chests[0].node.position + Vector3(0.8, 0, 0.8)
+	await _frames(3)
+	await _tap(KEY_E)
+	await _seconds(1.0)
+	_expect(crawl._hud._banner.text != "", "a chest that can't be opened any more doesn't stop it being cleared")
 
 
 ## Monsters must find their way through winding tunnels to a hero waiting at the cave mouth.

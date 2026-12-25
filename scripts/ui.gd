@@ -13,7 +13,7 @@ Dodge: Space, K or gamepad A
 Block: hold right mouse, L or gamepad LT
 Whirling cut: F or gamepad B
 Spells: 1 to 4, or gamepad RB (RT switches)
-Interact: E or gamepad Y
+Interact: E or gamepad Y     Leave a cleared dungeon: L
 Drink potion: Q or gamepad LB
 Character: C or gamepad Back     Skills: V"""
 
