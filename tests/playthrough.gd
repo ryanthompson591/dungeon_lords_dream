@@ -728,12 +728,12 @@ func _compare_gifted() -> void:
 	var only := OS.get_cmdline_user_args().slice(1) # Fights to run: how many monsters, or the boss. Nothing means all.
 	# [monsters, weapon, hero level, what he has learned]
 	for f: Array in [
-			[["warrior", "mage"], "sword", 3, {"roll": 1, "block": 1}],
-			[["skeleton", "mage", "skeleton"], "sword", 5, {"roll": 1, "block": 1, "whirl": 1, "bolt": 0}],
-			[["warrior", "mage", "warrior", "skeleton", "mage"], "greatsword", 8, {"roll": 2, "whirl": 2, "bolt": 1, "frost": 1}]]:
+			[["warrior", "mage"], "sword", 3, {"roll": 1}],
+			[["skeleton", "mage", "skeleton"], "sword", 5, {"roll": 1, "block": 1, "whirl": 1}],
+			[["warrior", "mage", "warrior", "skeleton", "mage"], "greatsword", 8, {"roll": 2, "whirl": 2, "block": 2}]]:
 		if only.is_empty() or str(f[0].size()) in only:
 			await _compare(" + ".join(f[0]), f[1], f[2], f[3], 16, _simple_dungeon.bind(f[0]), _at(15, 3))
-	for f: Array in [["captain", "sword", 4, {"roll": 1, "whirl": 1}], ["archmage", "greatsword", 7, {"roll": 2, "whirl": 2, "bolt": 1}], ["king", "greataxe", 11, {"roll": 3, "whirl": 3, "bolt": 2, "mend": 1}]]:
+	for f: Array in [["captain", "sword", 4, {"roll": 1, "whirl": 1}], ["archmage", "greatsword", 7, {"roll": 2, "whirl": 2, "block": 1}], ["king", "greataxe", 11, {"roll": 3, "whirl": 3, "block": 2, "bolt": 1}]]:
 		if only.is_empty() or f[0] in only:
 			await _compare(f[0], f[1], f[2], f[3], 12, _hall.bind(f[0]), _at(15, 6))
 
@@ -813,7 +813,7 @@ func _skills() -> void:
 	# Rolling: longer once learned, and through monsters at rank 3.
 	var lengths := []
 	for rank in [0, 1, 3]:
-		foes = await _practice(["skeleton"], 8, {"roll": rank})
+		foes = await _practice(["skeleton"], 9, {"roll": rank})
 		hero = get_tree().current_scene.hero
 		if rank < 3:
 			foes[0].position.z -= 12
@@ -828,7 +828,7 @@ func _skills() -> void:
 	_expect(hero.position.z < foes[0].position.z and foes[0]._timer < 1.0 and hero.collision_mask == 5 and hero.collision_layer == 2, "at rank 3 he rolls through a monster and staggers it")
 	# Blocking.
 	for rank in [1, 3]:
-		foes = await _practice(["skeleton"], 8, {"block": rank})
+		foes = await _practice(["skeleton"], 11, {"block": rank})
 		hero = get_tree().current_scene.hero
 		_hold(KEY_L, true)
 		await _seconds(0.5)
@@ -862,7 +862,7 @@ func _skills() -> void:
 	await _seconds(0.8)
 	_expect(foes[0].health == health, "and can't be used again at once")
 	# Spells.
-	foes = await _practice(["skeleton", "guard"], 13, {})
+	foes = await _practice(["skeleton", "guard"], 18, {})
 	hero = get_tree().current_scene.hero
 	foes[0].position.z -= 3.0
 	foes[1].position.z -= 5.0
@@ -883,14 +883,14 @@ func _skills() -> void:
 	hero._invincible = 99.0
 	await _tap(KEY_3)
 	await _seconds(0.6)
-	_expect(hero.hitpoints == 75, "mend heals 25")
+	_expect(hero.hitpoints == 90, "mend heals 40")
 	foes[0].position = hero.position + Vector3(-0.8, 0, -3)
 	foes[1].position = hero.position + Vector3(0.8, 0, -3)
 	_hold_still(foes)
 	hero.mana_used = 0
 	await _tap(KEY_4)
 	await _seconds(1.4)
-	_expect(foes[0].health == 930 and foes[1].health == 930, "the falling star hits everything around it, shield or not")
+	_expect(foes[0].health == 880 and foes[1].health == 880, "the falling star hits everything around it, shield or not")
 	hero.mana_used = Game.max_mana()
 	await _tap(KEY_1)
 	await _seconds(0.5)

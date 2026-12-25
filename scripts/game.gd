@@ -448,6 +448,7 @@ func load_game() -> bool:
 	reverie = int(data.reverie)
 	level = int(data.level)
 	xp = int(data.xp)
+	skills = Skills.allowed(level, skills)
 	if int(data.version) < 4:
 		layout = DungeonLayout.from_data(data.dungeon, VERSION_3_MOUTH)
 		return true

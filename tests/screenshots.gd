@@ -37,7 +37,7 @@ func _run(out: String, screen: String) -> void:
 	Game.gain_item("lucky_coin")
 	Game.potions = 2
 	if screen in ["skills", "block", "whirl", "bolt", "frost", "star"]:
-		Game.level = 10
+		Game.level = 18
 		Game.skills = {"roll": 2, "block": 1, "whirl": 1, "bolt": 1}
 	if screen in ["town", "build", "map", "bridge", "hill", "cave", "residents", "learning"]:
 		var fire := TownLayout.CAMPFIRE

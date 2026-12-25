@@ -231,16 +231,20 @@ func _check_skills() -> void:
 	Game._reset()
 	check(Game.skill_points() == 0 and Skills.ALL.keys().all(func(id: String): return Game.skill(id) == 0), "he starts out knowing nothing")
 	Game.level = 2
-	check(Game.skill_points() == 1 and Game.learn("block") and Game.skill("block") == 1 and Game.skill_points() == 0 and not Game.learn("roll"), "a level brings one point, and a point buys one rank")
-	Game.level = 4
-	check(not Game.learn("block") and Skills.why_not("block", 4, Game.skills) == "Needs level 5", "higher ranks need higher levels")
-	check(Game.skill("bolt") == 1 and Game.skill("frost") == 0 and Game.skill_points() == 2, "the dream bolt comes by itself at level 3, for free")
-	Game.level = 6
+	check(Game.skill_points() == 1 and not Skills.can_learn_any(2, {}), "the first point waits for level 3")
+	var firsts := Skills.ALL.keys().map(func(id: String): return Skills.ALL[id].at[0])
+	check(firsts == [3, 5, 4, 8, 11, 14, 18], "roll at 3, block at 5, the whirling cut at 4, spells at 8, 11, 14 and 18")
+	Game.level = 3
+	check(Game.learn("roll") and Game.skill("roll") == 1 and Game.skill_points() == 1 and not Game.learn("block"), "a point buys one rank")
+	check(not Game.learn("roll") and Skills.why_not("roll", 3, Game.skills) == "Needs level 6", "higher ranks need higher levels")
+	Game.level = 11
+	check(Game.skill("bolt") == 1 and Game.skill("frost") == 1 and Game.skill("mend") == 0 and Game.skill_points() == 9, "spells come by themselves, for free")
 	check(Game.learn("bolt") and Game.skill("bolt") == 2, "a point improves a spell")
-	check(Skills.new_spells(2, 5) == ["bolt", "frost"] and Skills.new_spells(3, 4).is_empty(), "new spells are announced once")
-	for level in range(2, 17):
-		var could := Skills.ALL.keys().any(func(id: String): return Skills.why_not(id, level, {}) == "")
-		check(could, "there is something to learn at level %d" % level)
+	check(Skills.new_spells(7, 11) == ["bolt", "frost"] and Skills.new_spells(8, 10).is_empty(), "new spells are announced once")
+	for level in range(3, 25):
+		check(Skills.can_learn_any(level, {}), "there is something to learn at level %d" % level)
+	check(Skills.allowed(4, {"roll": 2, "block": 1, "bolt": 1, "whirl": 1}) == {"roll": 1, "whirl": 1}, "points spent on what now comes later are given back")
+	check(Skills.allowed(24, {"roll": 3, "bolt": 2, "star": 2}) == {"roll": 3, "bolt": 2, "star": 2}, "and nothing else is")
 	Game.phase = "town"
 	Game.today.mana_used = 12
 	Game.save_game()
@@ -251,7 +255,11 @@ func _check_skills() -> void:
 	old.erase("skills")
 	old.today.erase("mana_used")
 	_write(JSON.stringify(old))
-	check(Game.load_game() and Game.level == 6 and Game.skill_points() == 5 and Game.skill("bolt") == 1 and Game.skill("frost") == 1 and int(Game.today.mana_used) == 0, "a hero from before skills gets a point for every level he has")
+	check(Game.load_game() and Game.level == 11 and Game.skill_points() == 10 and Game.skill("bolt") == 1 and Game.skill("frost") == 1 and int(Game.today.mana_used) == 0, "a hero from before skills gets a point for every level he has")
+	old.level = 5
+	old.skills = {"roll": 2, "block": 1, "bolt": 1}
+	_write(JSON.stringify(old))
+	check(Game.load_game() and Game.skills == {"roll": 1, "block": 1} and Game.skill("bolt") == 0 and Game.skill_points() == 2, "a save from when skills came sooner loads with points back")
 	Game._reset()
 
 
