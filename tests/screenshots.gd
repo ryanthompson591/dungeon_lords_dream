@@ -167,7 +167,7 @@ func _run(out: String, screen: String) -> void:
 		"allies", "burning_allies":
 			s.hero.max_hitpoints = 9999
 			s.hero.hitpoints = 9000
-			var at: Vector3 = DungeonView.tile_center(BurningMap.corner() + Vector2i(11, 15)) if screen == "burning_allies" else DungeonView.tile_center(Vector2i(15, 7) + off)
+			var at: Vector3 = DungeonView.tile_center(BurningMap.corner() + Vector2i(4, 15)) if screen == "burning_allies" else DungeonView.tile_center(Vector2i(15, 7) + off)
 			await _stand(at)
 			s.company._trail.clear()
 			for i in 20:

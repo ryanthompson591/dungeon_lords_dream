@@ -1156,6 +1156,8 @@ func _burning_fights() -> void:
 		var time := 0.0
 		var rounds := 6
 		for i in rounds:
+			while Game.is_changing(): # The cutscene after the last win may be about to begin.
+				await _frames(1)
 			Game._reset()
 			Game.level = who[0]
 			Game.potions = 2
