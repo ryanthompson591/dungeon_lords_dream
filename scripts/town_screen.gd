@@ -80,7 +80,7 @@ func _input(event: InputEvent) -> void:
 func show_tab(which: String) -> void:
 	Ui.show_choice(tabs, which)
 	tabs[which].grab_focus()
-	_say("Buildings unlock by themselves as the town grows. Lessons cost gold.", Ui.PARCHMENT)
+	_say("Buildings unlock by themselves as the town grows and the story goes on. Lessons cost gold.", Ui.PARCHMENT)
 	for tab: String in _pages:
 		_pages[tab].visible = tab == which
 
@@ -206,7 +206,7 @@ func _show_tech(id: String, town: TownLayout) -> void:
 	var building := TownTech.is_building(id)
 	var has := TownTech.has(id, town)
 	var ready := has or (not building and TownTech.why_not(id, town, Game.gold) == "")
-	var state: String = "Locked" if step.has("story") else "%d residents" % step.people
+	var state: String = "Locked" if step.has("waits_for") else "%d residents" % step.people
 	if has:
 		state = ("Built" if town.has_any(id) else "Unlocked") if building else "Learned"
 	elif not building:

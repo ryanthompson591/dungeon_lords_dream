@@ -1081,10 +1081,16 @@ func _burning() -> void:
 	await _watch(8)
 	await _scene("Town")
 	_expect(Game.laura_home and Game.day == day + 1, "then she is home, and so is he")
+	home = get_tree().current_scene
+	_expect(Game.town.unlocked.has("inn") and home._banner.visible and "Cinderbone can be placed" in home._hud._message.text, "the inn unlocks, with an announcement, and so does the boss")
+	Game.town.unlocked.erase("inn")
+	Game.town.laura_saved = false
+	Game.save_game() # As a save from before the inn waited for her.
 	Game.continue_game()
 	await _scene("Town")
 	home = get_tree().current_scene
 	_expect(home._path_open and not "battle" in home._hud._message.text, "the path stays, but the battle is over")
+	_expect(Game.town.unlocked.has("inn"), "an older save with Laura home gets the inn too")
 	await _down_the_path()
 	_expect(home._hud._message.text == "You don't feel like revisiting your old town.", "he turns back at its end")
 	await _tap(KEY_E)
@@ -1100,6 +1106,26 @@ func _burning() -> void:
 	Game.enter_dungeon()
 	await _scene("Crawl")
 	_expect(get_tree().get_nodes_in_group("enemies").any(func(m): return m is Cinderbone), "it waits in his own dungeon")
+	# The rest of the way: the inn, the lord and the guild.
+	Game.return_with_gold(1000)
+	await _scene("Town")
+	home = get_tree().current_scene
+	home.start_building()
+	home.choose_tool("inn")
+	home.cursor = TownLayout.CAMPFIRE + Vector2i(-3, 0)
+	home.use_tool()
+	home.choose_tool("road")
+	home.cursor = TownLayout.CAMPFIRE + Vector2i(-1, 0)
+	home.use_tool()
+	home.stop_building()
+	_expect(Game.town.has_open("inn"), "he builds the inn")
+	Game.sleep()
+	await _scene("Dream")
+	get_tree().current_scene.wake()
+	await _scene("Lord")
+	await _tap(KEY_ESCAPE)
+	await _scene("Town")
+	_expect(Game.town.unlocked.has("guild"), "waking brings the lord, and then the guild")
 
 
 func _lord() -> void:
