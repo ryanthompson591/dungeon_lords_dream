@@ -222,7 +222,7 @@ func _trips() -> void:
 	var lost: int = crawl.hero.max_hitpoints - crawl.hero.hitpoints
 	await _seconds(1.0)
 	await _leave()
-	_expect(Game.gold == carried and get_tree().current_scene.hero.position.z < -20, "he comes out of the cave with the gold")
+	_expect(Game.gold == carried and get_tree().current_scene.hero.position.distance_to(TownLand.CAVE) < 6.0, "he comes out of the cave with the gold")
 	await _into_cave()
 	crawl = get_tree().current_scene
 	_expect(get_tree().get_nodes_in_group("enemies").size() == 1 and crawl.chests[0].open and not crawl.chests[1].open and crawl.chest_gold == held, "the dungeon is as he left it")
