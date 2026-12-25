@@ -4,7 +4,7 @@ extends RefCounted
 
 const PIECES := "res://assets/town/%s.glb"
 const SIZE := Vector2i(43, 30)
-const CAMPFIRE := Vector2i(21, 9)
+const CAMPFIRE := Vector2i(21, 4)
 const FIRST_CAMPFIRE := Vector2i(7, 4) # Where it was on the first, smaller map, in saves that don't say.
 const ROAD_COST := 1
 const FOOTPRINT := 2 # Every building covers 2x2 tiles.
@@ -36,13 +36,23 @@ const BUILDINGS := {
 		"does": "+1 Reverie for each kill."},
 }
 
+## Pretty things that cover one tile. Townsfolk stop at the ones beside a road. Clearing one gives back its price.
+const DECORATIONS := {
+	"fountain": {"name": "Fountain", "cost": 40, "does": "People toss in a coin and make a wish."},
+	"tree": {"name": "Tree", "cost": 5, "does": "Shade to rest in."},
+	"sign": {"name": "Sign", "cost": 5, "does": "Points the way to the nearest open building."},
+	"bench": {"name": "Bench", "cost": 8, "does": "Room for two. It turns to face a road beside it."},
+}
+
 var roads := {} # Vector2i -> true
 var buildings := {} # kind -> top-left tile
 var paid := {} # kind -> what it cost, to give back if it is cleared
+var decorations := {} # Vector2i -> kind
 var people: Array = [] # See Townsfolk.
 var learned := {} # Lesson in TownTech.ALL -> true
 var unlocked := {"cottage": true, "house": true} # Kinds of building that can be built. They never lock again.
 var arrived: Array = [] # Whoever moved in last night, for the town to announce. Not saved.
+var refund := 0 # Gold owed for what no longer fits on the map after loading an older save.
 var _next_id := 1
 
 
@@ -80,12 +90,17 @@ func building_at(tile: Vector2i) -> String:
 	return ""
 
 
+## Whether something was put on a tile, or the fire burns there.
+func is_taken(tile: Vector2i) -> bool:
+	return tile == CAMPFIRE or roads.has(tile) or decorations.has(tile) or building_at(tile) != ""
+
+
 func why_not_road(tile: Vector2i, gold: int) -> String:
 	if not Rect2i(Vector2i.ZERO, SIZE).has_point(tile):
 		return "That is too far from the campfire."
 	if TownLand.is_bridge(tile):
 		return "The bridge already works as a road."
-	if tile == CAMPFIRE or roads.has(tile) or building_at(tile) != "":
+	if is_taken(tile):
 		return "Something is already here."
 	if TownLand.is_water(tile):
 		return "The river is in the way. Cross it at the bridge."
@@ -109,7 +124,7 @@ func why_not_building(kind: String, corner: Vector2i, gold: int) -> String:
 	for x in FOOTPRINT:
 		for y in FOOTPRINT:
 			var t := corner + Vector2i(x, y)
-			if roads.has(t) or building_at(t) != "":
+			if is_taken(t):
 				return "Something is already here."
 			if TownLand.is_water(t) or TownLand.is_bridge(t):
 				return "The river is in the way."
@@ -118,6 +133,28 @@ func why_not_building(kind: String, corner: Vector2i, gold: int) -> String:
 	if gold < cost_of(kind):
 		return "%s costs %d gold. You have %d." % [BUILDINGS[kind].name, cost_of(kind), gold]
 	return ""
+
+
+func why_not_decoration(kind: String, tile: Vector2i, gold: int) -> String:
+	if not Rect2i(Vector2i.ZERO, SIZE).has_point(tile):
+		return "That is too far from the campfire."
+	if is_taken(tile):
+		return "Something is already here."
+	if TownLand.is_water(tile) or TownLand.is_bridge(tile):
+		return "The river is in the way."
+	if TownLand.climb(tile, 1) > TownLand.STEEP_ROAD:
+		return "The hill is too steep here."
+	if gold < DECORATIONS[kind].cost:
+		return "%s costs %d gold. You have %d." % [DECORATIONS[kind].name, DECORATIONS[kind].cost, gold]
+	return ""
+
+
+## Which way a decoration looks: towards a road beside it, or else towards the camera.
+func facing(tile: Vector2i) -> Vector2i:
+	for side: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
+		if is_road(tile + side):
+			return side
+	return Vector2i.DOWN
 
 
 ## Road tiles joined to the campfire.
@@ -272,11 +309,13 @@ func new_day() -> int:
 # --- Saving ------------------------------------------------------------------
 
 func to_data() -> Dictionary:
-	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "paid": paid, "people": people, "learned": learned.keys(), "unlocked": unlocked.keys(), "next_id": _next_id}
+	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "decorations": [], "paid": paid, "people": people, "learned": learned.keys(), "unlocked": unlocked.keys(), "next_id": _next_id}
 	for t: Vector2i in roads:
 		data.roads.append([t.x, t.y])
 	for kind: String in buildings:
 		data.buildings[kind] = [buildings[kind].x, buildings[kind].y]
+	for t: Vector2i in decorations:
+		data.decorations.append([t.x, t.y, decorations[t]])
 	return data
 
 
@@ -290,6 +329,8 @@ static func from_data(data: Dictionary) -> TownLayout:
 	for kind: String in data.buildings:
 		out.buildings[kind] = Vector2i(int(data.buildings[kind][0]), int(data.buildings[kind][1])) + shift
 	# Everything below is missing from older saves.
+	for d: Array in data.get("decorations", []):
+		out.decorations[Vector2i(int(d[0]), int(d[1])) + shift] = d[2]
 	for kind: String in data.get("paid", {}):
 		out.paid[kind] = int(data.paid[kind])
 	out.people = data.get("people", [])
@@ -303,6 +344,7 @@ static func from_data(data: Dictionary) -> TownLayout:
 	out._next_id = int(data.get("next_id", 1))
 	if not data.has("people"):
 		out.settle(out.places().size())
+	out._drop_what_does_not_fit()
 	for kind: String in data.get("unlocked", []):
 		out.unlocked[kind] = true
 	for key: String in out.buildings:
@@ -310,3 +352,18 @@ static func from_data(data: Dictionary) -> TownLayout:
 	if not data.has("unlocked"):
 		out.unlock() # Nothing to announce: these could already be built before buildings were locked.
 	return out
+
+
+## The map was once longer to the north. Clears what a saved town had there, and gives the gold back.
+func _drop_what_does_not_fit() -> void:
+	var map := Rect2i(Vector2i.ZERO, SIZE)
+	for tile: Vector2i in roads.keys():
+		if not map.has_point(tile):
+			roads.erase(tile)
+			refund += ROAD_COST
+	for key: String in buildings.keys():
+		if not map.encloses(rect_of(buildings[key])):
+			unlocked[kind_of(key)] = true
+			refund += demolish(key)
+	if refund > 0:
+		settle()

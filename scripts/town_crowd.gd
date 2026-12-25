@@ -1,53 +1,76 @@
 class_name TownCrowd
 extends Node3D
-## Puts the town's people on its roads. Everyone walks where a road joins the campfire, bridge included.
+## Puts the town's people in its buildings and on its roads, and lets them speak to the hero. Everyone walks where a road joins the campfire, bridge included.
 
 const READABLE := 4.5 # How close the hero must be to read someone's name.
-const MOST_OUTDOORS := 30 # Beyond this the rest are taken to be at home.
+const EARSHOT := 3.8 # How close he must pass for them to speak.
+const BETWEEN_LINES := 2.2 # Seconds before the next person speaks.
 
 var land: TownScenery
 var hero: Hero
 var names_shown := true
 
 var _roads := AStar2D.new()
-var _doors := {} # Building -> the road tiles beside it
+var _doors := {} # Building -> the ways in, as [road tile, point just inside]
+var _sights: Array[Vector2i] = [] # Road tiles beside a decoration
+var _town: TownLayout
+var _begun := false
+var _hush := 1.5 # Seconds until anyone may speak
+var _bubbles := CanvasLayer.new()
 var _walkers := {} # Person's id -> Villager
 
 
-## Only the closest person's name is shown, so that names never pile up.
-func _process(_delta: float) -> void:
+func _ready() -> void:
+	_bubbles.layer = 0 # Under the game's own buttons and messages.
+	add_child(_bubbles)
+
+
+## Only the closest person's name is shown, so that names never pile up. They speak one at a time too.
+func _process(delta: float) -> void:
 	var closest: Villager = null
-	var gap := READABLE
+	var speaker: Villager = null
 	for v: Villager in _walkers.values():
 		var away := v.position.distance_to(hero.position)
-		if names_shown and v.visible and away < gap:
-			gap = away
-			closest = v
+		if names_shown and v.visible and away < READABLE:
+			if closest == null or away < closest.position.distance_to(hero.position):
+				closest = v
+			if away < EARSHOT and v.can_speak() and (speaker == null or away < speaker.position.distance_to(hero.position)):
+				speaker = v
 	for v: Villager in _walkers.values():
 		v.show_name(v == closest)
+	_hush -= delta
+	if speaker and _hush <= 0.0:
+		_hush = BETWEEN_LINES
+		speaker.speak(_bubbles)
 
 
-## Call whenever roads, buildings or people change.
+## Call whenever roads, buildings, decorations or people change.
 func refresh(town: TownLayout) -> void:
+	_town = town
 	_map_roads(town)
-	var out := {}
+	var here := {}
 	if _roads.get_point_count() > 1:
-		for p: Dictionary in town.people.slice(0, MOST_OUTDOORS):
-			out[p.id] = p
+		for p: Dictionary in town.people:
+			here[p.id] = p
 	for id: int in _walkers.keys():
-		if not out.has(id):
+		if not here.has(id):
 			_walkers[id].queue_free()
 			_walkers.erase(id)
-	for id: int in out:
-		if not _walkers.has(id):
-			var v := Villager.new()
-			v.person = out[id]
-			v.crowd = self
-			v.position = _start(v.person)
-			add_child(v)
-			_walkers[id] = v
-		else:
-			_walkers[id]._path.clear() # The road may have gone from under the way they chose.
+	var new := here.keys().filter(func(id: int): return not _walkers.has(id))
+	new.shuffle()
+	# At first, the usual share of people are out. Whoever moves in later is seen arriving.
+	var out := new.size() if _begun else maxi(1, roundi(new.size() * Villager.TIME_OUT))
+	_begun = true
+	for v: Villager in _walkers.values():
+		v.rethink()
+	for i in new.size():
+		var v := Villager.new()
+		v.person = here[new[i]]
+		v.crowd = self
+		v.position = _start()
+		v.begin(i < out or not has_door(v.person.home), randf_range(0.0, 3.0) if i < out else randf_range(5.0, 200.0))
+		add_child(v)
+		_walkers[new[i]] = v
 
 
 func size() -> int:
@@ -61,21 +84,51 @@ func on_ground(at: Vector3) -> Vector3:
 	return at
 
 
-func at_a_door(at: Vector3) -> bool:
-	var tile := TownLayout.tile_at(at)
-	return _doors.values().any(func(tiles: Array): return tile in tiles)
+func has_door(building: String) -> bool:
+	return _doors.has(building)
 
 
-## A tile worth walking to: home, a building, the fire, or just along the road.
-func somewhere(person: Dictionary) -> Vector2i:
+## One of the ways into a building: the road tile beside it, and a point just inside the wall.
+func door(building: String) -> Array:
+	return _doors[building].pick_random()
+
+
+## A tile worth walking to: beside a decoration, a building, the fire, or just along the road.
+func somewhere() -> Vector2i:
 	var roll := randf()
-	if roll < 0.25 and _doors.has(person.home):
-		return _doors[person.home].pick_random()
-	if roll < 0.7 and not _doors.is_empty():
-		return _doors.values().pick_random().pick_random()
-	if roll < 0.85:
+	if roll < 0.4 and not _sights.is_empty():
+		return _sights.pick_random()
+	if roll < 0.75 and not _doors.is_empty():
+		return _doors.values().pick_random().pick_random()[0]
+	if roll < 0.88:
 		return TownLayout.CAMPFIRE
 	return Vector2i(_roads.get_point_position(Array(_roads.get_point_ids()).pick_random()))
+
+
+## A free place at a decoration beside a road tile, or {}: the decoration's tile and kind, where to
+## stand or sit, and which way to look.
+func stop_beside(road: Vector2i, but_not: Vector2i) -> Dictionary:
+	for side: Vector2i in DungeonLayout.SIDES:
+		var tile := road + side
+		if tile == but_not or not _town.decorations.has(tile):
+			continue
+		var kind: String = _town.decorations[tile]
+		var look := Vector3(side.x, 0, side.y)
+		var middle := Decoration.middle(_town, tile)
+		if kind == "bench":
+			if _town.facing(tile) != -side:
+				continue # Nobody climbs over the back.
+			look = -look
+		var across := Vector3(look.z, 0, -look.x)
+		var spots := []
+		match kind:
+			"bench": spots = [middle + across * 0.42, middle - across * 0.42]
+			"fountain": spots = [middle - look * 1.4 + across * 0.45, middle - look * 1.4 - across * 0.45]
+			_: spots = [middle - look * 1.0 + across * 0.3]
+		for at: Vector3 in spots:
+			if not _walkers.values().any(func(v: Villager): return not v.stop.is_empty() and v.stop.at.is_equal_approx(at)):
+				return {"tile": tile, "kind": kind, "at": at, "look": look}
+	return {}
 
 
 ## Points to walk through from a position to a tile, keeping to the right-hand side.
@@ -101,8 +154,8 @@ func way(from: Vector3, to: Vector2i, side: float) -> Array[Vector3]:
 	return out
 
 
-func _start(person: Dictionary) -> Vector3:
-	var tile := somewhere(person)
+func _start() -> Vector3:
+	var tile := somewhere()
 	if tile == TownLayout.CAMPFIRE:
 		tile = Vector2i(_roads.get_point_position(_roads.get_point_connections(_id(tile))[0]))
 	return on_ground(TownLayout.tile_center(tile) + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)))
@@ -120,11 +173,16 @@ func _map_roads(town: TownLayout) -> void:
 			if joined.has(tile + side):
 				_roads.connect_points(_id(tile), _id(tile + side))
 	_doors = {}
-	for key: String in town.buildings:
-		var rect := TownLayout.rect_of(town.buildings[key])
-		for tile: Vector2i in joined:
-			if tile != TownLayout.CAMPFIRE and rect.grow(1).has_point(tile) and (rect.grow_individual(1, 0, 1, 0).has_point(tile) or rect.grow_individual(0, 1, 0, 1).has_point(tile)):
-				_doors.get_or_add(key, []).append(tile)
+	_sights = []
+	for tile: Vector2i in joined:
+		if tile == TownLayout.CAMPFIRE:
+			continue
+		for side: Vector2i in DungeonLayout.SIDES:
+			var building := town.building_at(tile + side)
+			if building != "":
+				_doors.get_or_add(building, []).append([tile, TownLayout.tile_center(tile) + Vector3(side.x, 0, side.y) * 2.5])
+			elif town.decorations.has(tile + side):
+				_sights.append(tile)
 
 
 func _id(tile: Vector2i) -> int:

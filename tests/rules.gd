@@ -7,6 +7,7 @@ var _failed := 0
 func _ready() -> void:
 	_check_dungeon()
 	_check_town()
+	_check_decorations()
 	_check_people()
 	_check_unlocks()
 	_check_smith_and_friends()
@@ -113,6 +114,27 @@ func _check_land() -> void:
 	check(copy.roads == t.roads and copy.buildings == t.buildings, "the town survives saving")
 	var old := TownLayout.from_data({"roads": [[8, 4]], "buildings": {"inn": [9, 4]}})
 	check(old.buildings["inn"] == fire + Vector2i(2, 0) and old.is_working("inn"), "a town from the smaller map keeps its place by the fire")
+
+
+func _check_decorations() -> void:
+	var fire := TownLayout.CAMPFIRE
+	var t := TownLayout.new()
+	var spot := fire + Vector2i(2, 1)
+	check(t.why_not_decoration("fountain", spot, 39) != "" and t.why_not_decoration("fountain", spot, 40) == "", "a fountain costs gold and nothing else")
+	check(t.why_not_decoration("tree", fire, 99) != "" and t.why_not_decoration("tree", Vector2i(-1, 0), 99) != "" and t.why_not_decoration("tree", fire + TownLand.BRIDGE.position, 99) != "", "no trees in the fire, off the map or on the bridge")
+	t.decorations[spot] = "bench"
+	check(t.why_not_road(spot, 99) != "" and t.why_not_building("cottage", spot, 999) != "" and t.why_not_decoration("sign", spot, 99) != "", "nothing is built on top of a bench")
+	check(t.facing(spot) == Vector2i.DOWN, "a bench with no road faces south")
+	t.roads[spot + Vector2i.UP] = true
+	check(t.facing(spot) == Vector2i.UP and not t.is_road(spot), "and turns to the road beside it")
+	var copy := TownLayout.from_data(JSON.parse_string(JSON.stringify(t.to_data())))
+	check(copy.decorations == t.decorations and copy.refund == 0, "decorations survive saving")
+	# A town from when the map had nine rows north of the fire.
+	var old := TownLayout.from_data({"campfire": [21, 9], "roads": [[21, 8], [21, 0]], "buildings": {"inn": [23, 0], "house": [22, 7]}, "paid": {"inn": 90, "house": 100}, "people": [{"id": 1.0, "name": "Wat", "job": "adventurer", "home": "inn", "model": "knight"}]})
+	check(old.refund == 91 and old.buildings.keys() == ["house"] and old.roads.size() == 1 and old.unlocked.has("inn") and old.people.is_empty(), "what no longer fits on the map is paid back")
+	check(TownLand.CAVE.z < TownLayout.world_rect().position.y and TownLand.CAVE.length() < 20.0, "the cave is just off the map and close to the fire")
+	var person := {"id": 1, "name": "Wat", "job": "smith", "says": ["One.", "Two."]}
+	check([SmallTalk.line(person), SmallTalk.line(person), SmallTalk.line(person)] == ["One.", "Two.", "One."], "someone with their own lines says them in order")
 
 
 func _check_people() -> void:

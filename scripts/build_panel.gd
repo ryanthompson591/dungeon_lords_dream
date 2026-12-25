@@ -6,11 +6,19 @@ signal chosen(tool: String)
 signal done
 
 const ICON := 74
+const BUILDINGS := "Buildings"
+const DECORATIONS := "Decorations"
+const ALWAYS: Array[String] = ["road", "erase"] # On both tabs.
 
 var buttons := {} # Tool -> Button
 
+var tabs := {} # Name -> Button
+
+var _tab := BUILDINGS
 var _prices := {}
 var _keys := {}
+var _town: TownLayout
+var _gold := 0
 var _more := Ui.label("More unlock\nas the town\ngrows", 16, Color("a99fc8"))
 var _hint := Ui.label("", 22, Color("ffb3a8"))
 var _tip := Ui.label("", 20)
@@ -23,9 +31,23 @@ func _ready() -> void:
 	var rows := VBoxContainer.new()
 	rows.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(rows)
-	rows.add_child(_hint)
 	_hint.visible = false
-	rows.add_child(_tip)
+	var top := HBoxContainer.new()
+	top.mouse_filter = MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", 8)
+	rows.add_child(top)
+	for tab: String in [BUILDINGS, DECORATIONS]:
+		var b := Ui.button(tab, _open_tab.bind(tab))
+		b.toggle_mode = true
+		b.focus_mode = FOCUS_NONE
+		b.custom_minimum_size.x = 130
+		b.add_theme_font_size_override("font_size", 18)
+		top.add_child(b)
+		tabs[tab] = b
+	_tip.size_flags_horizontal = SIZE_EXPAND_FILL
+	_hint.size_flags_horizontal = SIZE_EXPAND_FILL
+	top.add_child(_tip)
+	top.add_child(_hint)
 	var bar := HBoxContainer.new()
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.mouse_filter = MOUSE_FILTER_IGNORE
@@ -34,6 +56,8 @@ func _ready() -> void:
 	_card(bar, "road", "Road", _road_icon())
 	for kind: String in TownLayout.BUILDINGS:
 		_card(bar, kind, TownLayout.BUILDINGS[kind].name.replace("Adventurers guild", "Guild"), ModelIcon.of_building(kind, ICON))
+	for kind: String in TownLayout.DECORATIONS:
+		_card(bar, kind, TownLayout.DECORATIONS[kind].name, ModelIcon.of_building(kind, ICON))
 	_card(bar, "erase", "Clear", _clear_icon())
 	bar.add_child(_more)
 	var finish := Ui.button("Done\n(B)", done.emit)
@@ -72,17 +96,39 @@ func tools() -> Array:
 	return buttons.keys().filter(func(tool: String): return buttons[tool].visible)
 
 
+## The tool a number of steps after another, going through both tabs.
+func after(tool: String, steps: int) -> String:
+	var all := buttons.keys().filter(_is_known)
+	return all[posmod(all.find(tool) + steps, all.size())]
+
+
+func _is_known(tool: String) -> bool:
+	return tool in ALWAYS or TownLayout.DECORATIONS.has(tool) or _town.unlocked.has(tool)
+
+
+## Opens a tab and picks up the first thing on it.
+func _open_tab(tab: String) -> void:
+	_tab = tab
+	refresh(_town, _gold)
+	chosen.emit(tools()[1])
+
+
 ## Shows what is unlocked, updates prices, and dims whatever can't be bought now.
 func refresh(town: TownLayout, gold: int) -> void:
-	_more.visible = town.unlocked.size() < TownLayout.BUILDINGS.size()
+	_town = town
+	_gold = gold
+	Ui.show_choice(tabs, _tab)
+	_more.visible = _tab == BUILDINGS and town.unlocked.size() < TownLayout.BUILDINGS.size()
 	for tool: String in buttons:
-		buttons[tool].visible = tool in ["road", "erase"] or town.unlocked.has(tool)
+		buttons[tool].visible = _is_known(tool) and (tool in ALWAYS or TownLayout.DECORATIONS.has(tool) == (_tab == DECORATIONS))
 	for tool: String in tools():
 		_keys[tool].text = str(tools().find(tool) + 1)
 		var price := 0
 		var built := false
 		if tool == "road":
 			price = TownLayout.ROAD_COST
+		elif TownLayout.DECORATIONS.has(tool):
+			price = TownLayout.DECORATIONS[tool].cost
 		elif tool != "erase":
 			price = town.cost_of(tool)
 			built = town.buildings.has(tool) and not TownLayout.BUILDINGS[tool].has("many")
@@ -92,6 +138,8 @@ func refresh(town: TownLayout, gold: int) -> void:
 
 
 func choose(tool: String, tip: String) -> void:
+	if not tool in ALWAYS:
+		_tab = DECORATIONS if TownLayout.DECORATIONS.has(tool) else BUILDINGS
 	Ui.show_choice(buttons, tool)
 	_tip.text = tip
 	complain("")

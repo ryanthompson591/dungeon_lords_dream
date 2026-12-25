@@ -146,6 +146,8 @@ func _stand(person: Dictionary, place: Dictionary) -> void:
 	var model := Townsfolk.make_model(person)
 	model.position = place.at
 	model.rotation.y = place.turn
+	if place.anim == "Sit_Chair_Idle":
+		model.position += (Vector3.UP * 0.59 + Townsfolk.SITTING).rotated(Vector3.UP, place.turn) # The top of the stool
 	add_child(model)
 	var anim: AnimationPlayer = model.find_child("AnimationPlayer", true, false)
 	Fx.loop(anim, ["Idle", "Sit_Chair_Idle"])

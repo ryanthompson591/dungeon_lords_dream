@@ -23,6 +23,8 @@ const NAMES: Array[String] = [
 ]
 const STAND_INS: Array[String] = ["res://assets/characters/Rogue.glb"]
 const SCALE := 1.18
+## Where to put a model that plays Sit_Chair_Idle, measured from the middle of the seat's top.
+const SITTING := Vector3(0, -0.88, 0.80)
 
 
 static func create(id: int, job: String, home: String, people: Array) -> Dictionary:

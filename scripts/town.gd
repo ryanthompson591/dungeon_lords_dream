@@ -3,7 +3,7 @@ extends Node3D
 ## leads into the dungeon, as often as he likes until he sleeps.
 ## Press B to build: the view rises and gold turns into roads and buildings.
 
-const CAVE := Vector3(0, 0, -33.5)
+const CAVE := TownLand.CAVE
 const REACH := 5.4
 const PAVED_SPEED := 1.3
 const ROAD := "road"
@@ -155,7 +155,7 @@ func _doorstep(kind: String) -> Vector3:
 	for side: Vector2 in [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
 		var at := TownLayout.building_center(corner) + Vector3(side.x, 0, side.y) * (TownLand.TILE + 0.9)
 		var tile := TownLayout.tile_at(at)
-		if Game.town.building_at(tile) == "" and not TownLand.is_water(tile) and tile != TownLayout.CAMPFIRE:
+		if (Game.town.is_road(tile) or not Game.town.is_taken(tile)) and not TownLand.is_water(tile):
 			return at
 	return TownLayout.building_center(corner)
 
@@ -254,8 +254,7 @@ func _build_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("grid_remove"):
 		_erase()
 	elif event.is_action_pressed("tool_next") or event.is_action_pressed("tool_prev"):
-		var keys := _panel.tools()
-		choose_tool(keys[posmod(keys.find(tool) + (1 if event.is_action_pressed("tool_next") else -1), keys.size())])
+		choose_tool(_panel.after(tool, 1 if event.is_action_pressed("tool_next") else -1))
 	elif event.is_action_pressed("build") or event.is_action_pressed("pause") or event.is_action_pressed("grid_done"):
 		stop_building()
 	elif event is InputEventKey and event.pressed and event.physical_keycode >= KEY_1 and event.physical_keycode < KEY_1 + _panel.tools().size():
@@ -278,6 +277,7 @@ func choose_tool(which: String) -> void:
 	match tool:
 		ROAD: tip = "Drag to lay road. Buildings open once a road joins them to the campfire.   Wheel: zoom   Middle-drag: move"
 		ERASE: tip = "Click or drag to clear. You get back what you paid."
+		_ when _is_decoration(): tip = "%s: %s Put it beside a road and people will stop at it." % [TownLayout.DECORATIONS[tool].name, TownLayout.DECORATIONS[tool].does]
 		_: tip = "%s: %s" % [TownLayout.BUILDINGS[tool].name, TownLayout.BUILDINGS[tool].does]
 	_panel.choose(tool, tip)
 	_panel.refresh(Game.town, Game.gold)
@@ -289,7 +289,7 @@ func use_tool(complain := true) -> void:
 		_erase(complain)
 		return
 	var town: TownLayout = Game.town
-	var why := town.why_not_road(cursor, Game.gold) if tool == ROAD else town.why_not_building(tool, cursor, Game.gold)
+	var why := _why_not(cursor)
 	if why != "":
 		if complain:
 			_panel.complain(why)
@@ -299,6 +299,11 @@ func use_tool(complain := true) -> void:
 		town.roads[cursor] = true
 		Game.gold -= TownLayout.ROAD_COST
 		Sfx.play("place")
+	elif _is_decoration():
+		town.decorations[cursor] = tool
+		Game.gold -= TownLayout.DECORATIONS[tool].cost
+		Sfx.play("put")
+		Fx.burst(self, land.on_ground(TownLayout.tile_center(cursor)) + Vector3.UP, Color("d9c7a0"), 14, 5.0, 0.18)
 	else:
 		Game.gold += town.build(tool, cursor)
 		Sfx.play("hammer")
@@ -314,12 +319,28 @@ func _erase(complain := true) -> void:
 		Game.gold += town.demolish(kind)
 	elif town.roads.erase(cursor):
 		Game.gold += TownLayout.ROAD_COST
+	elif town.decorations.has(cursor):
+		Game.gold += TownLayout.DECORATIONS[town.decorations[cursor]].cost
+		town.decorations.erase(cursor)
 	else:
 		if complain:
 			_panel.complain("There is nothing here to clear.")
 		return
 	Sfx.play("erase")
 	_changed()
+
+
+func _is_decoration() -> bool:
+	return TownLayout.DECORATIONS.has(tool)
+
+
+## Why the chosen thing can't be put on a tile, or "".
+func _why_not(tile: Vector2i) -> String:
+	if tool == ROAD:
+		return Game.town.why_not_road(tile, Game.gold)
+	if _is_decoration():
+		return Game.town.why_not_decoration(tool, tile, Game.gold)
+	return Game.town.why_not_building(tool, tile, Game.gold)
 
 
 ## Lays or clears every tile between two points, so quick drags leave no gaps.
@@ -380,23 +401,23 @@ func _paint() -> void:
 		if kind != "":
 			rect = TownLayout.rect_of(Game.town.buildings[kind])
 		ok = false
-	elif tool == ROAD:
-		ok = Game.town.why_not_road(cursor, Game.gold) == ""
 	else:
-		rect = TownLayout.rect_of(cursor)
-		ok = Game.town.why_not_building(tool, cursor, Game.gold) == ""
+		if tool != ROAD and not _is_decoration():
+			rect = TownLayout.rect_of(cursor)
+		ok = _why_not(cursor) == ""
 	land.mark(rect, GOOD if ok else BAD)
 
 
 ## Stands the hero on the ground. If something was built on top of him, he moves to the nearest clear spot.
 func _free_hero() -> void:
-	if Game.town.building_at(TownLayout.tile_at(hero.position)) != "":
+	var under := TownLayout.tile_at(hero.position)
+	if Game.town.building_at(under) != "" or Game.town.decorations.has(under):
 		var best := Vector3.INF
 		for x in TownLayout.SIZE.x:
 			for y in TownLayout.SIZE.y:
 				var t := Vector2i(x, y)
 				var at := TownLayout.tile_center(t)
-				if t != TownLayout.CAMPFIRE and Game.town.building_at(t) == "" and not TownLand.is_water(t) and Hero._flat(at - hero.position).length() < Hero._flat(best - hero.position).length():
+				if (Game.town.is_road(t) or not Game.town.is_taken(t)) and not TownLand.is_water(t) and Hero._flat(at - hero.position).length() < Hero._flat(best - hero.position).length():
 					best = at
 		hero.position = best
 	hero.position.y = maxf(hero.position.y, land.ground(hero.position.x, hero.position.z) + 0.05)
@@ -418,6 +439,8 @@ func _show_town() -> void:
 		if working and info.has("many"):
 			continue # A sign on every cottage would be a crowd of signs.
 		_sign(info.name if working else info.name + "\nneeds a road to the fire", at + Vector3(0, info.tall + 0.5, 0), Ui.PARCHMENT if working else Color("ffb3a8"))
+	for tile: Vector2i in Game.town.decorations:
+		_built.add_child(Decoration.make(Game.town, tile, land, hero))
 
 
 func _sign(text: String, at: Vector3, color: Color) -> void:
@@ -468,7 +491,7 @@ func _build_scenery() -> void:
 	dream.omni_range = 5.0
 	add_child(dream)
 	_solid(CAVE + Vector3(0, 2, -4), Vector3(10, 4, 9))
-	for at: Vector3 in [Vector3(-9.5, 0, -33.5), Vector3(9.5, 0, -33.5)]:
+	for at: Vector3 in [CAVE + Vector3(-9.5, 0, 0), CAVE + Vector3(9.5, 0, 0)]:
 		_wild_piece("rock_c", land.on_ground(at), 9.0, at.x)
 		_solid(at + Vector3.UP, Vector3(4, 2, 3))
 

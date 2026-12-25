@@ -861,11 +861,70 @@ def campfire():
     return (lambda p: p), [heap(ring, .19, "66625c", 6), Piece(logs_, "54402c", charred), Piece(lambda p: ellipsoid(p, (0, .04, 0), (.62, .13, .62)) + .05 * noise(p, 7, 113), "ff7a1a", lambda p, n, c: tint(embers(p, n, c), "1a1210", smoothstep(-.1, .35, noise(p, 5, 114) + .8 * np.hypot(p[:, 0], p[:, 2]) - .3)), glow=True)], .6
 
 
+def fountain():
+    """A mossy basin with a pillar and a bowl in the middle. The game adds the water."""
+    ring = Stones((0, .20, 0), (1.10, .34, 1.10), .27, .44, 120, round_=True)
+    rim = lambda p: torus((p - vec(0, .56, 0)) * vec(1, 1.5, 1), 1.02, .13) * .7 + .02 * noise(p, 4, 121)
+    inside = lambda p: cylinder(p - vec(0, .55, 0), .88, .42, .05)
+
+    def pillar(p):
+        around = np.arctan2(p[:, 0], p[:, 2])
+        d = join(.08, cylinder(p - vec(0, .25, 0), .30, .16, .04), cone(p, (0, .2, 0), (0, 1.35, 0), .19, .13), ellipsoid(p, (0, 1.0, 0), (.21, .08, .21)))
+        d = d + .014 * np.cos(around * 8) * smoothstep(.45, .55, p[:, 1])
+        bowl = cut(.05, ellipsoid(p, (0, 1.52, 0), (.58, .26, .58)), cylinder(p - vec(0, 1.85, 0), .47, .30, .08))
+        bowl = np.maximum(bowl, p[:, 1] - 1.64)
+        knob = np.minimum(cone(p, (0, 1.35, 0), (0, 1.86, 0), .09, .06), ellipsoid(p, (0, 1.93, 0), (.12, .13, .12)))
+        return join(.05, d, bowl, knob) * .85 + .012 * noise(p, 6, 122)
+
+    def wet(p, n, c):
+        c = tint(c, "3f4a26", smoothstep(.05, .8, noise(p, 2.2, 123) + .35 * n[:, 1]) * .75)
+        return tint(c, "26302a", smoothstep(.55, .25, p[:, 1]) * (np.hypot(p[:, 0], p[:, 2]) < .92) * .8)
+    floor = lambda p: cylinder(p - vec(0, .06, 0), .98, .08) + .01 * noise(p, 5, 124)
+    basin = ring.piece("77736a")
+    basin.shape = cutout(basin.shape, inside)
+    return (lambda p: p), [basin, Piece(cutout(rim, inside), "88837a", wet), Piece(pillar, "88837a", wet), Piece(floor, "4c5048", wet)], 2.1
+
+
+def bench():
+    """Two boards to sit on and one to lean on. The seat is .46 m up."""
+    legs = beams(((-.72, -.2, -.20), (-.72, .40, -.20), .065), ((.72, -.2, -.20), (.72, .40, -.20), .065), ((-.72, -.2, .24), (-.72, .40, .24), .065), ((.72, -.2, .24), (.72, .40, .24), .065),
+                 ((-.72, .36, -.24), (-.72, .36, .28), .05), ((.72, .36, -.24), (.72, .36, .28), .05), ((-.72, .3, -.24), (-.74, .98, -.36), .05), ((.72, .3, -.24), (.70, .96, -.36), .05), ((-.72, .14, .02), (.72, .14, .02), .035))
+
+    def slabs(p):
+        rough = .010 * noise(p, 7, 130)
+        d = np.minimum(box(rotate(p, (.01, .43, .15), y=1.2), (.95, .035, .125), .018), box(rotate(p, (-.02, .43, -.12), y=-1), (.93, .035, .125), .018))
+        return np.minimum(d, np.minimum(box(rotate(p, (0, .86, -.29), x=-10, z=1.2), (.93, .10, .032), .018), box(rotate(p, (.02, .63, -.25), x=-10, z=-.8), (.90, .07, .032), .018))) + rough
+    grain_ = lambda p, n, c: tint(c * (1 + .28 * noise(p * vec(.09, 1, 1), 17, 131))[:, None], "46502a", smoothstep(.35, .9, noise(p, 1.7, 132)) * .4)
+    return (lambda p: p), [Piece(legs, "4a3826", wood), Piece(slabs, "7a5c3a", grain_)], 1.05
+
+
+def signpost():
+    """A post with a board cut to a point. It points to +x."""
+    post = beams(((0, -.3, 0), (.03, 2.05, 0), .075))
+
+    def board(p):
+        q = rotate(p, (.22, 1.66, .10), z=3)
+        tip = (np.abs(q[:, 1]) * .8 + q[:, 0] - .72) * .78
+        notch = (-.62 - q[:, 0] + .10 * np.cos(q[:, 1] * 25)) * .8
+        return np.maximum(np.maximum(box(q, (.9, .21, .035), .012), tip), notch) + .008 * noise(p, 7, 140)
+
+    def carved(p, n, c):
+        q = rotate(p, (.22, 1.66, .10), z=3)
+        c = c * (1 + .28 * noise(p * vec(.09, 1, 1), 17, 141))[:, None]
+        # Scratches that pass for writing, over a painted edge
+        line = (np.abs(np.abs(q[:, 1]) - .055) < .030) * (np.abs(q[:, 0] + .05) < .42) * (noise(q * vec(1, .2, 0), 13, 142) > -.15)
+        return tint(c, "20150d", line * .8)
+    nails = lambda p: np.minimum(ellipsoid(p, (0, 1.75, .145), (.025, .025, .02)), ellipsoid(p, (.02, 1.56, .145), (.025, .025, .02)))
+    stones = [(-.14, .02, .10), (.15, .0, .08), (.02, .02, -.17)]
+    return (lambda p: p), [Piece(post, "54402c", wood), Piece(board, "86683f", carved), Piece(nails, IRON, None, .55, .5), heap(stones, .13, "66625c", 8)], 2.1
+
+
 # Half the width and depth, faces, texture size, and the step it is sculpted with.
 BUILDINGS = {
     "house": (house, (3.0, 3.0), 11000, 2048, .042), "cottage": (cottage, (2.8, 2.8), 9000, 2048, .042), "blacksmith": (blacksmith, (3.1, 3.0), 12000, 2048, .044),
     "tavern": (tavern, (3.1, 3.1), 13000, 2048, .046), "inn": (inn, (3.2, 3.1), 13000, 2048, .046), "church": (church, (3.1, 3.0), 12000, 2048, .050),
     "guild": (guild, (3.3, 3.1), 13000, 2048, .048), "cave": (cave, (5.8, 6.2), 11000, 2048, .060), "campfire": (campfire, (1.3, 1.3), 1800, 512, .022),
+    "fountain": (fountain, (1.3, 1.3), 5000, 1024, .022), "bench": (bench, (1.1, .6), 1800, 512, .014), "sign": (signpost, (1.2, .4), 1400, 512, .014),
 }
 
 

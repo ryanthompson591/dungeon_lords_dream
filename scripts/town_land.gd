@@ -13,6 +13,8 @@ const HILLS: Array[Vector4] = [
 	Vector4(56, -14, 10, 12), Vector4(55, 21, 6.5, 12), Vector4(41, 47, 8, 13),
 ]
 
+const CAVE := Vector3(0, 0, -18.5) # The way into the dungeon, just off the north edge of the map.
+
 const RIVER_HALF := 3.4 # From the middle to the waterline.
 const BANK := 2.6
 const WATER_LEVEL := -0.7
@@ -55,7 +57,7 @@ static func height(x: float, z: float) -> float:
 	h += 7.0 * smoothstep(0.0, 32.0, outside) + 2.0 * smoothstep(0.0, 25.0, z - edge.end.y)
 	# Level ground for the campfire and in front of the cave.
 	h *= smoothstep(2.5, 9.0, Vector2(x, z).length())
-	h *= smoothstep(7.0, 15.0, Vector2(x, z + 34.0).length())
+	h *= smoothstep(7.0, 15.0, Vector2(x, z - CAVE.z + 0.5).length())
 	return carve(h, river_distance(x, z))
 
 

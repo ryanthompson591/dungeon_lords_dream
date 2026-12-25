@@ -1,6 +1,6 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
-## Screens: title, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, sheet, skills, block, whirl, bolt, frost, star, camp, town, build, map, bridge, hill, residents, learning, unlock, panel,
+## Screens: title, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, sheet, skills, block, whirl, bolt, frost, star, camp, town, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
 ## and the inside of each building: blacksmith, forge, tavern, talk, house, inn, church, guild, cottage
 
 func _ready() -> void:
@@ -39,7 +39,7 @@ func _run(out: String, screen: String) -> void:
 	if screen in ["skills", "block", "whirl", "bolt", "frost", "star"]:
 		Game.level = 10
 		Game.skills = {"roll": 2, "block": 1, "whirl": 1, "bolt": 1}
-	if screen in ["town", "build", "map", "bridge", "hill", "cave", "residents", "learning"]:
+	if screen in ["town", "build", "map", "bridge", "hill", "cave", "residents", "learning", "decor", "decorating"]:
 		var fire := TownLayout.CAMPFIRE
 		for x in range(-4, 10):
 			Game.town.roads[fire + Vector2i(x, 1)] = true
@@ -51,6 +51,8 @@ func _run(out: String, screen: String) -> void:
 			Game.town.buildings[kind[0]] = fire + Vector2i(kind[1], kind[2])
 		for at: Vector2i in [Vector2i(-6, 2), Vector2i(-3, 4), Vector2i(-3, 6), Vector2i(15, 2)]:
 			Game.town.build("cottage", fire + at)
+		for d: Array in [[-1, 2, "fountain"], [0, 2, "bench"], [3, 0, "bench"], [4, 0, "tree"], [4, 2, "sign"], [-5, 1, "tree"], [7, 2, "bench"], [8, 0, "tree"]]:
+			Game.town.decorations[fire + Vector2i(d[0], d[1])] = d[2]
 		Game.town.learned = {"paving": true, "signposts": true}
 		Game.town.unlock()
 		Game.town.settle(99)
@@ -67,7 +69,7 @@ func _run(out: String, screen: String) -> void:
 		Game.sharpened = {"sword": 2}
 		Game.inside = {"forge": "blacksmith", "talk": "tavern"}.get(screen, screen)
 		screen = {"forge": "forge", "talk": "talk"}.get(screen, "interior")
-	var scene: String = {"forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town"}.get(screen, screen)
+	var scene: String = {"forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
 	await _frames(8)
 	var s = get_tree().current_scene
@@ -165,11 +167,29 @@ func _run(out: String, screen: String) -> void:
 		"bridge":
 			await _stand(Vector3(30, 0.5, 3))
 		"cave":
-			await _stand(Vector3(1.5, 0.5, -28))
+			await _stand(Vector3(1.5, 0.5, -13))
 		"hill":
 			await _stand(Vector3(-36, 8, -8))
-		"panel":
+		"decor":
+			for v: Villager in s._crowd._walkers.values():
+				v.begin(true, 0.0)
+				v._dress()
+				v.visible = true
+				v.position = s._crowd.on_ground(s._crowd._start())
+			s.hero.position = Vector3(40, 0, 60)
+			for i in 1200: # Until the bench and the fountain are both in use.
+				for v: Villager in s._crowd._walkers.values():
+					v._process(0.05)
+				var kinds: Array = s._crowd._walkers.values().filter(func(v: Villager): return v._busy and v._wait > 3.0).map(func(v: Villager): return v.stop.kind)
+				if i > 200 and "bench" in kinds and "fountain" in kinds:
+					break
+			s._camera.offset *= 0.75
+			await _stand(Vector3(-1.2, 0, 5.2))
+			await _seconds(1.6)
+		"panel", "decorating":
 			s.start_building()
+			if screen == "decorating":
+				s.choose_tool("bench")
 			await get_tree().create_timer(1.0).timeout
 		"unlock":
 			for x in range(1, 5):
@@ -190,7 +210,7 @@ func _run(out: String, screen: String) -> void:
 			await _stand(Vector3(3, 0, 4))
 		"camp":
 			await _stand(Vector3(0, 0, -4))
-	if screen in ["town", "bridge", "cave", "hill"]:
+	if screen in ["town", "bridge", "cave", "hill", "decor"]:
 		s._banner.visible = false # So that it doesn't cover the view.
 	if not screen in ["fight", "warriors", "mages", "whirl", "bolt", "frost", "star"]:
 		await _frames(3)

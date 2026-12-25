@@ -8,13 +8,14 @@ const SKIRT := 3.5 # How far the ground takes to rise or fall to a building's le
 const EDGE_WALL := 5.0 # Height of the invisible wall around the map and the river.
 const WALK_MARGIN := 5.0 # How far past the buildable land the hero can go.
 const CHUNK := 24.0
+const LEVELLED: Array[String] = ["fountain", "bench"] # Decorations that need level ground.
 
 ## The first map's area is a clearing: no trees or boulders, so there is always easy room to build.
-const CLEARING := Rect2(-24, -36, 48, 55)
+const CLEARING := Rect2(-24, -21, 48, 40)
 
 const GRASS_TINTS: Array[Color] = [Color("7f9a3f"), Color("8ea447"), Color("a5a854"), Color("6f8f3c")]
 const REED_TINTS: Array[Color] = [Color("8d9c50"), Color("a8a35c"), Color("738f48")]
-const CAVE_FLOOR := Rect2(-2, -38, 4, 5.2) # No grass grows in the mouth of the cave.
+const CAVE_FLOOR := Rect2(-2, TownLand.CAVE.z - 4.5, 4, 5.2) # No grass grows in the mouth of the cave.
 const PETALS: Array[Color] = [Color("e8e2d0"), Color("d9b84a"), Color("a98bc9"), Color("c96a5a")]
 
 static var _natural := PackedFloat32Array() # Worked out once, as the land never changes.
@@ -31,6 +32,7 @@ var _tiles: Image
 var _tiles_texture: ImageTexture
 var _roads := {}
 var _buildings := {}
+var _decorations := {}
 var _decor := {} # Tile -> what stands there, as [MultiMesh, index, Transform3D, CollisionShape3D or null]
 var _rng := RandomNumberGenerator.new()
 var _trunks := StaticBody3D.new()
@@ -113,8 +115,15 @@ func show_town(town: TownLayout, everything := false) -> void:
 		if _roads.has(tile) != town.roads.has(tile):
 			changed[tile] = true
 	_roads = town.roads.duplicate()
+	for tile: Vector2i in _decorations.keys() + town.decorations.keys():
+		if _decorations.get(tile, "") != town.decorations.get(tile, ""):
+			changed[tile] = true
+			var kinds := [_decorations.get(tile, ""), town.decorations.get(tile, "")]
+			everything = everything or kinds.any(func(k: String): return k in LEVELLED)
+	var level := everything
+	_decorations = town.decorations.duplicate()
 	_material.set_shader_parameter("paved", 1.0 if town.knows("paving") else 0.0)
-	if town.buildings != _buildings:
+	if town.buildings != _buildings or level:
 		_buildings = town.buildings.duplicate()
 		_level_ground()
 		everything = true
@@ -138,7 +147,7 @@ func _paint_tile(tile: Vector2i, town: TownLayout) -> void:
 
 ## Moves decor on a tile to the ground's height, or hides it if something was built there.
 func _place_decor(tile: Vector2i, town: TownLayout) -> void:
-	var hidden := town.is_road(tile) or town.building_at(tile) != ""
+	var hidden := town.is_road(tile) or town.building_at(tile) != "" or town.decorations.has(tile)
 	for d: Array in _decor.get(tile, []):
 		var where: Transform3D = d[2]
 		where.origin.y += ground(where.origin.x, where.origin.z)
@@ -153,9 +162,15 @@ func _place_decor(tile: Vector2i, town: TownLayout) -> void:
 func _level_ground() -> void:
 	_heights = _natural.duplicate()
 	var pads := []
+	var plots := [] # The middle of each, and half its width.
 	for kind: String in _buildings:
-		var middle := TownLayout.building_center(_buildings[kind])
-		var half := Vector2.ONE * (TownLayout.FOOTPRINT * TownLand.TILE / 2)
+		plots.append([TownLayout.building_center(_buildings[kind]), TownLayout.FOOTPRINT * TownLand.TILE / 2])
+	for tile: Vector2i in _decorations:
+		if _decorations[tile] in LEVELLED:
+			plots.append([TownLayout.tile_center(tile), TownLand.TILE / 2])
+	for plot: Array in plots:
+		var middle: Vector3 = plot[0]
+		var half: Vector2 = Vector2.ONE * plot[1]
 		var level := 0.0
 		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2.ZERO]:
 			level += TownLand.height(middle.x + corner.x * half.x, middle.z + corner.y * half.y) / 5.0

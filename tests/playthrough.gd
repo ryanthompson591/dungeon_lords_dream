@@ -193,9 +193,9 @@ func _simple_dungeon(kinds: Array) -> void:
 
 
 func _into_cave() -> void:
-	if get_tree().current_scene.hero.position.z > -10:
-		await _walk(Vector3(3.5, 0, -10))
-	await _walk(Vector3(1, 0, -29.5))
+	if get_tree().current_scene.hero.position.z > -6:
+		await _walk(Vector3(3.5, 0, -6))
+	await _walk(TownLand.CAVE + Vector3(1, 0, 4))
 	await _tap(KEY_E)
 	await _scene("Crawl")
 
@@ -467,17 +467,65 @@ func _people() -> void:
 	town.start_building()
 	_expect("tavern" in town._panel.tools(), "the tavern is in the build panel now")
 	town.stop_building()
+	town.start_building()
+	await _click(town._panel.tabs["Decorations"].get_global_rect().get_center())
+	_expect(town._panel.tools() == ["road", "fountain", "tree", "sign", "bench", "erase"] and town.tool == "fountain", "decorations have their own tab")
+	var before := Game.gold
+	var spots := {"fountain": Vector2i(4, 1), "tree": Vector2i(1, 1), "sign": Vector2i(7, 0), "bench": Vector2i(4, -1)}
+	await _seconds(0.3)
+	for kind: String in spots:
+		await _click(town._panel.buttons[kind].get_global_rect().get_center())
+		await _click(_on_town(spots[kind]))
+		_expect(Game.town.decorations.get(TownLayout.CAMPFIRE + spots[kind], "") == kind, "a %s is put down" % kind)
+	_expect(Game.gold == before - 58, "decorations are paid for")
+	await _click(_on_town(spots.sign), MOUSE_BUTTON_RIGHT)
+	_expect(Game.gold == before - 53 and Game.town.decorations.size() == 3, "clearing one gives the gold back")
+	await _click(town._panel.buttons["sign"].get_global_rect().get_center())
+	await _click(_on_town(spots.sign))
+	town.choose_tool("bench")
+	await _tap(KEY_1)
+	_expect(town.tool == "road" and town._panel.after("fountain", -1) in TownLayout.BUILDINGS and town._panel.after("erase", 1) == "road", "keys and shoulder buttons go through both tabs")
+	town.stop_building()
+
+	# Twenty minutes of village life, as fast as it will go.
+	town.hero.position = TownLand.CAVE + Vector3(0, 0, 4)
+	var walkers: Array = town._crowd._walkers.values()
+	var fine: Dictionary = Game.town.joined_roads()
+	fine[TownLayout.CAMPFIRE] = true
 	var strayed := 0
-	var moved := {}
-	var joined: Dictionary = Game.town.joined_roads()
-	joined[TownLayout.CAMPFIRE] = true
-	for i in 60 * 60:
-		await get_tree().process_frame
-		for v: Villager in town._crowd._walkers.values():
-			strayed += int(not joined.has(TownLayout.tile_at(v.position)))
-			moved[v] = moved.get(v, 0.0) + int(v._anim.current_animation == "Walking_A")
-	_expect(strayed == 0, "villagers keep to the roads for a minute")
-	_expect(moved.values().min() > 60, "all of them walk about")
+	var outside := 0
+	var came_out := {}
+	var used := {}
+	const STEPS := 20 * 60 * 20
+	for i in STEPS:
+		for v: Villager in walkers:
+			v._process(1.0 / 20)
+			if v.indoors:
+				continue
+			outside += 1
+			came_out[v] = true
+			if v._busy:
+				used[v.stop.kind] = used.get(v.stop.kind, 0) + 1
+			var tile := TownLayout.tile_at(v.position)
+			strayed += int(v.stop.is_empty() and v._last_stop != tile and not fine.has(tile) and Game.town.building_at(tile) != v.person.home)
+	var share := float(outside) / STEPS / walkers.size()
+	_expect(share > 0.15 and share < 0.25, "people are outside a fifth of the time (%.2f)" % share)
+	_expect(came_out.size() == walkers.size(), "everyone comes out now and then")
+	_expect(used.size() == 4, "they use every kind of decoration: %s" % used)
+	_expect(strayed == 0, "and otherwise keep to the roads (%d)" % strayed)
+
+	# Walking past someone.
+	var v: Villager = walkers[0]
+	v._come_out()
+	v.person.says = ["Mind the goose."]
+	v._spoken = false
+	town.hero.position = v.position + Vector3(0, 0, 2)
+	town._crowd._hush = 0.0
+	await _frames(3)
+	var bubbles: Array = town._crowd._bubbles.get_children()
+	_expect(v._spoken and bubbles.size() == 1 and bubbles[0].find_children("*", "Label", true, false)[0].text == "Mind the goose.", "someone speaks as the hero walks by")
+	await _seconds(6)
+	_expect(town._crowd._bubbles.find_children("*", "Label", true, false).all(func(l: Label): return l.text != "Mind the goose."), "the words fade")
 	await _tap(KEY_T)
 	_expect(town._screen.visible and get_tree().paused, "T opens the town screen")
 	await _click(town._screen.tabs["Tech tree"].get_global_rect().get_center())
@@ -506,7 +554,7 @@ func _land() -> void:
 		var floor_y: float = TownLand.deck_height(hero.position.x) if TownLand.bridge_rect().has_point(Vector2(hero.position.x, hero.position.z)) else town.land.ground(hero.position.x, hero.position.z)
 		worst = maxf(worst, absf(hero.position.y - floor_y))
 	_expect(worst < 0.2, "the hero's feet stay on the ground (off by %.2f m at most)" % worst)
-	for push: Array in [[Vector3(26, 0, 10), Vector3.RIGHT], [Vector3(26, 0, 6), Vector3(1, 0, -0.4)], [Vector3(0, 0, -28), Vector3(0.6, 0, -1)], [Vector3(-60, 0, 5), Vector3.LEFT], [Vector3(-10, 0, 59), Vector3.BACK]]:
+	for push: Array in [[Vector3(26, 0, 10), Vector3.RIGHT], [Vector3(26, 0, 6), Vector3(1, 0, -0.4)], [Vector3(0, 0, -13), Vector3(0.6, 0, -1)], [Vector3(-60, 0, 5), Vector3.LEFT], [Vector3(-10, 0, 74), Vector3.BACK]]:
 		hero.position = push[0]
 		town._free_hero()
 		for i in 240:

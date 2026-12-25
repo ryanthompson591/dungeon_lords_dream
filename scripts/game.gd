@@ -429,6 +429,9 @@ func load_game() -> bool:
 		return true
 	phase = data.phase
 	town = TownLayout.from_data(data.town)
+	gold += town.refund
+	if town.refund > 0:
+		town_message = "The campfire is closer to the dungeon now. What no longer fit was cleared, and you got %d gold back." % town.refund
 	gear = data.gear
 	equipped.merge(data.equipped, true) # Older saves have no armor slot.
 	for id: String in data.sharpened:

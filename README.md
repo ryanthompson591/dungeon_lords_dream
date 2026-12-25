@@ -59,7 +59,9 @@ own house or at the inn.
 - `scripts/hero.gd` and `scripts/monster.gd`: speed, health and attack timing. Each monster's numbers are in the
   Inspector on its scene in `scenes/monsters`. `scripts/boss.gd` has the bosses' special attacks.
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
-- `scripts/town_layout.gd`: the town's size, buildings, their prices and the road price.
+- `scripts/town_layout.gd`: the town's size, buildings, decorations, their prices and the road price.
+- `scripts/small_talk.gd`: what townsfolk say when the hero walks past. Give a person in `Game.town.people` a
+  `"says"` list and they say those lines instead. `scripts/villager.gd` has how long they stay in and what they stop for.
 - `scripts/townsfolk.gd`: the residents' jobs and names. `scripts/town_tech.gd`: the tech tree, which
   unlocks buildings and holds what the town can learn.
 - `scripts/town_land.gd`: the town's hills, river and bridge. `scripts/town_scenery.gd` draws them and scatters the

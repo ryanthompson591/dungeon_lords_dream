@@ -22,9 +22,17 @@ static func make(model: Node3D, pixels: int, from: Vector3, view: Rect2) -> Mode
 	return icon
 
 
-## A building, seen from the front and above, fitted to the picture.
+## A building or decoration, seen from the front and above, fitted to the picture.
 static func of_building(kind: String, pixels: int) -> ModelIcon:
-	var model: Node3D = load(TownLayout.PIECES % kind).instantiate()
+	var model: Node3D = load(Decoration.model_path(kind)).instantiate()
+	if kind == "tree":
+		var leaves := ShaderMaterial.new()
+		leaves.shader = preload("res://scripts/scenery.gdshader")
+		leaves.set_shader_parameter("grass", preload("res://assets/ground/grass.png"))
+		leaves.set_shader_parameter("rock", preload("res://assets/ground/rock.png"))
+		leaves.set_shader_parameter("hero", Vector3.DOWN * 1000.0) # Nobody stands behind it.
+		for m: MeshInstance3D in Fx.meshes(model):
+			m.material_override = leaves
 	var box := AABB()
 	for m: MeshInstance3D in Fx.meshes(model):
 		box = box.merge(m.get_aabb())
