@@ -128,13 +128,14 @@ def shade_of(tone, *k):
     return "".join("%02x" % min(255, int(int(tone[i:i + 2], 16) * v)) for i, v in zip((0, 2, 4), k))
 
 
-def face(tone, iris="53321c", brows="2c1b13", stubble=.40, brow=1.0, lips=None, age=0.0, mood=0.0):
-    """Painted features to suit a skin tone. brow is how heavy the brows are, age adds lines, mood above 0 lifts the brows' outer ends."""
+def face(tone, iris="53321c", brows="2c1b13", stubble=.40, brow=1.0, lips=None, age=0.0, mood=0.0, asleep=False):
+    """Painted features to suit a skin tone. brow is how heavy the brows are, age adds lines, mood above 0 lifts the brows' outer ends.
+    asleep closes the eyes."""
     blush, lid, mouth = shade_of(tone, .84, .71, .70), shade_of(tone, .68, .57, .61), lips or shade_of(tone, .75, .58, .65)
-    return lambda p, n, c: face_paint(p, n, c, blush, lid, mouth, iris, brows, stubble, brow, age, mood)
+    return lambda p, n, c: face_paint(p, n, c, blush, lid, mouth, iris, brows, stubble, brow, age, mood, asleep)
 
 
-def face_paint(p, n, c, blush="9c5d40", crease="7d4b38", mouth="8b4c3c", iris="53321c", brows="2c1b13", stubble=.40, heavy=1.0, age=0.0, mood=0.0):
+def face_paint(p, n, c, blush="9c5d40", crease="7d4b38", mouth="8b4c3c", iris="53321c", brows="2c1b13", stubble=.40, heavy=1.0, age=0.0, mood=0.0, asleep=False):
     q = p - FACE
     m = mirror(q)
     x, y, z = m.T
@@ -157,6 +158,10 @@ def face_paint(p, n, c, blush="9c5d40", crease="7d4b38", mouth="8b4c3c", iris="5
     c = tint(c, crease, smoothstep(.022, .014, np.abs(dx)) * smoothstep(.004, .001, np.abs(y - low + .004)) * front * .35)
     soft = .0007
     inside = smoothstep(-soft, soft, lid - y) * smoothstep(-soft, soft, y - low) * front
+    if asleep:  # Lids down: only the lashes show, lying along the lower lid.
+        inside = inside * 0
+        c = tint(c, crease, smoothstep(.024, .014, np.abs(dx)) * smoothstep(.0, -.008, y - .004) * smoothstep(-.012, -.006, y) * front * .30)
+        lid = low + .0012
     c = tint(c, "efe6d6", inside)
     # The gaze is level: both irises sit a touch inward and tuck under the lid.
     r = np.hypot(dx + .0012, y - .0022)

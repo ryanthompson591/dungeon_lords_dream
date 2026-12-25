@@ -53,6 +53,12 @@ def gown(p):
     return out
 
 
+def torso_and_arms(p):
+    """For trimmings that are partly on the body and partly on the sleeves."""
+    on = (np.abs(p[:, 0]) > .4).astype(F)
+    return add(scale(torso(p), 1 - on), scale(arms(p), on))
+
+
 def robe_bones(p):
     on = smoothstep(.13, .22, np.abs(p[:, 0])) * (p[:, 1] > 1.12)
     return add(scale(gown(p), 1 - on), scale(arms(p), on))
@@ -554,6 +560,76 @@ def person(tone, features, hair_color, *hairs, jaw=1.0, nose=1.0, lips=1.0, neck
 SLIM = dict(wide=.90, deep=.90, arm=.86)
 BIG = dict(wide=1.16, deep=1.18, arm=1.22)
 
+
+# Laura, the hero's wife, as she is in the cutscenes
+
+def loose_hair():
+    """Parted in the middle and fallen out of its bun, down past the shoulders."""
+    rng = np.random.default_rng(61)
+    locks = []
+    for angle in np.arange(74, 290, 13):
+        locks.append(fall(angle + rng.uniform(-4, 4), -.150 - .070 * (1 - abs(angle - 180) / 110) + rng.uniform(-.02, .02), rng.uniform(.019, .025), .002, rng.uniform(-14, 14), rng.uniform(.004, .018)))
+    for angle in np.arange(80, 285, 22):
+        locks.append(fall(angle + rng.uniform(-6, 6), rng.uniform(-.13, -.05), rng.uniform(.018, .023), .010, rng.uniform(-22, 22), rng.uniform(.006, .020)))
+    for side in (-1, 1):  # The front hair sweeps from the parting over the temples
+        for angle, tip, width, turn in ((6, -.020, .013, 72), (14, -.055, .016, 66), (26, -.095, .018, 58), (42, -.130, .019, 44), (60, -.150, .020, 26)):
+            locks.append(fall(side * angle, tip + rng.uniform(-.012, .012), width, .007, side * turn, .008))
+    shape = mane(locks)
+    return lambda p: shape(p) + .0018 * np.sin((p[:, 0] + .5 * p[:, 2]) * 420 + 4 * noise(p, 12, 62))
+
+
+def open_hands(p):
+    """Hands at rest, the fingers a little curled."""
+    q = mirror(p)
+    d = join(.03, cone(q, (.52, ARM_Y, 0), (.66, ARM_Y, 0), .040, .036), cone(q, (.66, ARM_Y, 0), (WRIST + .01, ARM_Y, 0), .036, .025))
+    d = join(.025, d, ellipsoid(q, (HAND + .030, ARM_Y - .006, 0), (.052, .021, .042)))
+    for i, long in enumerate((.070, .082, .076, .058)):
+        z = .030 - i * .020
+        d = join(.005, d, path(q, [(.868, ARM_Y - .002, z * .95), (.905, ARM_Y - .006, z * 1.05), (.905 + long * .55, ARM_Y - .016, z * 1.05), (.905 + long, ARM_Y - .034, z)], [.0115, .0110, .0100, .0080]))
+    return join(.010, d, path(q, [(.800, ARM_Y - .008, .026), (.845, ARM_Y - .018, .052), (.885, ARM_Y - .028, .058)], [.015, .013, .0095]))
+
+
+def lace(shape):
+    """A cream frill lying round the neckline of a bodice, and at the ends of its sleeves."""
+    def f(p):
+        a = np.arctan2(p[:, 0], p[:, 2] - .02)
+        r = length((p - vec(0, 1.405, .030)) * vec(1, .62, .92))
+        collar = np.maximum(np.maximum(np.abs(shape(p) - .006) - .006, r - .118 - .006 * np.abs(np.sin(a * 11))), 1.27 - p[:, 1])
+        q = mirror(p)
+        out = np.hypot(q[:, 1] - ARM_Y, q[:, 2])
+        b = np.arctan2(q[:, 1] - ARM_Y, q[:, 2])
+        cuff = np.maximum(np.abs(out - .038 - .10 * np.maximum(0, q[:, 0] - .655) - .003 * np.sin(b * 9)) - .005, np.abs(q[:, 0] - .672) - .022 - .004 * np.abs(np.sin(b * 6)))
+        return np.minimum(collar, cuff) * .8
+    return f
+
+
+def lace_paint(p, n, c):
+    a = np.arctan2(p[:, 0], p[:, 2] - .02) * .11
+    k = np.where(np.abs(p[:, 0]) > .4, np.sin(np.arctan2(p[:, 1] - ARM_Y, p[:, 2]) * 24) * np.sin(p[:, 0] * 520), np.sin(a * 520) * np.sin(length(p - vec(0, 1.405, .03)) * 520))
+    return tint(c, "5c4a44", smoothstep(.45, .8, k) * .55)
+
+
+def grey_wool(p, n, c):
+    c = weave(p, c, .10)
+    a = np.arctan2(p[:, 0], p[:, 2] + .02)
+    hem = 1.03 + .55 * np.abs(p[:, 0]) + .045  # Darker between the tassels along the edge
+    c = tint(c, "35302f", smoothstep(.2, .7, np.sin(a * 90)) * smoothstep(.012, -.004, p[:, 1] - hem) * .7)
+    return tint(c, "8f8c8a", smoothstep(.2, .8, noise(p, 60, 63)) * .25)
+
+
+def thick(shape, by):
+    return lambda p: shape(p) - by
+
+
+PLUM = "4b2935"
+PATCHES = (((-.17, .36, .20), (.036, .042), 8, "7d6238"), ((-.10, .20, .24), (.040, .034), -12, "474c54"), ((.16, .28, .22), (.032, .044), 10, "6a3626"), ((.06, .46, .20), (.030, .032), -5, "7d6238"))
+
+# More layers for those who can take something off: the parts, faces and texture size.
+EXTRAS = {"laura": {
+    "Skirt": ([Part(long_skirt, cloth(PLUM, mended(hem_band("3c1a28", .10, .008), *PATCHES)), gown), Part(fit(rope_belt, .96), leather("4a3222"), gown), Part(small_boots, leather("5a4230"), legs, .7)], 2600, 512),
+    "Shawl": ([Part(thick(fit(shawl, 1.10, 1.28), .006), cloth("76726f", grey_wool, dirt=.3), cape)], 2600, 512),
+}}
+
 # Name: size against the hero, stoop (degrees), parts, and the top of the model if it is taller than a head.
 PEOPLE = {
     "smith": (1.03, {"spine": 3, "chest": 3, "head": -5}, [
@@ -608,6 +684,12 @@ PEOPLE = {
         Part(fit(shawl, 1.06, 1.24), cloth("74402e", checked("d0a05a")), cape),
         Part(fit(apron(.42, .100, 1.0, .024, straps=False), .95), cloth("a1957a", stained), gown),
         Part(small_boots, leather("4a3020"), legs, .6),
+    ]),
+    "laura": (.945, {"spine": 1, "chest": 1, "head": -3}, [
+        *person("cba088", dict(brows="17110f", stubble=0, brow=.62, mood=.1, iris="3a2a24", lips="a8685f", asleep=True), "17131a", loose_hair(), jaw=.82, nose=.80, lips=1.15, neck=.78, arms_=open_hands),
+        Part(bust(fit(shirt, .86, .82, .84), .92), cloth(PLUM), torso),
+        Part(fit(jacket_sleeves, .86, .86, .94), cloth(PLUM), arms),
+        Part(lace(bust(fit(shirt, .86, .82, .84), .92)), paint("b9ab90", wear=.4, dirt=.5, blotch=.06, extra=lace_paint), torso_and_arms),
     ]),
     "elder": (.96, {"spine": 8, "chest": 8, "head": -15}, [
         *person("c79a78", dict(brows="b9b2a4", stubble=.1, brow=1.4, iris="5a6a70", age=.9), "9a9488", mane(crop(15, -.070, .018, -.008, .085)), beard(.20, 1.1, 8), nose=1.3, neck=.9),
@@ -750,7 +832,8 @@ if __name__ == "__main__":
     hero.CACHE = os.path.join(hero.CACHE, "..", "villagers")
     for name in [a for a in sys.argv[1:] if a in PEOPLE] or PEOPLE:
         size, stoop, parts, *top = PEOPLE[name]
-        layer = {name.title().replace("_", ""): (parts, FACES, TEXTURE, *(top or [1.90]), 1.47)}
+        layer = {name.title().replace("_", ""): (parts, FACES, TEXTURE, *(top or [1.90]), 1.47), **EXTRAS.get(name, {})}
         if "assemble" not in sys.argv:
-            hero.prepare(next(iter(layer)), "quick" in sys.argv, layer)
+            for one in layer:
+                hero.prepare(one, "quick" in sys.argv, layer)
         hero.build(os.path.join(ASSETS, name + ".glb"), layer, MOVES, stoop, size, .5 if any(part.bones in (gown, robe_bones) for part in parts) and name != "corvin" else .7)

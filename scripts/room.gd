@@ -108,7 +108,13 @@ func _tavern() -> void:
 
 func _house() -> void:
 	_shell(Vector2(10, 8), paint(2, Color("9c8767")), _wood)
-	_bed(Vector3(-3.4, 0, -2.4), Color("7c2f35"))
+	if Game.laura_home:
+		_bed(Vector3(-3.4, 0, -2.4), Color.TRANSPARENT)
+		var laura := Sleeper.new(Townsfolk.model_of("laura"), ["Skirt", "Shawl"])
+		laura.position = Vector3(-3.4, 0, -2.4)
+		add_child(laura)
+	else:
+		_bed(Vector3(-3.4, 0, -2.4), Color("7c2f35"))
 	_hearth(Vector3(1.6, 0, -3.55))
 	_rug(Vector3(0.6, 0, 0.6), Vector2(3.6, 2.2), Color("6b3038"))
 	_table(Vector3(3.6, 0, 0.4), Vector2(1.3, 1.9))
@@ -292,13 +298,15 @@ func _table(at: Vector3, top: Vector2) -> void:
 	_solid(at + Vector3.UP * 0.5, Vector3(top.x, 1, top.y))
 
 
+## With no colour, whoever lies in it brings their own blanket and pillow.
 func _bed(at: Vector3, cover: Color) -> void:
 	box(at + Vector3(0, 0.15, 0), Vector3(1.6, 0.3, 2.7), _wood)
 	box(at + Vector3(0, 0, -1.35), Vector3(1.75, 1.25, 0.14), _upright)
 	box(at + Vector3(0, 0, 1.35), Vector3(1.75, 0.7, 0.14), _upright)
-	box(at + Vector3(0, 0.45, 0), Vector3(1.45, 0.2, 2.5), cloth(Color("cfc3a5")))
-	box(at + Vector3(0, 0.5, 0.35), Vector3(1.56, 0.2, 1.8), cloth(cover))
-	box(at + Vector3(0, 0.64, -0.95), Vector3(1.0, 0.16, 0.5), cloth(Color("e6dec8")))
+	box(at + Vector3(0, 0.45, 0), Vector3(1.45, 0.2, 2.5), cloth(Color("b3a78b")))
+	if cover.a > 0:
+		box(at + Vector3(0, 0.5, 0.35), Vector3(1.56, 0.2, 1.8), cloth(cover))
+		box(at + Vector3(0, 0.64, -0.95), Vector3(1.0, 0.16, 0.5), cloth(Color("e6dec8")))
 	_solid(at + Vector3.UP * 0.5, Vector3(1.7, 1, 2.8))
 
 

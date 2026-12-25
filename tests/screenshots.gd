@@ -58,7 +58,7 @@ func _run(out: String, screen: String) -> void:
 		Game.town.settle(99)
 		if screen.begins_with("path"):
 			Game.level = 5
-	if screen in ["blacksmith", "forge", "tavern", "talk", "house", "inn", "church", "guild", "cottage"]:
+	if screen in ["blacksmith", "forge", "tavern", "talk", "house", "laura", "laura_close", "inn", "church", "guild", "cottage"]:
 		var fire := TownLayout.CAMPFIRE
 		for x in range(0, 15):
 			Game.town.roads[fire + Vector2i(x, 1)] = true
@@ -69,9 +69,11 @@ func _run(out: String, screen: String) -> void:
 		Game.gain_item("chain")
 		Game.gain_item("greatsword")
 		Game.sharpened = {"sword": 2}
-		Game.inside = {"forge": "blacksmith", "talk": "tavern"}.get(screen, screen)
-		screen = {"forge": "forge", "talk": "talk"}.get(screen, "interior")
-	var scene: String = {"burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
+		if screen.begins_with("laura"):
+			Game.laura_home = true
+		Game.inside = {"laura": "house", "laura_close": "house", "forge": "blacksmith", "talk": "tavern"}.get(screen, screen)
+		screen = {"forge": "forge", "talk": "talk", "laura_close": "laura_close"}.get(screen, "interior")
+	var scene: String = {"burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
 	await _frames(8)
 	var s = get_tree().current_scene
@@ -146,6 +148,13 @@ func _run(out: String, screen: String) -> void:
 			await _stand(DungeonView.tile_center(Vector2i(15, 15) + off))
 			await get_tree().create_timer(0.5).timeout
 		"interior":
+			await _seconds(1.2)
+		"laura_close":
+			s.set_process(false)
+			s._camera.target = null
+			s._camera.set_process(false)
+			s._camera.set_physics_process(false)
+			s._camera.look_at_from_position(Vector3(-1.9, 2.9, -1.4), Vector3(-3.4, 0.8, -2.7))
 			await _seconds(1.2)
 		"forge":
 			s._hold()
