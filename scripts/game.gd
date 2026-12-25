@@ -53,9 +53,9 @@ var found_this_run: Array = [] # Gear that is lost if the hero dies before leavi
 var potions_this_run := 0
 
 ## What has happened in the dungeon since the hero last slept. He can come and go, and it stays as he left it.
-## slain: tile -> how many of what stood there are dead. burning_slain: the same, in the burning town. opened: tiles of opened chests. doors: tiles of open doors. wounds: hitpoints lost.
+## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. doors: tiles of open doors. wounds: hitpoints lost.
 ## ally_wounds: the same for each ally.
-const FRESH_DAY := {"slain": {}, "burning_slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "ally_wounds": {}, "visits": 0, "fell": false}
+const FRESH_DAY := {"slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "ally_wounds": {}, "visits": 0, "fell": false}
 var today := FRESH_DAY.duplicate(true)
 
 var phase := "dream" # The scene to resume: dream, crawl or town.
@@ -308,7 +308,21 @@ func wake_up() -> void:
 	from_cave = false
 	from_south = false
 	town_message = "Morning. The cave to the north is deeper than it was last night." + town_message
-	_enter("town", "You wake.")
+	if lord_is_coming():
+		change_scene("res://scenes/lord.tscn", "You wake.")
+	else:
+		_enter("town", "You wake.")
+
+
+## He comes once, on the morning after there is an open inn and a boss in the dungeon. Laura is with the hero in that
+## cutscene, so it also waits until she is home.
+func lord_is_coming() -> bool:
+	return not town.lord_visited and laura_home and town.has_open("inn") and layout.things.values().any(DungeonLayout.is_boss)
+
+
+func see_off_lord() -> void:
+	town.lord_visited = true
+	_enter("town", "")
 
 
 ## Why the hero can't go into the dungeon now, or "".

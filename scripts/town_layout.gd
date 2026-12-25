@@ -51,6 +51,7 @@ var decorations := {} # Vector2i -> kind
 var people: Array = [] # See Townsfolk.
 var learned := {} # Lesson in TownTech.ALL -> true
 var unlocked := {"cottage": true, "house": true} # Kinds of building that can be built. They never lock again.
+var lord_visited := false # The lord has come and gone, which lets the guild unlock.
 var arrived: Array = [] # Whoever moved in last night, for the town to announce. Not saved.
 var refund := 0 # Gold owed for what no longer fits on the map after loading an older save.
 var _next_id := 1
@@ -309,7 +310,7 @@ func new_day() -> int:
 # --- Saving ------------------------------------------------------------------
 
 func to_data() -> Dictionary:
-	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "decorations": [], "paid": paid, "people": people, "learned": learned.keys(), "unlocked": unlocked.keys(), "next_id": _next_id}
+	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "decorations": [], "paid": paid, "people": people, "learned": learned.keys(), "unlocked": unlocked.keys(), "lord_visited": lord_visited, "next_id": _next_id}
 	for t: Vector2i in roads:
 		data.roads.append([t.x, t.y])
 	for kind: String in buildings:
@@ -345,6 +346,7 @@ static func from_data(data: Dictionary) -> TownLayout:
 	if not data.has("people"):
 		out.settle(out.places().size())
 	out._drop_what_does_not_fit()
+	out.lord_visited = data.get("lord_visited", false)
 	for kind: String in data.get("unlocked", []):
 		out.unlocked[kind] = true
 	for key: String in out.buildings:

@@ -206,7 +206,7 @@ func _show_tech(id: String, town: TownLayout) -> void:
 	var building := TownTech.is_building(id)
 	var has := TownTech.has(id, town)
 	var ready := has or (not building and TownTech.why_not(id, town, Game.gold) == "")
-	var state := "%d residents" % step.people
+	var state: String = "Locked" if step.has("story") else "%d residents" % step.people
 	if has:
 		state = ("Built" if town.has_any(id) else "Unlocked") if building else "Learned"
 	elif not building:
