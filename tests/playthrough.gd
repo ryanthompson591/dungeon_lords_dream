@@ -1012,6 +1012,13 @@ func _burning() -> void:
 	await _cursor_to(_at(15, 10))
 	await _tap(KEY_SPACE)
 	_expect(not "cinderbone" in Game.layout.things.values() and "locked" in dream._hint.text, "Cinderbone can't be placed before it is beaten")
+	dream.choose_tool("captain")
+	await _tap(KEY_SPACE)
+	_expect(not "captain" in Game.layout.things.values() and "locked" in dream._hint.text, "nor can any other boss")
+	Game.layout.things[_at(15, 10)] = "captain"
+	Game.save_game()
+	_expect(Game.load_game() and "captain" in Game.layout.things.values(), "but one already placed in a save stays")
+	Game.layout.things.erase(_at(15, 10))
 	# There by the path, and out again by the gate.
 	await _arrive_in_town()
 	var day := Game.day
@@ -1082,7 +1089,7 @@ func _burning() -> void:
 	await _scene("Town")
 	_expect(Game.laura_home and Game.day == day + 1, "then she is home, and so is he")
 	home = get_tree().current_scene
-	_expect(Game.town.unlocked.has("inn") and home._banner.visible and "Cinderbone can be placed" in home._hud._message.text, "the inn unlocks, with an announcement, and so does the boss")
+	_expect(Game.town.unlocked.has("inn") and home._banner.visible and "Boss monsters can be placed" in home._hud._message.text, "the inn unlocks, with an announcement, and so does the boss")
 	Game.town.unlocked.erase("inn")
 	Game.town.laura_saved = false
 	Game.save_game() # As a save from before the inn waited for her.
@@ -1103,6 +1110,7 @@ func _burning() -> void:
 	await _cursor_to(_at(15, 10))
 	await _tap(KEY_SPACE)
 	_expect("cinderbone" in Game.layout.things.values(), "now it can be placed")
+	_expect(["captain", "archmage", "king"].all(func(k: String): return not DungeonLayout.is_locked(k, Game.laura_home)), "and so can every other boss")
 	Game.enter_dungeon()
 	await _scene("Crawl")
 	_expect(get_tree().get_nodes_in_group("enemies").any(func(m): return m is Cinderbone), "it waits in his own dungeon")

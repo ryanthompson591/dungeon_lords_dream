@@ -378,7 +378,7 @@ func south_path_is_open() -> bool:
 
 
 func burning_town_is_beaten() -> bool:
-	return not DungeonLayout.is_locked("cinderbone", bosses_beaten)
+	return "cinderbone" in bosses_beaten
 
 
 ## The first time, a cutscene leads there. If the boss is already beaten, only the end of the story is left to see.
@@ -407,7 +407,7 @@ func rescue_laura() -> void:
 func bring_laura_home() -> void:
 	laura_home = true
 	town.laura_saved = true
-	town_message = "%s can be placed in your dungeon now." % DungeonLayout.MONSTERS.cinderbone.name
+	town_message = "Boss monsters can be placed in your dungeon now."
 	return_from_burning_town()
 
 

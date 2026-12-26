@@ -100,12 +100,12 @@ func choose_tool(which: String) -> void:
 
 
 func _locked_words() -> String:
-	return "%s is locked. Beat it in the burning town first." % DungeonLayout.MONSTERS[tool].name
+	return "%s is locked. Beat the burning town first: the path south opens at level 5, once you have a house." % DungeonLayout.MONSTERS[tool].name
 
 
 ## What the chosen monster is worth, which depends on how deep the cursor is.
 func _show_monster_tip() -> void:
-	if DungeonLayout.is_locked(tool, Game.bosses_beaten):
+	if DungeonLayout.is_locked(tool, Game.laura_home):
 		_tip.text = _locked_words()
 		return
 	var it: Dictionary = DungeonLayout.MONSTERS[tool]
@@ -131,7 +131,7 @@ func use_tool() -> void:
 
 
 func _why_not() -> String:
-	if DungeonLayout.is_locked(tool, Game.bosses_beaten):
+	if DungeonLayout.is_locked(tool, Game.laura_home):
 		return _locked_words()
 	if tool == DIG:
 		return Game.layout.why_not_dig(cursor, Game.reverie)
@@ -348,10 +348,13 @@ func _build_ui() -> void:
 		_tool_buttons.merge(Ui.choices(bar, names, choose_tool, 112))
 		bottom.add_child(bar)
 	for which: String in _tool_buttons:
+		var locked := DungeonLayout.is_locked(which, Game.laura_home)
+		if locked:
+			_tool_buttons[which].modulate = Color(1, 1, 1, 0.45)
 		if TOOLS.find(which) >= 9: # Their names are longer, with Shift in front.
 			_tool_buttons[which].add_theme_font_size_override("font_size", 16)
-		if DungeonLayout.is_locked(which, Game.bosses_beaten):
-			_tool_buttons[which].modulate = Color(1, 1, 1, 0.45)
+		elif locked: # Three of these share the wider row, which has to fit the screen.
+			_tool_buttons[which].add_theme_font_size_override("font_size", 14)
 	ui.add_child(Ui.pin(bottom, Control.PRESET_CENTER_BOTTOM, 10))
 
 
@@ -361,6 +364,6 @@ func _tool_name(which: String) -> String:
 		ERASE: return "Erase"
 		DungeonLayout.DOOR: return "Door (%d)" % DungeonLayout.DOOR_COST
 		DungeonLayout.CHEST: return "Chest (%d)" % DungeonLayout.CHEST_COST
-	if DungeonLayout.is_locked(which, Game.bosses_beaten):
+	if DungeonLayout.is_locked(which, Game.laura_home):
 		return "%s (locked)" % DungeonLayout.MONSTERS[which].name
 	return "%s (%d)" % [DungeonLayout.MONSTERS[which].name, DungeonLayout.cost_of(which)]
