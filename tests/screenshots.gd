@@ -2,7 +2,7 @@ extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
 ## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, lord, edric, title, load, save, pause, start, intro, dream, dream_monsters, dream_bosses, dream_bosses_open, dream_special, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, sites, raising, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
 ## and the inside of each building: blacksmith, forge, making, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight.
-## essence, found, looting, altar, pack, iron_armor (worn), shop and vault show things being moved, and altar_room where the altar stands
+## drops, found, looting, altar, pack, iron_armor (worn), shop and vault show things being moved, and altar_room where the altar stands
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -25,11 +25,11 @@ func _run(out: String, screen: String) -> void:
 	if screen in ["zoo", "dream"]:
 		for t: Array in [["boneling", 13, 5], ["burster", 14, 6], ["ghoul", 16, 6], ["guard", 14, 4], ["gravecaller", 17, 4]]:
 			Game.layout.things[Vector2i(t[1], t[2]) + off] = t[0]
-	if screen in ["captain", "archmage", "king", "essence"]:
+	if screen in ["captain", "archmage", "king", "drops"]:
 		Game.layout.things.erase(Vector2i(14, 5) + off)
 		Game.layout.things.erase(Vector2i(17, 5) + off)
 		Game.layout.things.erase(Vector2i(15, 4) + off)
-		Game.layout.place("captain" if screen == "essence" else screen, Vector2i(15, 5) + off)
+		Game.layout.place("captain" if screen == "drops" else screen, Vector2i(15, 5) + off)
 	Game.level = 2
 	Game.xp = 25
 	Game.money = 13460
@@ -95,7 +95,7 @@ func _run(out: String, screen: String) -> void:
 			Game.laura_home = true
 		Game.inside = {"laura": "house", "laura_close": "house", "forge": "blacksmith", "making": "blacksmith", "talk": "tavern", "keeper": "tavern", "roster": "guild", "shop": "store", "vault": "treasury", "savings": "bank"}.get(screen, screen)
 		screen = {"forge": "forge", "making": "making", "talk": "talk", "keeper": "keeper", "laura_close": "laura_close", "roster": "roster", "shop": "shop", "vault": "vault", "savings": "savings"}.get(screen, "interior")
-	var scene: String = {"making": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "dream_bosses_open": "dream", "dream_special": "dream", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "essence": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
+	var scene: String = {"making": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "dream_bosses_open": "dream", "dream_special": "dream", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "drops": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
 	if screen == "start":
 		StoryStarts.begin(3)
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
@@ -264,12 +264,15 @@ func _run(out: String, screen: String) -> void:
 			Game.pack.send(Game.pack.find("ruby"), s._altar_panel.other.stash, 1)
 			s._altar_panel.refresh()
 			s._altar_panel.other.slots[0].grab_focus()
-		"essence":
-			await _seconds(0.5)
-			for m in get_tree().get_nodes_in_group("enemies"):
-				if m is Boss:
-					m.take_hit(s.hero.position, 99999, 0.0)
-			await _seconds(0.6)
+		"drops":
+			await _stand(s.chests[0].node.position + Vector3(0.8, 0, 0.8))
+			Game.worn.weapon = Stash.stack("copper_sword", 1)
+			Game.worn.armor = Stash.stack("copper_plate", 1)
+			Game.gear_changed.emit()
+			var ids := ["copper_sword", "copper_plate", "mage_staff", "round_shield"]
+			for i in ids.size():
+				s._lay_down(ids[i], s.hero.position + Vector3(-2.0 + 1.7 * (i % 2), 0, 1.6 + 1.7 * (i / 2))).fall()
+			await _seconds(0.8)
 		"found":
 			await _stand(s.chests[0].node.position + Vector3(0.8, 0, 0.8))
 			s.chest_coins = 340

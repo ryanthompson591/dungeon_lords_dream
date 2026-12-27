@@ -22,7 +22,7 @@ const BREWING_HEALS := 25
 const INTEREST_PERCENT := 2 # What the bank adds each night to what he keeps there,
 const MOST_INTEREST := 5 * Money.SILVER # up to this much.
 const SHRINE_REVERIE := 10
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const PACK_SLOTS := 27
 const PACK_WEIGHT := 40 # The most he can carry, besides what he wears.
 const PACK_WEIGHT_PER_LEVEL := 1
@@ -46,8 +46,8 @@ var treasury := Stash.new(TREASURY_SLOTS)
 var shelves := Stash.new(GeneralStore.SHELVES) # What the store has for sale.
 var store_opened := false # The storekeeper has filled the shelves for the first time.
 var ore := 0 # Iron ore the blacksmith has bought and not used yet.
-var offered := {} # Item id -> how many the dungeon has absorbed or been sacrificed. These can turn up in it.
-var absorbed: Array = [] # Kinds of monster beaten in his own dungeon at least once, whose gear it has absorbed.
+var offered := {} # Item id -> how many have been sacrificed on the altar. These can turn up in it.
+var drop_chance := 0.25 # That a beaten monster drops a piece of its gear. The tests change it.
 var skills := {} # Skill -> points spent on it. See skills.gd.
 var slain := 0
 var bosses_beaten: Array = [] # Kinds of boss beaten at least once.
@@ -64,7 +64,7 @@ var found_this_run: Array = [] # Items that are lost if the hero dies before lea
 ## What has happened in the dungeon since the hero last slept. He can come and go, and it stays as he left it.
 ## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. left: tile -> what he left in that chest. doors: tiles of open doors. wounds: hitpoints lost.
 ## sold: potions the tavern has sold. ally_wounds: the same for each ally.
-const FRESH_DAY := {"slain": {}, "opened": [], "left": {}, "doors": [], "chest_coins": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "sold": {}, "ally_wounds": {}, "visits": 0, "fell": false}
+const FRESH_DAY := {"slain": {}, "opened": [], "left": {}, "dropped": [], "doors": [], "chest_coins": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "sold": {}, "ally_wounds": {}, "visits": 0, "fell": false}
 var today := FRESH_DAY.duplicate(true)
 
 var phase := "dream" # The scene to resume: dream, crawl or town.
@@ -144,7 +144,7 @@ func learn(id: String) -> bool:
 
 
 func max_mana() -> int:
-	return Skills.MANA + Skills.MANA_PER_LEVEL * (level - 1)
+	return Skills.MANA + Skills.MANA_PER_LEVEL * (level - 1) + int(item("weapon").get("mana", 0))
 
 
 func xp_needed() -> int:
@@ -418,20 +418,20 @@ func sacrifice(altar: Stash) -> void:
 	altar.clear()
 
 
-## The first time a kind of monster is beaten in his own dungeon, the dungeon absorbs what it carried. The first boss
-## also brings iron. Returns what to tell him, or "".
-func absorb(kind: String) -> String:
-	if kind in absorbed:
+## What a beaten monster drops: a piece of its gear by chance, or "". A boss always drops one. A pack shares one chance.
+func roll_drop(kind: String, rng: RandomNumberGenerator) -> String:
+	var it: Dictionary = DungeonLayout.MONSTERS[kind]
+	if not it.get("boss", false) and rng.randf() >= drop_chance / it.get("pack", 1):
 		return ""
-	absorbed.append(kind)
-	var essence: Array = DungeonLayout.MONSTERS[kind].essence
-	for id: String in essence:
-		offered[id] = int(offered.get(id, 0)) + 1
-	var words := "The dungeon has absorbed the essence of %s." % " and ".join(essence.map(GeneralStore.with_article))
-	if DungeonLayout.is_boss(kind) and not offered.has("iron"):
-		offered.iron = 1
-		words += "\nIron ore can turn up in its chests from now on."
-	return words
+	return it.drops[rng.randi() % it.drops.size()]
+
+
+## The first boss beaten in his own dungeon makes iron ore turn up in it. Returns what to tell him, or "".
+func learn_iron() -> String:
+	if offered.has("iron"):
+		return ""
+	offered.iron = 1
+	return "Iron ore can turn up in the dungeon's chests from now on."
 
 
 func _start_run() -> void:
@@ -477,7 +477,6 @@ func _reset() -> void:
 	store_opened = false
 	ore = 0
 	offered = {}
-	absorbed = []
 	skills = {}
 	slain = 0
 	bosses_beaten = []
@@ -746,7 +745,7 @@ func save_game() -> bool:
 		"version": SAVE_VERSION, "saved_at": Time.get_datetime_dict_from_system(), "phase": phase, "day": day, "money": money, "banked": banked, "reverie": reverie,
 		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
 		"worn": worn, "pack": pack.to_data(), "treasury": treasury.to_data(), "shelves": shelves.to_data(),
-		"store_opened": store_opened, "ore": ore, "offered": offered, "absorbed": absorbed, "skills": skills,
+		"store_opened": store_opened, "ore": ore, "offered": offered, "skills": skills,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
 		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home,
 		"beat_own_boss": beat_own_boss, "met_edric": met_edric,
@@ -798,7 +797,7 @@ func load_game(path := save_path) -> bool:
 		layout = DungeonLayout.from_data(data.dungeon, VERSION_3_MOUTH)
 		return true
 	bosses_beaten = data.bosses_beaten
-	if not data.has("absorbed") and bosses_beaten.any(func(kind: String): return kind != "cinderbone"): # That one may have fallen in the burning town.
+	if _is_from_before_absorbing(data) and bosses_beaten.any(func(kind: String): return kind != "cinderbone"): # That one may have fallen in the burning town.
 		offered.iron = 1
 	saw_fire = data.get("saw_fire", false)
 	laura_home = data.get("laura_home", false)
@@ -826,13 +825,18 @@ func _load_items(data: Dictionary) -> void:
 	offered = {}
 	for id: String in data.offered:
 		offered[id] = int(data.offered[id])
-	absorbed = data.get("absorbed", [])
-	if not data.has("absorbed"):
-		# The dungeon once knew these from the start. Now it learns them from its monsters.
+	if _is_from_before_absorbing(data):
+		# The dungeon once knew these from the start.
 		for id: String in ["sword", "round_shield", "leather"]:
 			offered[id] = int(offered.get(id, 0)) - 1
 			if offered[id] <= 0:
 				offered.erase(id)
+
+
+## For a while the dungeon absorbed gear from the monsters beaten in it, and saves listed which. What it learned that
+## way it still knows.
+static func _is_from_before_absorbing(data: Dictionary) -> bool:
+	return int(data.version) < 6 and not data.has("absorbed")
 
 
 ## Before there was a pack, he owned one of each thing at most, and it could all turn up in the dungeon without being

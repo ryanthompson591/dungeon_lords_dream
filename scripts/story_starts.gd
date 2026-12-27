@@ -102,7 +102,10 @@ static func begin(number: int) -> void:
 	Game.ore = last.get("ore", 0)
 	for kind: String in Game.layout.things.values():
 		if DungeonLayout.MONSTERS.has(kind) and (not DungeonLayout.is_boss(kind) or kind in Game.bosses_beaten):
-			Game.absorb(kind)
+			for id: String in DungeonLayout.MONSTERS[kind].drops: # As if he had sacrificed one of each.
+				Game.offered[id] = 1
+	if Game.town.lord_visited:
+		Game.learn_iron()
 	Game.skills = last.skills.duplicate()
 	for id: String in Game.allies:
 		Game.allies[id] = {"weapon": last.get("pieces", 0), "armor": last.get("pieces", 0), "vigor": last.training, "power": last.training, "haste": last.training}
