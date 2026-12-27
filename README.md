@@ -59,6 +59,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | Town: build | B | RB |
 | Town: residents and learning | T | Press the left stick |
 | Building: choose a tool | Number keys or click | LB / RB |
+| Dream: open a category | Shift with 1 to 4, or click | LB / RB go through them all |
 | Building: place / erase | Click / right-click, or Space / X | A / B |
 | Dream and building: zoom / move the map | Wheel / middle-drag | Follows the cursor |
 | Dream: wake up | Enter | Start |
@@ -126,6 +127,8 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
 - `scripts/town_land.gd`: the town's hills, river and bridge. `scripts/town_scenery.gd` draws them and scatters the
   trees, rocks and grass.
 - `scripts/game.gd`: hitpoints, levels, Reverie income (and its name), saving and the order of the loop.
+- `scripts/dream_panel.gd`: the dream's building menu and what is in each category. New monsters and bosses join it by themselves.
+  `scripts/dream_icon.gd` draws its icons.
 - `scripts/dungeon_view.gd`: how tunnels are built in 3D. The dream and the crawl share it.
 
 - `assets/intro/cutscene.json`: the opening comic's pages, panel positions and timing. `scripts/intro.gd` plays it.

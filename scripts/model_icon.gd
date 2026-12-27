@@ -45,6 +45,13 @@ static func of_person(person: Dictionary, pixels: int) -> ModelIcon:
 	return make(Townsfolk.make_model(person), pixels, Vector3(0.35, 0.15, 1), Rect2(0, 1.6, 0, 1.05))
 
 
+## A monster's head and shoulders, seen from the front.
+static func of_monster(model: String, pixels: int) -> ModelIcon:
+	var monster: Node3D = load("res://assets/characters/%s.glb" % model).instantiate()
+	Fx.tint(monster, Color(1.9, 1.8, 1.7)) # They are dark, for the tunnels.
+	return make(monster, pixels, Vector3(0.3, 0.1, 1), Rect2(0, 1.55, 0, 0.95))
+
+
 func _ready() -> void:
 	var stage := SubViewport.new()
 	stage.size = Vector2i.ONE * int(custom_minimum_size.y * 2)
