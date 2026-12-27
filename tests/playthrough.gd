@@ -842,6 +842,8 @@ func _people() -> void:
 	_expect(strayed == 0, "and otherwise keep to the roads (%d)" % strayed)
 
 	# Walking past someone.
+	for other: Villager in walkers:
+		other._spoken = true # Or whoever happens to be closer would speak instead.
 	var v: Villager = walkers[0]
 	v._come_out()
 	v.person.says = ["Mind the goose."]
