@@ -3,9 +3,9 @@ class_name Potions
 ## are sold at each of its levels, and how many a day.
 
 const ALL := {
-	"potion": {"name": "Minor healing potion", "cost": 15, "heals": 40, "weight": 1, "most": 8, "color": Color("5fe08a")},
-	"major_potion": {"name": "Major healing potion", "cost": 45, "heals": 120, "weight": 1, "most": 4, "color": Color("ff6b5e")},
-	"mana_potion": {"name": "Mana potion", "cost": 30, "mana": 30, "weight": 1, "most": 4, "color": Color("5f9bff")},
+	"potion": {"name": "Minor healing potion", "cost": 150, "heals": 40, "weight": 1, "most": 8, "color": Color("5fe08a")},
+	"major_potion": {"name": "Major healing potion", "cost": 450, "heals": 120, "weight": 1, "most": 4, "color": Color("ff6b5e")},
+	"mana_potion": {"name": "Mana potion", "cost": 300, "mana": 30, "weight": 1, "most": 4, "color": Color("5f9bff")},
 }
 
 

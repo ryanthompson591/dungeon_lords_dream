@@ -5,7 +5,7 @@ class_name Allies
 
 ## Hero level -> how many may come along.
 const LIMITS := {10: 1, 30: 2, 50: 3}
-const HIRE_COST := 100
+const HIRE_COST := 1000
 
 ## power: hitpoints healed, or damage done, each time.   every: seconds between times.   reach: metres.
 ## Each weapon adds to power. "at" is the hero level it can be bought from.
@@ -13,36 +13,36 @@ const CALLINGS := {
 	"healer": {"name": "Healer", "does": "Heals you, slowly. Heals the others when you are well.", "hitpoints": 90, "power": 3.0, "every": 6.0, "reach": 12.0, "model": "staff",
 		"weapons": [
 			{"name": "Pilgrim's staff", "adds": 0.0},
-			{"name": "Blessed staff", "adds": 1.0, "at": 15, "cost": 120},
-			{"name": "Silver staff", "adds": 2.0, "at": 25, "cost": 280},
-			{"name": "Saint's staff", "adds": 4.0, "at": 40, "cost": 600}]},
+			{"name": "Blessed staff", "adds": 1.0, "at": 15, "cost": 1200},
+			{"name": "Silver staff", "adds": 2.0, "at": 25, "cost": 2800},
+			{"name": "Saint's staff", "adds": 4.0, "at": 40, "cost": 6000}]},
 	"ranger": {"name": "Ranger", "does": "Shoots whatever you are fighting.", "hitpoints": 100, "power": 11.0, "every": 1.9, "reach": 11.0, "model": "bow",
 		"weapons": [
 			{"name": "Hunting bow", "adds": 0.0},
-			{"name": "Yew bow", "adds": 2.0, "at": 15, "cost": 120},
-			{"name": "Horn bow", "adds": 5.0, "at": 25, "cost": 280},
-			{"name": "Heartwood bow", "adds": 8.0, "at": 40, "cost": 600}]},
+			{"name": "Yew bow", "adds": 2.0, "at": 15, "cost": 1200},
+			{"name": "Horn bow", "adds": 5.0, "at": 25, "cost": 2800},
+			{"name": "Heartwood bow", "adds": 8.0, "at": 40, "cost": 6000}]},
 	"mage": {"name": "Mage", "does": "Throws fire that burns a whole group, and frost that slows.", "hitpoints": 80, "power": 16.0, "every": 3.0, "reach": 10.0, "model": "staff",
 		"weapons": [
 			{"name": "Ash staff", "adds": 0.0},
-			{"name": "Runed staff", "adds": 3.0, "at": 15, "cost": 120},
-			{"name": "Ember staff", "adds": 7.0, "at": 25, "cost": 280},
-			{"name": "Star staff", "adds": 12.0, "at": 40, "cost": 600}]},
+			{"name": "Runed staff", "adds": 3.0, "at": 15, "cost": 1200},
+			{"name": "Ember staff", "adds": 7.0, "at": 25, "cost": 2800},
+			{"name": "Star staff", "adds": 12.0, "at": 40, "cost": 6000}]},
 }
 ## Adds is the share of damage it stops.
 const ARMORS: Array[Dictionary] = [
 	{"name": "Travelling clothes", "adds": 0.0},
-	{"name": "Padded coat", "adds": 0.12, "at": 15, "cost": 100},
-	{"name": "Mail shirt", "adds": 0.24, "at": 25, "cost": 240},
-	{"name": "Warded mail", "adds": 0.36, "at": 40, "cost": 520},
+	{"name": "Padded coat", "adds": 0.12, "at": 15, "cost": 1000},
+	{"name": "Mail shirt", "adds": 0.24, "at": 25, "cost": 2400},
+	{"name": "Warded mail", "adds": 0.36, "at": 40, "cost": 5200},
 ]
-## What gold can train. Each step costs TRAINING_COST more than the last.
+## What money can train. Each step costs TRAINING_COST more than the last.
 const STATS := {
 	"vigor": {"name": "Vigor", "adds": 15.0, "does": "+15 hitpoints"},
 	"power": {"name": "Power", "adds": 0.06, "does": "+6% strength"},
 	"haste": {"name": "Haste", "adds": 0.03, "does": "acts 3% sooner"},
 }
-const TRAINING_COST := 40
+const TRAINING_COST := 400
 const MOST_TRAINING := 8
 const LEVELS_PER_TRAINING := 5 # One step of each for every this many levels of the hero's.
 const UNTRAINED := {"weapon": 0, "armor": 0, "vigor": 0, "power": 0, "haste": 0}
@@ -98,8 +98,8 @@ static func why_not_join(id: String) -> String:
 		return "Not in town yet. Adventurers come when there is a bed for them."
 	if most(Game.level) == 0:
 		return "Allies will follow you once you are level %d. You are level %d." % [next_level(Game.level), Game.level]
-	if not is_recruited(id) and Game.gold < HIRE_COST:
-		return "Costs %d gold. You have %d." % [HIRE_COST, Game.gold]
+	if not is_recruited(id) and Game.money < HIRE_COST:
+		return "Costs %s. You have %s." % [Money.text(HIRE_COST), Money.text(Game.money)]
 	if is_recruited(id) and Game.company.size() >= most(Game.level):
 		var next := next_level(Game.level)
 		return "Only %d can come with you%s." % [most(Game.level), "" if next == 0 else " until level %d" % next]
@@ -110,7 +110,7 @@ static func why_not_join(id: String) -> String:
 static func recruit(id: String) -> bool:
 	if is_recruited(id) or why_not_join(id) != "":
 		return false
-	Game.gold -= HIRE_COST
+	Game.money -= HIRE_COST
 	Game.allies[id] = UNTRAINED.duplicate()
 	if Game.company.size() < most(Game.level):
 		Game.company.append(id)
@@ -177,13 +177,13 @@ static func level_for(id: String, what: String) -> int:
 
 static func can_improve(id: String, what: String) -> bool:
 	var needs := level_for(id, what)
-	return is_recruited(id) and needs > 0 and Game.level >= needs and Game.gold >= cost(id, what)
+	return is_recruited(id) and needs > 0 and Game.level >= needs and Game.money >= cost(id, what)
 
 
 static func improve(id: String, what: String) -> bool:
 	if not can_improve(id, what):
 		return false
-	Game.gold -= cost(id, what)
+	Game.money -= cost(id, what)
 	Game.allies[id][what] = _done(id, what) + 1
 	Game.save_game()
 	return true

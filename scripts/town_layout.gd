@@ -7,11 +7,11 @@ const PIECES := "res://assets/town/%s.glb"
 const SIZE := Vector2i(43, 30)
 const CAMPFIRE := Vector2i(21, 4)
 const FIRST_CAMPFIRE := Vector2i(7, 4) # Where it was on the first, smaller map, in saves that don't say.
-const ROAD_COST := 1
+const ROAD_COST := 10
 const FOOTPRINT := 2 # Every building covers 2x2 tiles.
 
-const TAX := 1 # Gold per resident per day.
-const INN_RENT := 10
+const TAX := 10 # Copper per resident per day.
+const INN_RENT := 100
 const ARRIVALS := 2 # How many people move in each night, if there is room.
 const BUILDER_DISCOUNT := 0.04
 const MOST_BUILDER_DISCOUNT := 0.2
@@ -24,41 +24,41 @@ const MANY := "#" # Buildings you can have several of are kept as "cottage", "co
 ## Levels are what it can be raised to after the first. Each says only what differs from the level before it.
 ##   sells: potions the tavern has each day.   upgrades: how far the blacksmith can take weapons and armor.
 const BUILDINGS := {
-	"house": {"name": "Your house", "cost": 100, "work": 3, "tall": 5.8, "people": {},
+	"house": {"name": "Your house", "cost": 1000, "work": 3, "tall": 5.8, "people": {},
 		"does": "A real bed: +25 hitpoints."},
-	"cottage": {"name": "Cottage", "cost": 60, "work": 2, "tall": 4.9, "many": true, "people": {"builder": 1, "villager": 2},
+	"cottage": {"name": "Cottage", "cost": 600, "work": 2, "tall": 4.9, "many": true, "people": {"builder": 1, "villager": 2},
 		"does": "Home for an apprentice builder and 2 villagers. Build as many as you like.",
 		"levels": [
-			{"cost": 80, "work": 3, "people": {"builder": 1, "journeyman": 1, "villager": 2}, "does": "Adds a journeyman, who does 2 work a day."},
-			{"cost": 160, "work": 5, "people": {"builder": 1, "master": 1, "villager": 2}, "does": "The journeyman becomes a master, who does 3 work a day."},
+			{"cost": 800, "work": 3, "people": {"builder": 1, "journeyman": 1, "villager": 2}, "does": "Adds a journeyman, who does 2 work a day."},
+			{"cost": 1600, "work": 5, "people": {"builder": 1, "master": 1, "villager": 2}, "does": "The journeyman becomes a master, who does 3 work a day."},
 		]},
-	"blacksmith": {"name": "Blacksmith", "cost": 120, "work": 4, "tall": 5.9, "people": {"smith": 1}, "upgrades": 1,
+	"blacksmith": {"name": "Blacksmith", "cost": 1200, "work": 4, "tall": 5.9, "people": {"smith": 1}, "upgrades": 1,
 		"does": "Upgrades your weapons and armor, once each, and buys them.",
 		"levels": [
-			{"cost": 140, "work": 5, "upgrades": 3, "does": "Upgrades weapons and armor 3 times, and shields twice."},
-			{"cost": 280, "work": 7, "upgrades": 5, "does": "Upgrades weapons and armor 5 times, and shields 3 times."},
+			{"cost": 1400, "work": 5, "upgrades": 3, "does": "Upgrades weapons and armor 3 times, and shields twice."},
+			{"cost": 2800, "work": 7, "upgrades": 5, "does": "Upgrades weapons and armor 5 times, and shields 3 times."},
 		]},
-	"tavern": {"name": "Tavern", "cost": 80, "work": 3, "tall": 7.6, "people": {"keeper": 1, "adventurer": 2}, "sells": {"potion": 3},
+	"tavern": {"name": "Tavern", "cost": 800, "work": 3, "tall": 7.6, "people": {"keeper": 1, "adventurer": 2}, "sells": {"potion": 3},
 		"does": "Meet adventurers, and buy up to 3 minor healing potions a day.",
 		"levels": [
-			{"cost": 100, "work": 4, "sells": {"potion": 3, "major_potion": 1}, "does": "Also sells a major healing potion each day."},
-			{"cost": 200, "work": 6, "sells": {"potion": 8, "major_potion": 4, "mana_potion": 3}, "does": "Sells 8 minor and 4 major healing potions and 3 mana potions a day."},
+			{"cost": 1000, "work": 4, "sells": {"potion": 3, "major_potion": 1}, "does": "Also sells a major healing potion each day."},
+			{"cost": 2000, "work": 6, "sells": {"potion": 8, "major_potion": 4, "mana_potion": 3}, "does": "Sells 8 minor and 4 major healing potions and 3 mana potions a day."},
 		]},
-	"inn": {"name": "Inn", "cost": 100, "work": 4, "tall": 7.0, "people": {"adventurer": 2},
-		"does": "Travellers pay 10 gold a day."},
-	"church": {"name": "Church", "cost": 150, "work": 5, "tall": 9.2, "people": {"priest": 1},
+	"inn": {"name": "Inn", "cost": 1000, "work": 4, "tall": 7.0, "people": {"adventurer": 2},
+		"does": "Travellers pay 1 silver a day."},
+	"church": {"name": "Church", "cost": 1500, "work": 5, "tall": 9.2, "people": {"priest": 1},
 		"does": "Once a day, death lets you go."},
-	"guild": {"name": "Adventurers guild", "cost": 200, "work": 6, "tall": 7.0, "people": {"adventurer": 4},
+	"guild": {"name": "Adventurers guild", "cost": 2000, "work": 6, "tall": 7.0, "people": {"adventurer": 4},
 		"does": "Recruit allies. +1 Reverie for each kill."},
 }
 const WORK_ALONE := 1 # What the hero gets done in a day while the town has no builder.
 
 ## Pretty things that cover one tile. Townsfolk stop at the ones beside a road. Clearing one gives back its price.
 const DECORATIONS := {
-	"fountain": {"name": "Fountain", "cost": 40, "does": "People toss in a coin and make a wish."},
-	"tree": {"name": "Tree", "cost": 5, "does": "Shade to rest in."},
-	"sign": {"name": "Sign", "cost": 5, "does": "Points the way to the nearest open building."},
-	"bench": {"name": "Bench", "cost": 8, "does": "Room for two. It turns to face a road beside it."},
+	"fountain": {"name": "Fountain", "cost": 400, "does": "People toss in a coin and make a wish."},
+	"tree": {"name": "Tree", "cost": 50, "does": "Shade to rest in."},
+	"sign": {"name": "Sign", "cost": 50, "does": "Points the way to the nearest open building."},
+	"bench": {"name": "Bench", "cost": 80, "does": "Room for two. It turns to face a road beside it."},
 }
 
 var roads := {} # Vector2i -> true
@@ -74,7 +74,7 @@ var laura_saved := false # The hero has carried Laura home, which unlocks the in
 var lord_visited := false # The lord has come and gone, which lets the guild unlock.
 var finished: Array = [] # Keys of what the builders finished last night, for the town to announce. Not saved.
 var arrived: Array = [] # Whoever moved in last night, for the town to announce. Not saved.
-var refund := 0 # Gold owed for what no longer fits on the map after loading an older save.
+var refund := 0 # Money owed for what no longer fits on the map after loading an older save.
 var _next_id := 1
 
 
@@ -117,7 +117,7 @@ func is_taken(tile: Vector2i) -> bool:
 	return tile == CAMPFIRE or roads.has(tile) or decorations.has(tile) or building_at(tile) != ""
 
 
-func why_not_road(tile: Vector2i, gold: int) -> String:
+func why_not_road(tile: Vector2i, money: int) -> String:
 	if not Rect2i(Vector2i.ZERO, SIZE).has_point(tile):
 		return "That is too far from the campfire."
 	if TownLand.is_bridge(tile):
@@ -128,12 +128,12 @@ func why_not_road(tile: Vector2i, gold: int) -> String:
 		return "The river is in the way. Cross it at the bridge."
 	if TownLand.climb(tile, 1) > TownLand.STEEP_ROAD:
 		return "The hill is too steep here."
-	if gold < ROAD_COST:
-		return "Each road tile costs %d gold." % ROAD_COST
+	if money < ROAD_COST:
+		return "Each road tile costs %s." % Money.text(ROAD_COST)
 	return ""
 
 
-func why_not_building(kind: String, corner: Vector2i, gold: int) -> String:
+func why_not_building(kind: String, corner: Vector2i, money: int) -> String:
 	if not unlocked.has(kind):
 		return "%s isn't unlocked yet. %s" % [BUILDINGS[kind].name, TownTech.missing(kind, self)]
 	if buildings.has(kind) and not BUILDINGS[kind].has("many"):
@@ -152,12 +152,12 @@ func why_not_building(kind: String, corner: Vector2i, gold: int) -> String:
 				return "The river is in the way."
 	if TownLand.climb(corner, FOOTPRINT) > TownLand.STEEP_BUILDING:
 		return "The hill is too steep here."
-	if gold < cost_of(kind):
-		return "%s costs %d gold. You have %d." % [BUILDINGS[kind].name, cost_of(kind), gold]
+	if money < cost_of(kind):
+		return "%s costs %s. You have %s." % [BUILDINGS[kind].name, Money.text(cost_of(kind)), Money.text(money)]
 	return ""
 
 
-func why_not_decoration(kind: String, tile: Vector2i, gold: int) -> String:
+func why_not_decoration(kind: String, tile: Vector2i, money: int) -> String:
 	if not Rect2i(Vector2i.ZERO, SIZE).has_point(tile):
 		return "That is too far from the campfire."
 	if is_taken(tile):
@@ -166,8 +166,8 @@ func why_not_decoration(kind: String, tile: Vector2i, gold: int) -> String:
 		return "The river is in the way."
 	if TownLand.climb(tile, 1) > TownLand.STEEP_ROAD:
 		return "The hill is too steep here."
-	if gold < DECORATIONS[kind].cost:
-		return "%s costs %d gold. You have %d." % [DECORATIONS[kind].name, DECORATIONS[kind].cost, gold]
+	if money < DECORATIONS[kind].cost:
+		return "%s costs %s. You have %s." % [DECORATIONS[kind].name, Money.text(DECORATIONS[kind].cost), Money.text(money)]
 	return ""
 
 
@@ -239,7 +239,7 @@ func _price(full: int) -> int:
 	return roundi(full * (1.0 - off - (MASONRY_DISCOUNT if knows("masonry") else 0.0)))
 
 
-## Puts down a building for the builders to work on. Returns the change in gold.
+## Puts down a building for the builders to work on. Returns the change in money.
 func build(kind: String, corner: Vector2i) -> int:
 	var key := kind
 	var n := 2
@@ -252,7 +252,7 @@ func build(kind: String, corner: Vector2i) -> int:
 	return -paid[key]
 
 
-## Returns the gold given back.
+## Returns the money given back.
 func demolish(key: String) -> int:
 	var back: int = paid.get(key, BUILDINGS[kind_of(key)].cost)
 	buildings.erase(key)
@@ -304,7 +304,7 @@ func raise_cost(key: String) -> int:
 
 
 ## Why a building can't be raised a level now, or "".
-func why_not_raise(key: String, gold: int) -> String:
+func why_not_raise(key: String, money: int) -> String:
 	if key == "":
 		return "Choose a building to raise a level."
 	var kind := kind_of(key)
@@ -314,12 +314,12 @@ func why_not_raise(key: String, gold: int) -> String:
 		return "%s has only one level." % BUILDINGS[kind].name
 	if level_of(key) >= most_levels(kind):
 		return "%s is at its highest level." % BUILDINGS[kind].name
-	if gold < raise_cost(key):
-		return "Level %d costs %d gold. You have %d." % [level_of(key) + 1, raise_cost(key), gold]
+	if money < raise_cost(key):
+		return "Level %d costs %s. You have %s." % [level_of(key) + 1, Money.text(raise_cost(key)), Money.text(money)]
 	return ""
 
 
-## Has the builders raise a building a level. Returns the change in gold.
+## Has the builders raise a building a level. Returns the change in money.
 func raise(key: String) -> int:
 	var cost := raise_cost(key)
 	var work: int = at_level(kind_of(key), level_of(key) + 1, "work")
@@ -443,12 +443,12 @@ func settle(arrivals := 0) -> Array:
 	return newcomers
 
 
-## Gold the town brings in each day.
+## Money the town brings in each day.
 func income() -> int:
 	return people.size() * TAX * (2 if knows("market") else 1) + (INN_RENT if is_working("inn") else 0)
 
 
-## Call once when a day begins. The builders' work is done, people move in, and the town's gold for the day is returned.
+## Call once when a day begins. The builders' work is done, people move in, and the town's money for the day is returned.
 func new_day() -> int:
 	finished = do_work(work_a_day())
 	arrived = settle(ARRIVALS + (2 if knows("signposts") else 0))
@@ -509,7 +509,7 @@ static func from_data(data: Dictionary) -> TownLayout:
 	return out
 
 
-## The map was once longer to the north. Clears what a saved town had there, and gives the gold back.
+## The map was once longer to the north. Clears what a saved town had there, and gives the money back.
 func _drop_what_does_not_fit() -> void:
 	var map := Rect2i(Vector2i.ZERO, SIZE)
 	for tile: Vector2i in roads.keys():

@@ -1,5 +1,5 @@
 extends Node
-## Everything that outlives a scene: gold, the day, the dungeon, saving, fades and pausing.
+## Everything that outlives a scene: money, the day, the dungeon, saving, fades and pausing.
 
 signal gear_changed
 signal skills_changed
@@ -27,7 +27,7 @@ const VERSION_3_MOUTH := Vector2i(15, 18) # Where the cave mouth was on the smal
 var save_path := "user://save.json"
 
 var day := 1
-var gold := 0
+var money := 0 # What he carries, in copper. See money.gd.
 var reverie := FIRST_NIGHT_REVERIE
 var level := 1
 var xp := 0 # Toward the next level.
@@ -52,7 +52,7 @@ var potions_this_run := 0
 ## What has happened in the dungeon since the hero last slept. He can come and go, and it stays as he left it.
 ## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. doors: tiles of open doors. wounds: hitpoints lost.
 ## sold: potions the tavern has sold. ally_wounds: the same for each ally.
-const FRESH_DAY := {"slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "sold": {}, "ally_wounds": {}, "visits": 0, "fell": false}
+const FRESH_DAY := {"slain": {}, "opened": [], "doors": [], "chest_coins": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "sold": {}, "ally_wounds": {}, "visits": 0, "fell": false}
 var today := FRESH_DAY.duplicate(true)
 
 var phase := "dream" # The scene to resume: dream, crawl or town.
@@ -175,11 +175,11 @@ func potions_for_sale(id: String) -> int:
 	return maxi(int(stock.get(id, 0)) - int(today.sold.get(id, 0)), 0)
 
 
-## Buys one from the tavern. False if it has none left, or he lacks the gold or the room.
+## Buys one from the tavern. False if it has none left, or he lacks the money or the room.
 func buy_potion(id: String) -> bool:
-	if potions_for_sale(id) == 0 or gold < Potions.ALL[id].cost or not add_potion(id):
+	if potions_for_sale(id) == 0 or money < Potions.ALL[id].cost or not add_potion(id):
 		return false
-	gold -= Potions.ALL[id].cost
+	money -= Potions.ALL[id].cost
 	today.sold[id] = int(today.sold.get(id, 0)) + 1
 	save_game()
 	return true
@@ -220,9 +220,9 @@ func upgrade_cost(id: String) -> int:
 
 
 func upgrade(id: String) -> bool:
-	if sharpened.get(id, 0) >= most_upgrades(id) or gold < upgrade_cost(id):
+	if sharpened.get(id, 0) >= most_upgrades(id) or money < upgrade_cost(id):
 		return false
-	gold -= upgrade_cost(id)
+	money -= upgrade_cost(id)
 	sharpened[id] = sharpened.get(id, 0) + 1
 	save_game()
 	gear_changed.emit()
@@ -245,7 +245,7 @@ func can_sell(id: String) -> bool:
 func sell(id: String) -> void:
 	if not can_sell(id):
 		return
-	gold += sale_price(id)
+	money += sale_price(id)
 	sharpened.erase(id)
 	_part_with(id)
 	save_game()
@@ -301,7 +301,7 @@ func _start_run() -> void:
 
 func _reset() -> void:
 	day = 1
-	gold = 0
+	money = 0
 	reverie = FIRST_NIGHT_REVERIE
 	level = 1
 	xp = 0
@@ -372,12 +372,12 @@ func enter_dungeon() -> void:
 	_enter("crawl", "")
 
 
-func return_with_gold(amount: int) -> void:
+func return_with_money(amount: int) -> void:
 	from_cave = true
 	from_south = false
-	gold += amount
+	money += amount
 	hero_died = false
-	town_message = "You made it out with %d gold." % amount if amount > 0 else "You made it out, but with empty pockets."
+	town_message = "You made it out with %s." % Money.text(amount) if amount > 0 else "You made it out, but with empty pockets."
 	if not found_this_run.is_empty():
 		var names := found_this_run.map(func(id: String): return Items.ALL[id].name)
 		town_message += "\nFound: %s" % ", ".join(names)
@@ -402,7 +402,7 @@ func die_in_dungeon(lost: int) -> void:
 func sleep() -> void:
 	day += 1
 	today = FRESH_DAY.duplicate(true)
-	gold += town.new_day()
+	money += town.new_day()
 	reverie += nightly_reverie()
 	_enter("dream", "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE])
 
@@ -517,7 +517,7 @@ func save_game() -> void:
 		push_warning("Could not save: %s" % error_string(FileAccess.get_open_error()))
 		return
 	file.store_string(JSON.stringify({
-		"version": SAVE_VERSION, "phase": phase, "day": day, "gold": gold, "reverie": reverie,
+		"version": SAVE_VERSION, "phase": phase, "day": day, "money": money, "reverie": reverie,
 		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
 		"gear": gear, "equipped": equipped, "sharpened": sharpened, "skills": skills, "potions": potions,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
@@ -537,18 +537,20 @@ func load_game() -> bool:
 		return false
 	_reset()
 	day = int(data.day)
-	gold = int(data.gold)
+	if not data.has("money"):
+		_count_in_copper(data)
+	money = int(data.money)
 	if int(data.version) < 2:
 		# The first version had a square-grid dungeon and a fixed house plot. Neither fits the
 		# new maps, so pay the house back and start both afresh.
-		gold += 100 if data.house_built else 0
+		money += TownLayout.BUILDINGS.house.cost if data.house_built else 0
 		phase = "dream"
 		return true
 	phase = data.phase
 	town = TownLayout.from_data(data.town)
-	gold += town.refund
+	money += town.refund
 	if town.refund > 0:
-		town_message = "The campfire is closer to the dungeon now. What no longer fit was cleared, and you got %d gold back." % town.refund
+		town_message = "The campfire is closer to the dungeon now. What no longer fit was cleared, and you got %s back." % Money.text(town.refund)
 	gear = data.gear
 	equipped.merge(data.equipped, true) # Older saves have no armor slot.
 	for id: String in data.sharpened:
@@ -585,6 +587,17 @@ func load_game() -> bool:
 	today.merge(data.get("today", {}), true)
 	layout = DungeonLayout.from_data(data.dungeon)
 	return true
+
+
+## Older saves count in whole gold. Everything costs as many times more as they get now, so they buy what they did.
+func _count_in_copper(data: Dictionary) -> void:
+	data.money = int(data.gold) * Money.OLD_GOLD
+	var paid: Dictionary = data.get("town", {}).get("paid", {})
+	for key: String in paid:
+		paid[key] = int(paid[key]) * Money.OLD_GOLD
+	var was: Dictionary = data.get("today", {})
+	was.chest_coins = int(was.get("chest_gold", 0)) * Money.OLD_GOLD
+	was.erase("chest_gold")
 
 
 # --- Pausing -----------------------------------------------------------------

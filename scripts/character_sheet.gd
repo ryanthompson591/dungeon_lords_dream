@@ -97,7 +97,7 @@ func refresh() -> void:
 			lines.append("%ss: %d" % [Potions.ALL[id].name, Game.potion_count(id)])
 	lines.append("")
 	lines.append("Day %d" % Game.day)
-	lines.append("Gold: %d" % Game.gold)
+	lines.append("Money: %s" % Money.short(Game.money))
 	lines.append("%s: %d" % [Game.REVERIE, Game.reverie])
 	lines.append("%s a night: %d" % [Game.REVERIE, Game.nightly_reverie()])
 	lines.append("Monsters slain: %d" % Game.slain)

@@ -45,7 +45,7 @@ func _room_left() -> String:
 
 
 func refresh(keep := "") -> void:
-	_gold.text = "%d gold" % Game.gold
+	_purse.amount = Game.money
 	for card: Button in _cards.get_children():
 		var id := card.name.trim_prefix("card_")
 		card.button_pressed = id == _chosen
@@ -60,7 +60,7 @@ func _status(id: String) -> String:
 	if not Allies.is_in_town(id):
 		return "Not in town yet"
 	if not Allies.is_recruited(id):
-		return "%d gold" % Allies.HIRE_COST
+		return Money.text(Allies.HIRE_COST)
 	if Allies.is_down(id):
 		return "Hurt until you sleep"
 	return "Comes with you" if id in Game.company else "Stays here"
@@ -117,7 +117,7 @@ func _about() -> Control:
 	elif Allies.is_recruited(_chosen):
 		button = _button("join", "Come with me", _take_along, 380)
 	else:
-		button = _button("join", "Recruit  (%d gold)" % Allies.HIRE_COST, _recruit, 380)
+		button = _button("join", "Recruit  (%s)" % Money.text(Allies.HIRE_COST), _recruit, 380)
 	button.disabled = why != ""
 	column.add_child(button)
 	var reason := _left(why, 18, GREY)
@@ -153,7 +153,7 @@ func _row(what: String, now: String, gain: String) -> Control:
 	var needs := Allies.level_for(_chosen, what)
 	var text := "As good as it gets"
 	if needs > 0:
-		text = "%s   (%s)" % [gain, "level %d" % needs if Game.level < needs else "%d gold" % Allies.cost(_chosen, what)]
+		text = "%s   (%s)" % [gain, "level %d" % needs if Game.level < needs else Money.text(Allies.cost(_chosen, what))]
 	var b := _button("improve_" + what, text, _improve.bind(what), 390)
 	b.disabled = not Allies.can_improve(_chosen, what)
 	row.add_child(b)

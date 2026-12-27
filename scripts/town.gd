@@ -1,7 +1,7 @@
 extends Node3D
 ## Day. It begins as a campfire in a clearing; everything else is up to the player. The cave to the north
 ## leads into the dungeon, as often as he likes until he sleeps. Later a path opens to the burning town in the south.
-## Press B to build: the view rises and gold turns into roads and buildings.
+## Press B to build: the view rises and money turns into roads and buildings.
 
 const CAVE := TownLand.CAVE
 const PATH_END := TownLand.PATH_END
@@ -72,7 +72,7 @@ func _ready() -> void:
 	_build_ui()
 	Music.play("town")
 	add_child(Sfx.loop_at("campfire", Vector3.UP))
-	_show_gold()
+	_show_money()
 	if Game.town.roads.is_empty() and Game.town.buildings.is_empty():
 		Game.town_message += "\nThere is only a campfire here. Press B to build, or sleep by the fire."
 	if not Game.town.finished.is_empty():
@@ -202,8 +202,8 @@ func _refuse(why: String) -> void:
 	_hud.say(why)
 
 
-func _show_gold() -> void:
-	_hud.set_gold("Day %d\n%d gold" % [Game.day, Game.gold])
+func _show_money() -> void:
+	_hud.show_money(Game.money, "", "Day %d" % Game.day)
 
 
 func _wake_up_sore() -> void:
@@ -331,7 +331,7 @@ func choose_tool(which: String) -> void:
 		UPGRADE: tip = "Click a building to raise it a level."
 		_: tip = "%s: %s Ready in %s." % [TownLayout.BUILDINGS[tool].name, TownLayout.BUILDINGS[tool].does, TownLayout.days(Game.town.days_for(TownLayout.BUILDINGS[tool].work))]
 	_panel.choose(tool, tip)
-	_panel.refresh(Game.town, Game.gold)
+	_panel.refresh(Game.town, Game.money)
 	_paint()
 
 
@@ -348,20 +348,20 @@ func use_tool(complain := true) -> void:
 		return
 	if tool == ROAD:
 		town.roads[cursor] = true
-		Game.gold -= TownLayout.ROAD_COST
+		Game.money -= TownLayout.ROAD_COST
 		Sfx.play("place")
 	elif tool == UPGRADE:
 		var key := town.building_at(cursor)
-		Game.gold += town.raise(key)
+		Game.money += town.raise(key)
 		Sfx.play("hammer")
 		Fx.burst(self, land.on_ground(TownLayout.building_center(town.buildings[key])) + Vector3.UP * 2, Color("d9c7a0"), 40, 9.0, 0.3)
 	elif _is_decoration():
 		town.decorations[cursor] = tool
-		Game.gold -= TownLayout.DECORATIONS[tool].cost
+		Game.money -= TownLayout.DECORATIONS[tool].cost
 		Sfx.play("put")
 		Fx.burst(self, land.on_ground(TownLayout.tile_center(cursor)) + Vector3.UP, Color("d9c7a0"), 14, 5.0, 0.18)
 	else:
-		Game.gold += town.build(tool, cursor)
+		Game.money += town.build(tool, cursor)
 		Sfx.play("hammer")
 		Fx.burst(self, land.on_ground(TownLayout.building_center(cursor)) + Vector3.UP * 2, Color("d9c7a0"), 40, 9.0, 0.3)
 	_changed()
@@ -371,11 +371,11 @@ func _erase(complain := true) -> void:
 	var town: TownLayout = Game.town
 	var kind := town.building_at(cursor)
 	if kind != "":
-		Game.gold += town.demolish(kind)
+		Game.money += town.demolish(kind)
 	elif town.roads.erase(cursor):
-		Game.gold += TownLayout.ROAD_COST
+		Game.money += TownLayout.ROAD_COST
 	elif town.decorations.has(cursor):
-		Game.gold += TownLayout.DECORATIONS[town.decorations[cursor]].cost
+		Game.money += TownLayout.DECORATIONS[town.decorations[cursor]].cost
 		town.decorations.erase(cursor)
 	else:
 		if complain:
@@ -392,12 +392,12 @@ func _is_decoration() -> bool:
 ## Why the chosen thing can't be put on a tile, or "".
 func _why_not(tile: Vector2i) -> String:
 	if tool == ROAD:
-		return Game.town.why_not_road(tile, Game.gold)
+		return Game.town.why_not_road(tile, Game.money)
 	if tool == UPGRADE:
-		return Game.town.why_not_raise(Game.town.building_at(tile), Game.gold)
+		return Game.town.why_not_raise(Game.town.building_at(tile), Game.money)
 	if _is_decoration():
-		return Game.town.why_not_decoration(tool, tile, Game.gold)
-	return Game.town.why_not_building(tool, tile, Game.gold)
+		return Game.town.why_not_decoration(tool, tile, Game.money)
+	return Game.town.why_not_building(tool, tile, Game.money)
 
 
 ## Lays or clears every tile between two points, so quick drags leave no gaps.
@@ -412,9 +412,9 @@ func _drag(from: Vector2i) -> void:
 
 func _changed() -> void:
 	_panel.complain("")
-	_panel.refresh(Game.town, Game.gold)
+	_panel.refresh(Game.town, Game.money)
 	Game.save_game()
-	_show_gold()
+	_show_money()
 	_show_town()
 	_paint()
 
@@ -475,7 +475,7 @@ func _about_raising(key: String) -> String:
 		return why
 	var kind := TownLayout.kind_of(key)
 	var next := town.level_of(key) + 1
-	return "%s, level %d: %s %d gold, ready in %s." % [TownLayout.BUILDINGS[kind].name, next, TownLayout.at_level(kind, next, "does"), town.raise_cost(key), TownLayout.days(town.days_for(TownLayout.at_level(kind, next, "work")))]
+	return "%s, level %d: %s %s, ready in %s." % [TownLayout.BUILDINGS[kind].name, next, TownLayout.at_level(kind, next, "does"), Money.text(town.raise_cost(key)), TownLayout.days(town.days_for(TownLayout.at_level(kind, next, "work")))]
 
 
 ## Stands the hero on the ground. If something was built on top of him, he moves to the nearest clear spot.
@@ -525,7 +525,7 @@ func _show_town() -> void:
 func _scaffold(at: Vector3, tall: float) -> void:
 	const HALF := 2.65
 	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color("8a6238")
+	wood.albedo_color = Color("54402c")
 	wood.roughness = 1.0
 	for x: int in [-1, 0, 1]:
 		for z: int in [-1, 0, 1]:
@@ -578,7 +578,7 @@ func _build_ui() -> void:
 	ui.add_child(Ui.pin(_corner, Control.PRESET_TOP_LEFT, 16))
 	_screen.learned.connect(func(_tech: String) -> void:
 		land.show_town(Game.town)
-		_show_gold())
+		_show_money())
 	ui.add_child(_banner)
 	ui.add_child(_screen)
 
