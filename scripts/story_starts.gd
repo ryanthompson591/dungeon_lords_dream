@@ -127,6 +127,7 @@ static func begin(number: int) -> void:
 	Game.saw_fire = Game.burning_town_is_beaten()
 	Game.laura_home = Game.saw_fire
 	Game.town.laura_saved = Game.laura_home
+	Game.laura_up = Game.town.lord_visited
 	Game.town.settle(Game.town.places().size())
 	Game.town.unlock()
 	Game.town_message = "%s. %s" % [last.name, last.does]

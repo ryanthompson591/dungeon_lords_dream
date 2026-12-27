@@ -111,7 +111,9 @@ func _tavern() -> void:
 
 func _house() -> void:
 	_shell(Vector2(10, 8), paint(2, Color("9c8767")), _wood)
-	if Game.laura_home:
+	if Game.laura_up:
+		_place(Vector3(-0.3, 0, -2.3), 0.35) # Laura, by the hearth
+	if Game.laura_home and not Game.laura_up:
 		_bed(Vector3(-3.4, 0, -2.4), Color.TRANSPARENT)
 		var laura := Sleeper.new(Townsfolk.model_of("laura"), ["Skirt", "Shawl"])
 		laura.position = Vector3(-3.4, 0, -2.4)

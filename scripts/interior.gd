@@ -157,6 +157,8 @@ func _guests() -> Array:
 	var out := adventurers.slice(0, ceili(adventurers.size() * 2 / 3.0))
 	if _kind == "tavern":
 		return out
+	if _kind == "house":
+		return [Townsfolk.laura()] if Game.laura_up else []
 	var staff_jobs := Townsfolk.STAFF
 	return (with_him if _kind == "guild" else []) + Game.town.people.filter(func(p: Dictionary): return p.home == Game.inside and not p in out and not p in with_him and not p.job in staff_jobs)
 
@@ -220,13 +222,13 @@ func _talk_to(person: Dictionary) -> void:
 		"priest": _say(person, "Your dead walk below, and still you go down to them. If the dark takes you once, I will ask it to give you back." if Game.deaths == 0 else "The dark has had you %s now. While these doors are open, it must let go of you once each day." % _times(Game.deaths), [])
 		"adventurer": _talk_to_adventurer(person)
 		_:
-			var lines: Array = SMALL_TALK.get(Townsfolk.trade(person.job), SMALL_TALK.villager)
+			var lines: Array = person.get("talk", SMALL_TALK.get(Townsfolk.trade(person.job), SMALL_TALK.villager))
 			_say(person, lines[(person.id + Game.day) % lines.size()], [])
 
 
 ## Shows a line and its answers, with a goodbye after them.
 func _say(person: Dictionary, words: String, answers: Array) -> void:
-	var calling: String = Adventurers.of(person).get("calling", Townsfolk.JOBS[person.job].one.capitalize())
+	var calling: String = Adventurers.of(person).get("calling", person.get("calling", Townsfolk.JOBS[person.job].one).capitalize())
 	_talk.say(person, calling, words, answers + [["Goodbye", _talk.close]])
 
 
