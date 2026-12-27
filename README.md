@@ -86,8 +86,10 @@ gives him everything in it. If something is too heavy it stays there, and he can
 The altar, the store and the treasury work like that chest: drag things between their slots and the pack. Shift-click sends a
 stack across, and right-click one.
 
-Only what has been sacrificed on the altar inside the cave mouth can turn up in chests, besides a sword, a round shield and
-padded leather. Adventurers who live in town sell things to the general store most days, where he can buy them to sacrifice.
+Only what the dungeon knows can turn up in its chests. The first time he beats each kind of monster there, it absorbs what
+that monster carried: see "essence" in `scripts/dungeon_layout.gd`. The first boss brings iron ore too. What he sacrifices on the
+altar inside the cave mouth is the other way for it to learn, and the only one for treasures.
+Adventurers who live in town sell things to the general store most days, where he can buy them to sacrifice.
 What he puts in the treasury is safe there, and weighs nothing on him.
 
 ## Allies

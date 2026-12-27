@@ -219,6 +219,18 @@ def potion(color, round_=False, fancy=False):
     return parts
 
 
+def ore(p):
+    q = rotate(p, STILL, y=24)
+    d = np.min([join(.05, ellipsoid(q, (x, y, z), (r, r * .82, r * .92)), ellipsoid(q, (x + .08, y - .05, z + .05), (r * .7,) * 3)) for x, y, z, r in ((-.17, -.18, .06, .23), (.20, -.21, .02, .20), (.02, .10, -.03, .23))], 0)
+    chips = np.abs(noise(q, 5, 21)) * .10 + np.abs(noise(q, 11, 22)) * .035
+    return (d - .03 + chips) * .6
+
+
+def rust(p, n, c):
+    c = tint(c, "8a4526", .85 * smoothstep(.05, .45, noise(p, 6, 23)))
+    return tint(c, "c3c8d0", .9 * smoothstep(.30, .55, noise(p, 8, 24)))
+
+
 RED = glowing("d8283c")
 ITEMS = {
     "lucky_coin": [Part(coin, gold, **GOLD)],
@@ -226,6 +238,7 @@ ITEMS = {
     "vigor_ring": [Part(ring, gold, **GOLD), Part(claws, gold, **GOLD), Part(lambda p: gem((0, .07, 0), .115, .10)(ring_up(p)), RED, rough=.15, glow=True)],
     "dream_shard": [Part(shard, glowing("a868ff"), rough=.15, glow=True)],
     "candlestick": [Part(candlestick, silver, **GOLD), Part(candle, paint("d9cba6", wear=.2)), Part(flame, glowing("ffc050"), glow=True)],
+    "iron": [Part(ore, paint("4a4644", wear=.9, dirt=.7, blotch=.3, extra=rust), rough=.45, metal=.35)],
     "goblet": [Part(goblet, pewter, **GOLD)],
     "pelt": [Part(pelt, paint("6d6459", wear=.9, dirt=.9, blotch=.35, extra=lambda p, n, c: tint(c, "2d2825", .8 * smoothstep(-.2, .5, noise(p, 5, 9))))), Part(straps, leather)],
     "tome": [Part(covers, paint("3c2f5c", wear=.9, dirt=.8, blotch=.2)), Part(lambda p: box(tome(p) - vec(.02, 0, 0), (.265, .365, .078), .005) + .004 * np.sin(tome(p)[:, 2] * 260), paint("cdbb8e", wear=.3)), Part(clasps, gold, **GOLD)],
