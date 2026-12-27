@@ -18,6 +18,7 @@ func _ready() -> void:
 	_check_money()
 	_check_bank()
 	_check_saving()
+	_check_starts()
 	print("RULES: ", "PASS" if _failed == 0 else "%d FAILED" % _failed)
 	get_tree().quit(mini(_failed, 1))
 
@@ -543,7 +544,59 @@ func _check_saving() -> void:
 		var find := Items.roll(all_ids, 50, rng)
 		if not find in ["", "potion"]:
 			check(false, "no duplicate gear")
-	DirAccess.remove_absolute(Game.save_path)
+	Saves.remove_all()
+
+
+## Everything in a ready-made start must be something a player could have made.
+func _check_starts() -> void:
+	Game.save_path = "user://rules_test.json"
+	for i in StoryStarts.ALL.size():
+		StoryStarts.begin(i)
+		var wrong := []
+		var dug := DungeonLayout.new()
+		dug.tunnels = Game.layout.tunnels
+		for tile: Vector2i in Game.layout.things:
+			wrong.append(dug.why_not_place(Game.layout.things[tile], tile, 9999))
+			dug.place(Game.layout.things[tile], tile)
+		wrong.append_array(dug.cut_off_tiles() + dug.cramped_bosses() + dug.loose_doors())
+		var town := TownLayout.new()
+		town.unlocked = Game.town.unlocked
+		for key: String in Game.town.buildings:
+			wrong.append(town.why_not_building(TownLayout.kind_of(key), Game.town.buildings[key], 9999))
+			town.build(TownLayout.kind_of(key), Game.town.buildings[key])
+		for tile: Vector2i in Game.town.roads:
+			wrong.append(town.why_not_road(tile, 9999))
+			town.roads[tile] = true
+		for key: String in Game.town.buildings:
+			wrong.append("" if Game.town.is_working(key) else key + " has no road")
+			wrong.append(TownTech.missing(TownLayout.kind_of(key), Game.town))
+		for lesson: String in Game.town.learned:
+			wrong.append(TownTech.missing(lesson, Game.town))
+		if Game.skills != Skills.allowed(Game.level, Game.skills) or Game.skills.values().reduce(func(sum, n): return sum + n, 0) > Game.level - 1:
+			wrong.append("skills he can't have")
+		for id: String in Game.sharpened:
+			if not id in Game.gear or Game.sharpened[id] > Game.most_upgrades(id):
+				wrong.append(id + " upgraded too far")
+		for id: String in Game.allies:
+			for what: String in Game.allies[id]:
+				var needs: int = Allies.LEVELS_PER_TRAINING * Game.allies[id][what] if Allies.STATS.has(what) else (Allies.calling(id).weapons if what == "weapon" else Allies.ARMORS)[Game.allies[id][what]].get("at", 0)
+				if needs > Game.level:
+					wrong.append("%s: %s too far" % [id, what])
+		if Game.company.size() > Allies.most(Game.level) or Game.potion_count() > Potions.ALL.potion.most:
+			wrong.append("too many allies or potions")
+		wrong = wrong.filter(func(w): return not w is String or w != "")
+		check(wrong.is_empty(), "a player could have made the start '%s' %s" % [StoryStarts.ALL[i].name, wrong])
+		Game.save_game()
+		var before := Saves.read(Game.save_path)
+		check(Game.load_game() and Game.save_game(), "and it loads")
+		var after := Saves.read(Game.save_path)
+		for data: Dictionary in [before, after]:
+			data.town.unlocked.sort() # The order doesn't matter.
+			for person: Dictionary in data.town.people:
+				person.erase("model") # Shown by character instead.
+		check(Saves._same(before, after), "and it survives saving")
+	Saves.remove_all()
+	Game._reset()
 
 
 func _write(text: String) -> void:

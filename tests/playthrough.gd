@@ -3,6 +3,7 @@ extends Node
 ##   godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- <mode>
 ## intro:  play, step through and skip the opening comic, then start the first night
 ## loop:   dream, crawl, return, build a house and road, sleep, and grow the dungeon
+## saves:  save to a slot with the keyboard, load it, play each ready-made start, and lose nothing on the way
 ## death:  stand still and die; the money already his must be kept, the run's lost
 ## mouse:  dream, build a town and change gear with mouse clicks
 ## trips:  leave the dungeon and come back: the dead stay dead, wounds stay, and sleep resets it all
@@ -45,6 +46,7 @@ func _run(mode: String) -> void:
 	match mode:
 		"intro": await _intro()
 		"loop": await _loop()
+		"saves": await _saves()
 		"death": await _death()
 		"mouse": await _mouse()
 		"run": await _run_about()
@@ -65,7 +67,7 @@ func _run(mode: String) -> void:
 		"indoors": await _indoors()
 		"allies": await _allies()
 		"ally_fights": await _ally_fights()
-	DirAccess.remove_absolute(Game.save_path)
+	Saves.remove_all()
 	print("%s: %s" % [mode.to_upper(), "FAILED" if _failed else "PASS"])
 	get_tree().quit(1 if _failed else 0)
 
@@ -109,10 +111,74 @@ func _open_intro() -> Node:
 	await _scene("Title")
 	var title := get_tree().current_scene
 	title._start()
-	if not Game.is_changing():
-		title._start() # It asks first when there is a save.
 	await _scene("Intro")
 	return get_tree().current_scene
+
+
+func _saves() -> void:
+	Game.new_game()
+	await _scene("Dream")
+	# Every start opens, in town and in its dungeon.
+	for i in StoryStarts.ALL.size():
+		Game.start_from(i)
+		await _scene("Town")
+		_expect(Game.level == StoryStarts.ALL[i].level, "start: %s" % StoryStarts.ALL[i].name)
+		Game.enter_dungeon()
+		await _scene("Crawl")
+		await _frames(20)
+	await _tap(KEY_ESCAPE)
+	_expect(get_tree().paused and Game._save_button.disabled, "he can't save inside the dungeon")
+	await _tap(KEY_ESCAPE)
+	Game.start_from(1)
+	await _scene("Town")
+	# Saving, with the keyboard.
+	Game.money = 777
+	await _tap(KEY_ESCAPE)
+	await _tap(KEY_DOWN)
+	await _tap(KEY_ENTER)
+	_expect(Game.saves.visible, "the save page opens")
+	await _tap(KEY_DOWN)
+	await _tap(KEY_ENTER)
+	_expect(int(Saves.read(Saves.path("slot", 2)).get("money", 0)) == 777, "a slot is saved")
+	Game.money = 888
+	await _tap(KEY_ENTER)
+	_expect(int(Saves.read(Saves.path("slot", 2)).money) == 777, "a used slot asks first")
+	await _tap(KEY_ENTER)
+	_expect(int(Saves.read(Saves.path("slot", 2)).money) == 888, "and is replaced on the second press")
+	await _tap(KEY_ESCAPE)
+	_expect(not Game.saves.visible and get_tree().paused, "Esc goes back to the pause menu")
+	await _tap(KEY_ESCAPE)
+	_expect(not get_tree().paused, "and then back to the game")
+	# A new game keeps the old one, and the slot loads from the title.
+	Game.money = 999
+	Game.save_game()
+	Game.new_game()
+	await _scene("Dream")
+	_expect(int(Saves.read(Saves.path("left", 1)).money) == 999, "the game he left is kept")
+	Game.change_scene("res://scenes/title.tscn")
+	await _scene("Title")
+	Game.saves.open_to_load()
+	await _tap(KEY_ENTER)
+	await _scene("Town")
+	_expect(Game.money == 888 and Game.level == 5 and not Game.saves.visible, "a slot loads from the title")
+	# Every morning is kept, up to a number.
+	for i in 7:
+		Game.sleep()
+		await _scene("Dream")
+		Game.wake_up()
+		await _scene("Town")
+	_expect(int(Saves.read(Saves.path("morning", 1)).day) == Game.day and Saves.exists("morning", 5) and not Saves.exists("morning", 6), "the last 5 mornings are kept")
+	# The lord still comes when that morning is loaded.
+	Game.start_from(3)
+	await _scene("Town")
+	Game.town.lord_visited = false
+	Game.sleep()
+	await _scene("Dream")
+	Game.wake_up()
+	await _scene("Lord")
+	_expect(Game.load_from(Saves.path("morning", 1)), "the lord's morning loads")
+	await _scene("Dream")
+	_expect(Game.lord_is_coming(), "and he is still coming")
 
 
 func _loop() -> void:
