@@ -56,6 +56,7 @@ var saw_fire := false # He has seen the cutscene that leads to the burning town.
 var beat_own_boss := false # He has beaten a boss in his own dungeon. The burning town's doesn't count.
 var met_edric := false # The cutscene after that has played.
 var laura_home := false # He has carried Laura home from it. True once the cutscene after Cinderbone is over.
+var laura_up := false # She has rested, and is about the house and the town. True once "A Seat Facing the Door" is over.
 var friends := {} # Adventurer -> {"heard": how many of their stories, "day": when he last heard one}. See adventurers.gd.
 var allies := {} # Recruited adventurer -> how far each stat and piece of gear has come. See allies.gd.
 var company: Array = [] # The recruits who come along.
@@ -484,6 +485,7 @@ func _reset() -> void:
 	deaths = 0
 	saw_fire = false
 	laura_home = false
+	laura_up = false
 	beat_own_boss = false
 	met_edric = false
 	friends = {}
@@ -576,6 +578,7 @@ func lord_is_coming() -> bool:
 
 func see_off_lord() -> void:
 	town.lord_visited = true
+	laura_up = true
 	_enter("town", "")
 
 
@@ -748,7 +751,7 @@ func save_game() -> bool:
 		"worn": worn, "pack": pack.to_data(), "treasury": treasury.to_data(), "shelves": shelves.to_data(),
 		"store_opened": store_opened, "ore": ore, "offered": offered, "absorbed": absorbed, "skills": skills,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
-		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home,
+		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home, "laura_up": laura_up,
 		"beat_own_boss": beat_own_boss, "met_edric": met_edric,
 		"allies": allies, "company": company,
 	}))
@@ -802,6 +805,7 @@ func load_game(path := save_path) -> bool:
 		offered.iron = 1
 	saw_fire = data.get("saw_fire", false)
 	laura_home = data.get("laura_home", false)
+	laura_up = data.get("laura_up", town.lord_visited) # She stands beside him when the lord comes.
 	# Older saves only have the list, where Cinderbone may be the one from the burning town.
 	beat_own_boss = data.get("beat_own_boss", bosses_beaten.any(func(kind: String): return kind != "cinderbone"))
 	met_edric = data.get("met_edric", false)

@@ -996,6 +996,22 @@ func _indoors() -> void:
 	await _tap(KEY_E)
 	await _scene("Interior")
 	_expect(not get_tree().current_scene.find_children("*", "Sleeper", true, false).is_empty(), "then she sleeps in his bed, and he still can")
+	Game.laura_up = true
+	Game.save_game()
+	Game.go_inside("house")
+	await _scene("Interior")
+	var home = get_tree().current_scene
+	_expect(home.find_children("*", "Sleeper", true, false).is_empty() and home._spots.any(func(p): return p.prompt == "Talk to Laura"), "once she is up, she stands in the house instead")
+	_expect((await _unreachable(home)).is_empty(), "and is in nobody's way")
+	home._talk_to(Townsfolk.laura())
+	_expect(home._talk._name.text == "Laura" and home._talk._calling.text == "Your Wife", "she can be talked to")
+	home._talk.close()
+	Game.go_outside()
+	await _scene("Town")
+	_expect(get_tree().current_scene._crowd._walkers.has(-1) and not Game.town.people.any(func(p): return p.name == "Laura"), "she walks in the town too, but isn't counted among its people")
+	_expect(Game.load_game() and Game.laura_up, "and it is remembered")
+	Game.go_inside("house")
+	await _scene("Interior")
 	get_tree().current_scene.hero.position = get_tree().current_scene.room.things.bed
 	await _frames(2)
 	var day := Game.day
@@ -1467,6 +1483,7 @@ func _lord() -> void:
 	await _scene("Town")
 	var town = get_tree().current_scene
 	_expect(Game.town.unlocked.has("guild") and town._banner.visible, "then the guild unlocks, with an announcement")
+	_expect(Game.laura_up, "and Laura is up")
 	Game.continue_game()
 	await _scene("Town")
 	await _arrive_in_town()

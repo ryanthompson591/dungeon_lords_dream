@@ -52,6 +52,9 @@ func refresh(town: TownLayout) -> void:
 	if _roads.get_point_count() > 1:
 		for p: Dictionary in town.people:
 			here[p.id] = p
+		if Game.laura_up:
+			var laura := Townsfolk.laura()
+			here[laura.id] = laura
 	for id: int in _walkers.keys():
 		if not here.has(id):
 			_walkers[id].queue_free()

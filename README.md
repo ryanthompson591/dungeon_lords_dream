@@ -29,6 +29,8 @@ Bosses can be placed in the dungeon only once it is beaten there. Beating it bri
 
 The first time the hero comes back from beating a boss in his own dungeon, Edric the smith arrives in a cutscene.
 
+Laura sleeps in the hero's bed at first. Once `Game.laura_up` is set, she stands in the house, walks in the town and can be talked to.
+
 With Laura home, an open inn and a boss in the dungeon, a lord comes the next time the hero wakes. After his visit the
 adventurers guild can be built.
 

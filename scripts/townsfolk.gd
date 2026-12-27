@@ -68,3 +68,13 @@ static func model_of(title: String) -> Node3D:
 	var model: Node3D = load("res://assets/characters/%s.glb" % title).instantiate()
 	model.scale = Vector3.ONE * SCALE
 	return model
+
+
+## Laura, once she is up. She isn't one of TownLayout.people: she needs no bed in a cottage and pays no taxes.
+static func laura() -> Dictionary:
+	return {"id": -1, "name": "Laura", "job": "villager", "home": "house", "model": "laura", "calling": "your wife",
+		"says": ["There you are.", "It's good to be out in the air again.", "Come home before dark."],
+		"talk": ["I remember the roof coming down, and then your face. You came back for me.",
+			"It's warm here. And the roof doesn't leak.",
+			"Be careful down there. I've only just got you back.",
+			"You talk in your sleep, you know. It doesn't always sound like you."]}

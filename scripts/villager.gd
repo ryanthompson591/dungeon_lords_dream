@@ -35,7 +35,7 @@ var _name := Label3D.new()
 
 func _ready() -> void:
 	visible = not indoors
-	_name.text = "%s\n%s" % [person.name, Townsfolk.JOBS[person.job].one]
+	_name.text = "%s\n%s" % [person.name, person.get("calling", Townsfolk.JOBS[person.job].one)]
 	_name.font = Ui.TITLE_FONT
 	_name.font_size = 56
 	_name.outline_size = 16
