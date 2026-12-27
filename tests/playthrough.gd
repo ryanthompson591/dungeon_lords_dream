@@ -1781,6 +1781,7 @@ func _valley_fights() -> void:
 		var wins := 0
 		var met := 0
 		var left := 0
+		var seen := 0 # Wins where the hero was still there to be counted.
 		var rounds := 6
 		for i in rounds:
 			while Game.is_changing():
@@ -1804,12 +1805,16 @@ func _valley_fights() -> void:
 			if is_instance_valid(level) and get_tree().current_scene == level and hero.hitpoints > 0:
 				met += 1
 				await _travel(goal, true)
-			var health: int = hero.hitpoints if is_instance_valid(hero) else 1
-			if health > 0 and Valley.QUESTS[who[0]].boss in Game.bosses_beaten:
+			var health: int = hero.hitpoints if is_instance_valid(hero) else -1
+			await _scene("Town") # The quest is won a moment after its boss falls.
+			if who[0] in Game.quests_won:
 				wins += 1
-				left += health
-			await _scene("Town")
-		print("  %s, level %d, %s: reached the boss %d of %d, won %d, %d of %d hitpoints left" % [who[0], who[1], who[2], met, rounds, wins, left / maxi(wins, 1), Game.max_hitpoints()])
+				if health > 0:
+					seen += 1
+					left += health
+			elif Valley.QUESTS[who[0]].boss in Game.bosses_beaten:
+				print("  %s, level %d: the boss fell but the quest was not won" % [who[0], who[1]])
+		print("  %s, level %d, %s: reached the boss %d of %d, won %d, %d of %d hitpoints left (counted in %d)" % [who[0], who[1], who[2], met, rounds, wins, left / maxi(seen, 1), Game.max_hitpoints(), seen])
 
 
 ## How far heroes who dodge get: [level, weapon, armor].
@@ -2255,6 +2260,8 @@ func _fight(careful: bool) -> void:
 
 
 func _walk(to: Vector3) -> void:
+	if get_tree().current_scene == null: # The level ended and the next is still loading.
+		return
 	var hero: Hero = get_tree().current_scene.hero
 	for i in 600:
 		if not is_instance_valid(hero) or hero.state == Hero.State.DEAD:
