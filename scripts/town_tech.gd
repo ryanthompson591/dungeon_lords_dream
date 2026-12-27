@@ -8,20 +8,22 @@ class_name TownTech
 
 const ALL := {
 	"cottage": {"after": "", "people": 0, "at": Vector2i(0, 0)},
-	"paving": {"name": "Paved roads", "after": "cottage", "cost": 60, "people": 2, "at": Vector2i(1, 0), "does": "You move 30% faster on roads."},
-	"masonry": {"name": "Masonry", "after": "paving", "cost": 160, "people": 6, "at": Vector2i(2, 0), "does": "Buildings cost 15% less."},
-	"lofts": {"name": "Lofts", "after": "masonry", "cost": 260, "people": 12, "at": Vector2i(3, 0), "does": "Room for 2 more people in every cottage."},
+	"paving": {"name": "Paved roads", "after": "cottage", "cost": 600, "people": 2, "at": Vector2i(1, 0), "does": "You move 30% faster on roads."},
+	"masonry": {"name": "Masonry", "after": "paving", "cost": 1600, "people": 6, "at": Vector2i(2, 0), "does": "Buildings cost 15% less."},
+	"lofts": {"name": "Lofts", "after": "masonry", "cost": 2600, "people": 12, "at": Vector2i(3, 0), "does": "Room for 2 more people in every cottage."},
 	"tavern": {"after": "cottage", "people": 2, "at": Vector2i(1, 1)},
-	"signposts": {"name": "Signposts", "after": "tavern", "cost": 50, "people": 4, "at": Vector2i(2, 1), "does": "2 more people arrive each night."},
-	"market": {"name": "Market day", "after": "signposts", "cost": 140, "people": 6, "at": Vector2i(3, 1), "does": "Everyone pays twice the tax."},
-	"brewing": {"name": "Strong brews", "after": "market", "cost": 240, "people": 12, "at": Vector2i(4, 1), "does": "Potions heal 25 more."},
+	"signposts": {"name": "Signposts", "after": "tavern", "cost": 500, "people": 4, "at": Vector2i(2, 1), "does": "2 more people arrive each night."},
+	"market": {"name": "Market day", "after": "signposts", "cost": 1400, "people": 6, "at": Vector2i(3, 1), "does": "Everyone pays twice the tax."},
+	"brewing": {"name": "Strong brews", "after": "market", "cost": 2400, "people": 12, "at": Vector2i(4, 1), "does": "Potions heal 25 more."},
+	"store": {"after": "", "people": 3, "at": Vector2i(0, 2)},
 	"inn": {"after": "", "people": 0, "waits_for": "laura_saved", "story": "Needs the burning town beaten. The path south opens at level 5, once you have a house.", "at": Vector2i(2, 2)},
 	"guild": {"after": "inn", "people": 0, "waits_for": "lord_visited", "story": "Needs a boss in your dungeon, and the burning town beaten. Then sleep.", "at": Vector2i(3, 2)},
 	"blacksmith": {"after": "cottage", "people": 3, "at": Vector2i(1, 3)},
-	"forge": {"name": "Hotter forge", "after": "blacksmith", "cost": 90, "people": 4, "at": Vector2i(2, 3), "does": "The blacksmith can improve gear one level further."},
-	"militia": {"name": "Training yard", "after": "forge", "cost": 180, "people": 8, "at": Vector2i(3, 3), "does": "+20 hitpoints."},
-	"shrine": {"name": "Dream shrine", "after": "militia", "cost": 300, "people": 14, "at": Vector2i(4, 3), "does": "+10 Reverie every night."},
+	"forge": {"name": "Hotter forge", "after": "blacksmith", "cost": 900, "people": 4, "at": Vector2i(2, 3), "does": "The blacksmith can improve gear one level further."},
+	"militia": {"name": "Training yard", "after": "forge", "cost": 1800, "people": 8, "at": Vector2i(3, 3), "does": "+20 hitpoints."},
+	"shrine": {"name": "Dream shrine", "after": "militia", "cost": 3000, "people": 14, "at": Vector2i(4, 3), "does": "+10 Reverie every night."},
 	"house": {"after": "", "people": 0, "at": Vector2i(0, 4)},
+	"treasury": {"after": "", "people": 4, "at": Vector2i(2, 4)},
 	"church": {"after": "house", "people": 6, "at": Vector2i(1, 4)},
 }
 
@@ -48,7 +50,7 @@ static func is_done(id: String, town: TownLayout) -> bool:
 	return town.has_open(id) if is_building(id) else town.knows(id)
 
 
-## What is still missing besides gold, or "".
+## What is still missing besides money, or "".
 static func missing(id: String, town: TownLayout) -> String:
 	var step: Dictionary = ALL[id]
 	if step.after != "" and not is_done(step.after, town):
@@ -64,10 +66,10 @@ static func missing(id: String, town: TownLayout) -> String:
 
 
 ## Why a lesson can't be learned now, or "".
-static func why_not(id: String, town: TownLayout, gold: int) -> String:
+static func why_not(id: String, town: TownLayout, money: int) -> String:
 	if town.knows(id):
 		return "Already learned."
 	var why := missing(id, town)
-	if why == "" and gold < ALL[id].cost:
-		return "Costs %d gold. You have %d." % [ALL[id].cost, gold]
+	if why == "" and money < ALL[id].cost:
+		return "Costs %s. You have %s." % [Money.text(ALL[id].cost), Money.text(money)]
 	return why

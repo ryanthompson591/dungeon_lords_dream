@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/altar_surface.jpg-bff86844738725eb0a44790a1e9
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

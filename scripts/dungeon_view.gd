@@ -137,9 +137,31 @@ func chest_spot(tile: Vector2i) -> Array:
 	return [tile_center(tile), 0.0]
 
 
-## What is left of whoever found the cave first.
+## Where the sacrifice altar stands: against the north wall of the cave mouth if it can, out of the way of the tunnels.
+## Returns [position, turn].
+func altar_spot() -> Array:
+	var mouth := DungeonLayout.ENTRANCE
+	for spot: Array in [[Vector2i(0, 0), Vector2i.UP], [Vector2i(2, 0), Vector2i.UP], [Vector2i(1, 0), Vector2i.UP], [Vector2i(0, 1), Vector2i.LEFT], [Vector2i(2, 1), Vector2i.RIGHT], [Vector2i(0, 2), Vector2i.LEFT], [Vector2i(2, 2), Vector2i.RIGHT]]:
+		var tile: Vector2i = mouth.position + spot[0]
+		var side: Vector2i = spot[1]
+		if not layout.is_floor(tile + side):
+			return [tile_center(tile) + Vector3(side.x, 0, side.y) * 0.85, atan2(-side.x, -side.y)]
+	return [tile_center(mouth.position) + Vector3(-1, 0, -1), 0.7]
+
+
 func _furnish_cave_mouth() -> void:
-	piece("bones", tile_center(DungeonLayout.ENTRANCE.position) + Vector3(-0.6, 0.02, -0.6), 0.5).scale = Vector3.ONE * 1.3
+	var spot := altar_spot()
+	piece("altar", spot[0], spot[1])
+	if with_collision:
+		_solid(spot[0] + Vector3(0, 0.6, 0), Vector3(1.9, 1.2, 1.2), spot[1])
+	var glow := OmniLight3D.new()
+	glow.position = spot[0] + Vector3(0, 1.7, 0) + Vector3(0, 0, 0.7).rotated(Vector3.UP, spot[1])
+	glow.light_color = Color("b070ff")
+	glow.light_energy = 1.6
+	glow.omni_range = 4.5
+	add_child(glow)
+	# What is left of whoever found the cave first.
+	piece("bones", tile_center(DungeonLayout.ENTRANCE.position + Vector2i(0, 2)) + Vector3(-0.6, 0.02, 0.4), 0.5).scale = Vector3.ONE * 1.3
 
 
 func _solid(at: Vector3, size: Vector3, turn := 0.0) -> void:

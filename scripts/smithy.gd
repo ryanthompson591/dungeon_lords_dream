@@ -5,7 +5,7 @@ extends TradePanel
 const SLOTS: Array[String] = ["weapon", "shield", "armor"]
 
 var _rows := VBoxContainer.new()
-var _sure := "" # The item whose Sell button has been pressed once.
+var _sure := "" # The row whose Sell button has been pressed once.
 
 
 func _init() -> void:
@@ -26,63 +26,73 @@ func _ready() -> void:
 
 func open() -> void:
 	_sure = ""
-	_said.text = "Upgrades are permanent. Sold gear can turn up in the dungeon again."
+	_said.text = "Upgrades are permanent, and half of what they cost comes back when you sell."
 	visible = true
 	refresh()
 
 
 ## Draws the list again, keeping the same button selected where it can.
 func refresh(keep := "") -> void:
-	_gold.text = "%d gold" % Game.gold
+	_purse.amount = Game.money
 	_clear(_rows)
+	var gear := Game.gear()
 	for slot in SLOTS:
-		var owned := Game.gear.filter(func(id: String): return Items.ALL[id].slot == slot)
+		var owned := gear.filter(func(it: Dictionary): return Items.ALL[it.id].slot == slot)
 		if owned.is_empty():
 			continue
 		var title := Ui.label({"weapon": "Weapons", "shield": "Shields", "armor": "Armor"}[slot], 23, Ui.GOLD, true)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_rows.add_child(title)
-		for id: String in owned:
-			_rows.add_child(_row(id))
+		var seen := {}
+		for it: Dictionary in owned:
+			seen[it.id] = int(seen.get(it.id, 0)) + 1
+			_rows.add_child(_row(it, it.id if seen[it.id] == 1 else "%s_%d" % [it.id, seen[it.id]]))
 	_select(keep)
 
 
-func _row(id: String) -> Control:
-	var done: int = Game.sharpened.get(id, 0)
-	var most := Game.most_upgrades(id)
-	var slot: String = Items.ALL[id].slot
+## Called is the item's name for its buttons, with a number if he has another like it.
+func _row(it: Dictionary, called: String) -> Control:
+	var most := Game.most_upgrades(it.id)
+	var slot: String = Items.ALL[it.id].slot
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	var about := Ui.label("%s%s%s\n%s" % [Items.ALL[id].name, "  +%d" % done if done else "", "  (wearing)" if Game.equipped[slot] == id else "", Items.describe(id, done)], 20)
+	var icon := TextureRect.new()
+	icon.texture = Items.picture(it.id)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(56, 56)
+	row.add_child(icon)
+	var about := Ui.label("%s%s\n%s" % [Items.name_of(it), "  (wearing)" if is_same(Game.worn[slot], it) else "", Items.describe(it.id, it.plus)], 20)
 	about.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(about)
 	var adds: float = Items.UPGRADES[slot].adds
 	var gain: String = {"weapon": "+%d damage" % adds, "shield": "+%d block" % adds, "armor": "+%d%% protection" % roundi(adds * 100)}[slot]
-	var up := _button("upgrade_" + id, "Fully upgraded" if done >= most else "Upgrade: %s\n%d gold" % [gain, Game.upgrade_cost(id)], _upgrade.bind(id), 250)
-	up.disabled = done >= most or Game.gold < Game.upgrade_cost(id)
+	var up := _button("upgrade_" + called, "Fully upgraded" if it.plus >= most else "Upgrade: %s\n%s" % [gain, Money.text(Game.upgrade_cost(it))], _upgrade.bind(it, called), 250)
+	up.disabled = it.plus >= most or Game.money < Game.upgrade_cost(it)
 	row.add_child(up)
-	var sell := _button("sell_" + id, "Not for sale" if not Game.can_sell(id) else ("Press again to sell" if _sure == id else "Sell\n%d gold" % Game.sale_price(id)), _sell.bind(id), 200)
-	sell.disabled = not Game.can_sell(id)
+	var sell := _button("sell_" + called, "Not for sale" if not Game.can_sell(it) else ("Press again to sell" if _sure == called else "Sell\n%s" % Money.text(Items.worth(it.id, it.plus))), _sell.bind(it, called), 200)
+	sell.disabled = not Game.can_sell(it)
 	row.add_child(sell)
 	return row
 
 
-func _upgrade(id: String) -> void:
+func _upgrade(it: Dictionary, called: String) -> void:
 	_sure = ""
-	if Game.upgrade(id):
+	if Game.upgrade(it):
 		Sfx.play("sharpen")
-		_said.text = "%s: %s." % [Items.ALL[id].name, Items.describe(id, Game.sharpened[id]).to_lower()]
-	refresh("upgrade_" + id)
+		_said.text = "%s: %s." % [Items.info(it.id).name, Items.describe(it.id, it.plus).to_lower()]
+	refresh("upgrade_" + called)
 
 
-func _sell(id: String) -> void:
-	if _sure != id:
-		_sure = id
-		_said.text = "Sell the %s for %d gold?" % [Items.ALL[id].name.to_lower(), Game.sale_price(id)]
+func _sell(it: Dictionary, called: String) -> void:
+	var price := Money.text(Items.worth(it.id, it.plus))
+	if _sure != called:
+		_sure = called
+		_said.text = "Sell the %s for %s?" % [Items.info(it.id).name.to_lower(), price]
 	else:
 		_sure = ""
-		_said.text = "Sold for %d gold." % Game.sale_price(id)
-		Game.sell(id)
+		_said.text = "Sold for %s." % price
+		Game.sell(it)
 		Sfx.play("coin")
-	refresh("sell_" + id)
+	refresh("sell_" + called)

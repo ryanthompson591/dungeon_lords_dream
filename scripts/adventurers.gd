@@ -5,7 +5,7 @@ class_name Adventurers
 ## "gear" is what they carry. If one ever falls in the dungeon, it is what they would leave behind.
 ## "talks" are told in order, one each time he asks for their story, on different days.
 ## "ally" marks those who can be recruited at the guild, and what they are there: a key of Allies.CALLINGS.
-## "gift" is given with the last talk: an item id, "potion", or gold.
+## "gift" is given with the last talk: an item id, "potion", or money.
 const ALL := {
 	"wren": {"name": "Wren Alder", "calling": "Ranger", "ally": "ranger", "model": "ranger", "gear": "swift_boots",
 		"greeting": "Your chimney smoke shows for miles. I followed it down.",
@@ -21,7 +21,7 @@ const ALL := {
 			"I held a bridge for Lord Harrow for two days. On the second night he rode away and forgot to send word. I had eleven men.",
 			"I carry their names on the inside of this shield. When the straps wear through, I replace the straps. Never the shield.",
 			"You came back for your dead, I hear, even when the dead was only you. That is more than Harrow did. If you ever need a bridge held, ask me.",
-		], "gift": 60,
+		], "gift": 600,
 		"advice": "A shield only soaks up so many blows. Dodge the ones you can see, and keep it for the ones you can't."},
 	"maelis": {"name": "Maelis Quill", "calling": "Wizard, struck off", "ally": "mage", "model": "wizard", "gear": "dream_shard",
 		"greeting": "Don't mind the ink. It only bites paper.",
@@ -45,15 +45,15 @@ const ALL := {
 			"I stole a wedding ring once and the bride thanked me. True story. Best day's work I ever did, and I got nothing for it.",
 			"Fact is, I'm not retired. I owe four hundred gold to a man named Sallow, and he doesn't take apologies. A town nobody's heard of suits me.",
 			"You never asked why I sit facing the door. Most people ask. Here, your purse. Now it really is all there, and a bit over.",
-		], "gift": 45,
-		"advice": "Every kill puts more gold in every chest, but opening one empties the rest. Be greedy and open last."},
+		], "gift": 450,
+		"advice": "Every kill puts more coin in every chest, but opening one empties the rest. Be greedy and open last."},
 	"hilda": {"name": "Hilda Stonearm", "calling": "Barbarian", "model": "hilda", "gear": "greataxe",
 		"greeting": "Ha! Sit! You look like a wet goat.",
 		"talks": [
 			"In my village the smallest child guards the geese. I was the smallest. A wolf came. After that they gave me the axe.",
 			"My mother wanted a weaver. I weave! Badly. This scarf is a scarf. Say it's a scarf.",
 			"The village is gone. Fever, not wolves. You cannot hit a fever. So I look for things I can hit, and I send the geese money. My sister has the geese.",
-		], "gift": 50,
+		], "gift": 500,
 		"advice": "Big axe, slow swing. Start it before they reach you and let them walk into it."},
 	"tobin": {"name": "Tobin Reed", "calling": "Farm boy with a sword", "model": "tobin", "gear": "sword",
 		"greeting": "Are you him? The one who goes in and comes back out?",
@@ -69,7 +69,7 @@ const ALL := {
 			"There's a paper in my coat with a face on it. A thief. Four hundred gold owed to a man named Sallow. Seen anyone like that?",
 			"I used to like this work. You learn a person by what they leave behind. This one leaves money in poor boxes, and that's been bothering me.",
 			"I burned the paper this morning. Tell nobody. Or tell the one who sits facing the door, if you happen to know who that is.",
-		], "gift": 40,
+		], "gift": 400,
 		"advice": "Watch a warrior's shoulder, not the blade. It drops before the swing comes."},
 	"bram": {"name": "Bram Oxley", "calling": "Pit fighter", "model": "barbarian", "gear": "axe",
 		"greeting": "Easy. I only fight for money, and you haven't got enough.",
@@ -77,7 +77,7 @@ const ALL := {
 			"Forty-one bouts and I lost one. They paid me to. It's the only one anybody remembers.",
 			"There was a woman who came to every fight and never cheered. I married her. She said she'd been waiting for me to stop.",
 			"She's ill, and the cure is dear, so I haven't stopped. If you see me heading for that cave, you talk me out of it. Then let me go anyway.",
-		], "gift": 35,
+		], "gift": 350,
 		"advice": "Never trade blows with two at once. Roll through, turn round, and have them both in front of you."},
 	"isolde": {"name": "Isolde Marr", "calling": "Duellist", "model": "rogue", "gear": "greatsword",
 		"greeting": "You stand like a man expecting to be hit. We can mend that.",
@@ -85,7 +85,7 @@ const ALL := {
 			"I taught fencing to the sons of nice families. One of them insulted my work, so I showed him some of it. He was a duke's nephew.",
 			"I hear your wife left you. Mine did too. She said I was always about to leave for somewhere. She was quite right, I had my boots on.",
 			"I wrote to her about this place. The fire, the bridge, the dreadful ale. She wrote back. She asked if the ale is really that bad.",
-		], "gift": 55,
+		], "gift": 550,
 		"advice": "The end of a swing can be turned into a dodge. Strike, roll, strike. Never stand and admire it."},
 }
 

@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/treasury_color.jpg-c579e2280345be1f667c1bbc45
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

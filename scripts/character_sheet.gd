@@ -1,10 +1,16 @@
 class_name CharacterSheet
 extends ColorRect
-## The hero's stats, with a page for his gear and one for his skills. Click an item to wear it, or a skill to
-## spend a point on it. Pauses the game while open.
+## The hero's stats, with a page for his gear and one for his skills. Drag an item from his pack to where he wears it,
+## or double-click it. Click a skill to spend a point on it. Pauses the game while open.
+
+const TIP := "Drag something to a slot above to wear it, or double-click it."
 
 var _stats := Ui.label("", 19)
 var _gear := VBoxContainer.new()
+var _worn := StashGrid.new(Stash.new(Items.SLOTS.size()), Items.SLOTS.size()) # A copy of what he wears, in the order of Items.SLOTS.
+var _pack: PackView
+var _said := Ui.label("", 19)
+var _refused: ItemSlot # As in StashPanel.
 var _skills := VBoxContainer.new()
 var _pages := {} # Page name -> what scrolls it.
 var _tabs := {}
@@ -51,6 +57,7 @@ func _ready() -> void:
 		side.add_child(scroll)
 		_pages[page[0]] = scroll
 	rows.add_child(Ui.button("Close  (C)", close))
+	_fill_gear_page()
 
 
 func open(page := "Gear") -> void:
@@ -65,7 +72,11 @@ func show_page(page: String) -> void:
 	for p: String in _pages:
 		_pages[p].visible = p == page
 	Ui.show_choice(_tabs, page)
-	_pages[page].find_children("*", "Button", true, false)[0].grab_focus()
+	if page == "Gear":
+		_pack.grid.slots[0].grab_focus()
+		_said.text = TIP
+	else:
+		_pages[page].find_children("*", "Button", true, false)[0].grab_focus()
 
 
 func close() -> void:
@@ -92,50 +103,84 @@ func refresh() -> void:
 	var lines := ["Level %d" % Game.level, "Experience: %d of %d" % [Game.xp, Game.xp_needed()], "Hitpoints: %d" % Game.max_hitpoints(), "Mana: %d" % Game.max_mana(), "Damage: %d" % Game.weapon_damage(), "Reach: %.1f m" % weapon.reach]
 	lines.append("Shield blocks: %d a day" % Game.guard())
 	lines.append("Armor stops: %d%%" % roundi(Game.protection() * 100))
-	lines.append("Potions: %d of %d" % [Game.potions, Game.MOST_POTIONS])
+	lines.append("Potions: %d" % Game.potion_count())
 	lines.append("")
 	lines.append("Day %d" % Game.day)
-	lines.append("Gold: %d" % Game.gold)
+	lines.append("Money: %s" % Money.short(Game.money))
 	lines.append("%s: %d" % [Game.REVERIE, Game.reverie])
 	lines.append("%s a night: %d" % [Game.REVERIE, Game.nightly_reverie()])
 	lines.append("Monsters slain: %d" % Game.slain)
 	lines.append("Bosses beaten: %d of 3" % Game.bosses_beaten.size())
 	lines.append("Deaths: %d" % Game.deaths)
 	_stats.text = "\n".join(lines)
-	for c in _gear.get_children():
-		_gear.remove_child(c)
-		c.queue_free()
-	for slot: String in Items.SLOTS:
-		var title := Ui.label(Items.SLOTS[slot], 24, Ui.GOLD, true)
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_gear.add_child(title)
-		var owned := Game.gear.filter(func(id: String): return Items.ALL[id].slot == slot)
-		if owned.is_empty():
-			var none := Ui.label("Nothing yet", 19, Color("9a93b5"))
-			none.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			_gear.add_child(none)
-		for id: String in owned:
-			var worn: bool = Game.equipped[slot] == id
-			var extra: int = Game.sharpened.get(id, 0)
-			var text := "%s%s%s\n%s" % ["Wearing:  " if worn else "", Items.ALL[id].name, "  +%d" % extra if extra else "", Items.describe(id, extra)]
-			var b := Ui.button(text, _wear.bind(id))
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.add_theme_font_size_override("font_size", 19)
-			if worn:
-				b.add_theme_stylebox_override("normal", Ui.box(Color("443b63"), Ui.GOLD))
-			_gear.add_child(b)
+	var slots := Items.SLOTS.keys()
+	for i in slots.size():
+		_worn.stash.slots[i] = Game.worn[slots[i]]
+	_worn.refresh()
+	_pack.refresh()
 	HeroGear.dress(_model)
 	_refresh_skills()
 
 
-func _wear(id: String) -> void:
-	Game.equip(id)
-	Sfx.play("equip")
-	refresh()
-	for b: Button in _gear.find_children("*", "Button", true, false):
-		if Items.ALL[id].name in b.text:
-			b.grab_focus()
+# --- Gear --------------------------------------------------------------------
 
+func _fill_gear_page() -> void:
+	_gear.add_theme_constant_override("separation", 10)
+	_gear.add_child(Ui.label("Wearing", 23, Ui.GOLD, true))
+	var slots := Items.SLOTS.keys()
+	for i in slots.size():
+		_worn.slots[i].hint = Items.SLOTS[slots[i]]
+	_worn.add_theme_constant_override("h_separation", 18)
+	_gear.add_child(_worn)
+	_pack = PackView.new()
+	_gear.add_child(_pack)
+	_said.custom_minimum_size = Vector2(560, 52)
+	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_gear.add_child(_said)
+	for grid: StashGrid in [_worn, _pack.grid]:
+		grid.dropped.connect(_on_dropped.bind(grid))
+		grid.sent.connect(_on_sent.bind(grid))
+		grid.looked_at.connect(_describe)
+
+
+func _on_dropped(from: ItemSlot, to: int, grid: StashGrid) -> void:
+	var worn_slots := Items.SLOTS.keys()
+	var why := ""
+	if from.grid == grid:
+		if grid == _pack.grid:
+			Game.pack.move(from.index, Game.pack, to, 9999)
+	elif grid == _pack.grid:
+		why = Game.take_off(worn_slots[from.index], to)
+	elif not Items.is_gear(from.item().id) or Items.ALL[from.item().id].slot != worn_slots[to]:
+		why = "That doesn't go there."
+	else:
+		why = Game.wear(from.index)
+	_changed(why, grid.slots[to])
+
+
+func _on_sent(i: int, _n: int, grid: StashGrid) -> void:
+	_changed(Game.take_off(Items.SLOTS.keys()[i]) if grid == _worn else Game.wear(i), grid.slots[i])
+
+
+func _changed(why: String, at: ItemSlot) -> void:
+	refresh()
+	if why == "":
+		Sfx.play("equip")
+		_describe(at)
+	else:
+		Sfx.play("deny")
+		_said.text = why
+		_refused = at
+
+
+func _describe(slot: ItemSlot) -> void:
+	if slot == _refused:
+		_refused = null
+		return
+	_said.text = TIP if slot.item().is_empty() else StashPanel.about(slot.item())
+
+
+# --- Skills ------------------------------------------------------------------
 
 func _refresh_skills() -> void:
 	var n := Game.skill_points()

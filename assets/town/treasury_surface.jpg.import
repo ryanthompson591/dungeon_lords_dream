@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/treasury_surface.jpg-5cda11cf46fdb6f6909ef027
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

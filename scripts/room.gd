@@ -29,6 +29,8 @@ func build(kind: String) -> void:
 		"inn": _inn()
 		"church": _church()
 		"guild": _guild()
+		"store": _store()
+		"treasury": _treasury()
 		_: _cottage()
 
 
@@ -218,6 +220,91 @@ func _guild() -> void:
 	things = {"board": Vector3(0, 0, -3.3), "roster": Vector3(0, 0, 1.9)}
 
 
+func _store() -> void:
+	_shell(Vector2(12, 8.5), paint(2, Color("a98f66")), _wood)
+	# The counter, with scales on it.
+	box(Vector3(2.4, 0, -1.5), Vector3(4.6, 1.0, 0.8), _upright, true)
+	box(Vector3(2.4, 1.0, -1.5), Vector3(4.9, 0.1, 1.05), _wood)
+	cylinder(Vector3(1.2, 1.1, -1.5), 0.16, 0.05, _brass)
+	cylinder(Vector3(1.2, 1.1, -1.5), 0.025, 0.55, _brass)
+	box(Vector3(1.2, 1.62, -1.5), Vector3(0.8, 0.04, 0.04), _brass)
+	for s: float in [-0.38, 0.38]:
+		cylinder(Vector3(1.2 + s, 1.3, -1.5), 0.15, 0.03, _brass)
+		cylinder(Vector3(1.2 + s, 1.3, -1.5), 0.01, 0.34, _brass)
+	box(Vector3(3.6, 1.1, -1.45), Vector3(0.7, 0.07, 0.5), paint(2, Color("d8c9a0")), false, 0.2)
+	_candle(Vector3(4.4, 1.1, -1.6))
+	# Shelves of whatever people parted with.
+	for y: float in [0.7, 1.5, 2.3]:
+		box(Vector3(2.4, y, -3.95), Vector3(5.6, 0.09, 0.5), _dark)
+		box(Vector3(-3.4, y, -3.95), Vector3(3.6, 0.09, 0.5), _dark)
+	for x: float in [-5.2, -1.6, -0.4, 5.2]:
+		box(Vector3(x, 0, -3.95), Vector3(0.12, 2.9, 0.5), _upright)
+	var cloths := [Color("6b3038"), Color("3e5668"), Color("5f6238"), Color("8a6a3a"), Color("5a4a6a")]
+	for i in 9:
+		box(Vector3(0.1 + (i % 5) * 0.55, 0.79 + (i / 5) * 0.16, -3.95), Vector3(0.48, 0.15, 0.4), cloth(cloths[(i * 3) % 5]), false, 0.05 * (i % 3 - 1))
+	for i in 7:
+		model("dungeon/bottle_A_green", Vector3(3.2 + i * 0.27, 0.79, -3.95), Vector3(0, i, 0), 0.8 + 0.1 * (i % 3))
+	for i in 5:
+		cylinder(Vector3(0.1 + i * 0.42, 1.59, -3.95), 0.15, 0.28 + 0.07 * (i % 3), _brass if i % 2 else _steel)
+	for i in 6:
+		box(Vector3(2.7 + i * 0.16, 1.59, -3.95), Vector3(0.12, 0.42 + 0.05 * (i % 3), 0.32), cloth(cloths[(i * 2) % 5]))
+	for i in 4:
+		_mug(Vector3(4.1 + i * 0.25, 1.59, -3.9))
+	model("weapons/shield_round", Vector3(0.6, 2.85, -3.8), Vector3(-0.15, 0, 0), 0.8)
+	model("weapons/shield_badge", Vector3(4.4, 2.85, -3.8), Vector3(-0.15, 0, 0), 0.8)
+	model("weapons/axe_1handed", Vector3(2.0, 2.45, -3.85), Vector3(0, 0, PI / 2), 1.0)
+	model("weapons/sword_1handed", Vector3(3.6, 2.5, -3.75), Vector3(PI / 2, 0, PI / 2), 1.0)
+	for i in 5:
+		cylinder(Vector3(-4.7 + i * 0.6, 0.79, -3.95), 0.2, 0.4, _upright)
+	for i in 4:
+		box(Vector3(-4.6 + i * 0.75, 1.59, -3.95), Vector3(0.55, 0.4, 0.4), _wood, false, 0.1 * (i % 3 - 1))
+	for i in 6:
+		cylinder(Vector3(-4.8 + i * 0.5, 2.39, -3.95), 0.13, 0.32, cloth(cloths[i % 5]))
+	_solid(Vector3(0, 1, -3.95), Vector3(12, 2, 0.6))
+	# Sacks, barrels and crates on the floor.
+	_barrel(Vector3(-5.1, 0, 0.6))
+	_barrel(Vector3(-5.0, 0, 1.7))
+	box(Vector3(-4.9, 0, 3.0), Vector3(1.2, 0.9, 1.0), _wood, true, 0.15)
+	box(Vector3(-5.0, 0.9, 3.0), Vector3(0.7, 0.6, 0.7), _wood, false, -0.3)
+	for at: Vector3 in [Vector3(5.1, 0, 1.4), Vector3(4.7, 0, 2.2), Vector3(5.3, 0, 2.4)]:
+		_sack(at)
+	_rug(Vector3(0.4, 0, 1.2), Vector2(3.4, 2.0), Color("3f5a4c"))
+	_lantern(Vector3(-2.4, 2.9, 0.2))
+	_lantern(Vector3(2.6, 3.0, 0.4))
+	staff = {"at": Vector3(2.6, 0, -2.6), "turn": 0.0, "anim": "Idle"}
+	things = {"staff": Vector3(2.6, 0, -0.5), "shelves": Vector3(-3.0, 0, -3.0)}
+
+
+func _treasury() -> void:
+	_shell(Vector2(10, 8), paint(1, Color("5f5d5c"), 0.6), paint(1, Color("4b4947"), 0.8))
+	_rug(Vector3(0, 0, 0.8), Vector2(2.0, 5.2), Color("5a2630"))
+	# A step at the back, with the great chest on it and gold round its feet.
+	box(Vector3(0, 0, -2.9), Vector3(5.6, 0.2, 1.9), _stone, true)
+	model("props/chest", Vector3(0, 0.2, -3.0), Vector3.ZERO, 1.7)
+	_solid(Vector3(0, 0.9, -3.0), Vector3(2.5, 1.6, 1.7))
+	for i in 26:
+		var turn := i * 2.4
+		cylinder(Vector3(cos(turn) * (1.45 + 0.02 * i), 0.2 + 0.03 * (i % 3), -2.75 + sin(turn) * 0.7), 0.09, 0.03, _brass)
+	# Racks along the walls, and iron bars across the windows.
+	for s: float in [-1.0, 1.0]:
+		for y: float in [0.55, 1.3, 2.05]:
+			box(Vector3(s * 4.6, y, -0.9), Vector3(0.6, 0.08, 3.6), _dark)
+		for z: float in [-2.7, -0.9, 0.9]:
+			box(Vector3(s * 4.6, 0, z), Vector3(0.6, 2.5, 0.1), _upright)
+		_solid(Vector3(s * 4.6, 1, -0.9), Vector3(0.7, 2, 3.7))
+		for i in 4:
+			box(Vector3(s * 4.55, 0.63, -2.3 + i * 0.9), Vector3(0.45, 0.4, 0.55), _wood, false, 0.08 * (i % 3 - 1))
+			cylinder(Vector3(s * 4.55, 1.38, -2.4 + i * 0.85), 0.14, 0.3 + 0.08 * (i % 2), _brass if i % 2 else _steel)
+		model("weapons/shield_badge" if s > 0 else "weapons/shield_spikes", Vector3(s * 2.9, 2.3, -3.85), Vector3.ZERO, 1.2)
+		box(Vector3(s * 3.6, 0, -3.5), Vector3(0.7, 0.55, 0.6), _wood, true, 0.2 * s)
+		for bar in 5:
+			cylinder(Vector3(s * 1.2 + (bar - 2) * 0.14, 2.5, -3.9), 0.025, 0.8, _iron)
+		cylinder(Vector3(s * 1.9, 0, 0.2), 0.06, 1.3, _iron)
+		cylinder(Vector3(s * 1.9, 1.3, 0.2), 0.26, 0.12, _iron)
+		_fire(Vector3(s * 1.9, 1.45, 0.2), 0.9, 2.6)
+	things = {"vault": Vector3(0, 0, -1.4)}
+
+
 # --- Furniture ---------------------------------------------------------------
 
 func _shell(area: Vector2, walls: Material, ground: Material) -> void:
@@ -326,6 +413,20 @@ func _barrel(at: Vector3) -> void:
 	for y: float in [0.16, 0.8]:
 		cylinder(at + Vector3(0, y, 0), 0.462, 0.07, _iron)
 	_solid(at + Vector3.UP * 0.5, Vector3(0.9, 1, 0.9))
+
+
+func _sack(at: Vector3) -> void:
+	var full := SphereMesh.new()
+	full.radius = 0.4
+	full.height = 0.86
+	_show(full, at + Vector3(0, 0.34, 0), cloth(Color("a08c62")), Vector3.ZERO)
+	var tuft := CylinderMesh.new()
+	tuft.top_radius = 0.17
+	tuft.bottom_radius = 0.07
+	tuft.height = 0.2
+	_show(tuft, at + Vector3(0, 0.84, 0), cloth(Color("a08c62")), Vector3(0.1, 0, 0.1))
+	cylinder(at + Vector3(0, 0.72, 0), 0.09, 0.05, cloth(Color("5a4228")))
+	_solid(at + Vector3.UP * 0.4, Vector3(0.7, 0.8, 0.7))
 
 
 func _stool(at: Vector3) -> void:

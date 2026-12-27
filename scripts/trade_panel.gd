@@ -1,12 +1,12 @@
 class_name TradePanel
 extends CanvasLayer
-## A panel over a dark screen where gold is spent: a title, the hero's gold, whatever the trade shows, a line
+## A panel over a dark screen where money changes hands: a title, what the hero carries, whatever the trade shows, a line
 ## of talk and a Done button. See smithy.gd and guild_panel.gd.
 
 signal closed
 
 var _title := ""
-var _gold := Ui.label("", 26, Ui.GOLD)
+var _purse := Purse.new()
 var _body := VBoxContainer.new()
 var _said := Ui.label("", 22)
 
@@ -31,7 +31,7 @@ func _ready() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	top.add_child(title)
-	top.add_child(_gold)
+	top.add_child(_purse)
 	column.add_child(top)
 	_body.add_theme_constant_override("separation", 10)
 	column.add_child(_body)

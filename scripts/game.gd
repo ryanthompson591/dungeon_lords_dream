@@ -1,5 +1,5 @@
 extends Node
-## Everything that outlives a scene: gold, the day, the dungeon, saving, fades and pausing.
+## Everything that outlives a scene: money, the day, the dungeon, saving, fades and pausing.
 
 signal gear_changed
 signal skills_changed
@@ -18,29 +18,34 @@ const HITPOINTS_PER_LEVEL := 10
 const HOUSE_HITPOINTS := 25
 const MILITIA_HITPOINTS := 20
 const DAMAGE_PER_LEVEL := 1
-const POTION_COST := 15
-const MOST_POTIONS := 3
+const POTION_COST := 150
 const POTION_HEALS := 40
 const BREWING_HEALS := 25
 const SHRINE_REVERIE := 10
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
+const PACK_SLOTS := 27
+const PACK_WEIGHT := 40 # The most he can carry, besides what he wears.
+const PACK_WEIGHT_PER_LEVEL := 1
+const TREASURY_SLOTS := 36
 const SOUTH_PATH_LEVEL := 5 # The path to the burning town opens at this level, once he has a house.
 const VERSION_3_MOUTH := Vector2i(15, 18) # Where the cave mouth was on the smaller map.
 
 var save_path := "user://save.json"
 
 var day := 1
-var gold := 0
+var money := 0 # What he carries, in copper. See money.gd.
 var reverie := FIRST_NIGHT_REVERIE
 var level := 1
 var xp := 0 # Toward the next level.
 var layout := DungeonLayout.new()
 var town := TownLayout.new()
-var gear: Array = [Items.STARTING_WEAPON] # Item ids the hero owns.
-var equipped := {"weapon": Items.STARTING_WEAPON, "shield": "", "armor": "", "charm": ""}
-var sharpened := {} # Item id -> times upgraded by the blacksmith.
+var worn := {} # Slot of Items.SLOTS -> the stack he wears there, as in a Stash, or {}. It weighs nothing on him.
+var pack := Stash.new(PACK_SLOTS)
+var treasury := Stash.new(TREASURY_SLOTS)
+var shelves := Stash.new(GeneralStore.SHELVES) # What the store has for sale.
+var store_opened := false # The storekeeper has filled the shelves for the first time.
+var offered := {} # Item id -> how many he has sacrificed. These can turn up in the dungeon.
 var skills := {} # Skill -> points spent on it. See skills.gd.
-var potions := 0
 var slain := 0
 var bosses_beaten: Array = [] # Kinds of boss beaten at least once.
 var deaths := 0
@@ -49,13 +54,12 @@ var laura_home := false # He has carried Laura home from it. True once the cutsc
 var friends := {} # Adventurer -> {"heard": how many of their stories, "day": when he last heard one}. See adventurers.gd.
 var allies := {} # Recruited adventurer -> how far each stat and piece of gear has come. See allies.gd.
 var company: Array = [] # The recruits who come along.
-var found_this_run: Array = [] # Gear that is lost if the hero dies before leaving.
-var potions_this_run := 0
+var found_this_run: Array = [] # Items that are lost if the hero dies before leaving.
 
 ## What has happened in the dungeon since the hero last slept. He can come and go, and it stays as he left it.
-## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. doors: tiles of open doors. wounds: hitpoints lost.
+## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. left: tile -> what he left in that chest. doors: tiles of open doors. wounds: hitpoints lost.
 ## ally_wounds: the same for each ally.
-const FRESH_DAY := {"slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "ally_wounds": {}, "visits": 0, "fell": false}
+const FRESH_DAY := {"slain": {}, "opened": [], "left": {}, "doors": [], "chest_coins": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "ally_wounds": {}, "visits": 0, "fell": false}
 var today := FRESH_DAY.duplicate(true)
 
 var phase := "dream" # The scene to resume: dream, crawl or town.
@@ -70,10 +74,13 @@ var _fade: ColorRect
 var _fade_label: Label
 var _pause_menu: Control
 var _changing := false
+var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	pack.most_weight = pack_weight
+	_reset()
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	add_child(layer)
@@ -96,7 +103,7 @@ func _ready() -> void:
 # --- The hero ----------------------------------------------------------------
 
 func item(slot: String) -> Dictionary:
-	return Items.ALL.get(equipped[slot], {})
+	return {} if worn[slot].is_empty() else Items.ALL[worn[slot].id]
 
 
 func max_hitpoints() -> int:
@@ -170,7 +177,7 @@ func protection() -> float:
 
 
 func _upgrade_bonus(slot: String) -> float:
-	return Items.UPGRADES[slot].adds * sharpened.get(equipped[slot], 0)
+	return Items.UPGRADES[slot].adds * worn[slot].plus
 
 
 # --- The blacksmith's trade --------------------------------------------------
@@ -179,103 +186,190 @@ func most_upgrades(id: String) -> int:
 	return Items.UPGRADES[Items.ALL[id].slot].most + (1 if town.knows("forge") else 0)
 
 
-func upgrade_cost(id: String) -> int:
-	return Items.UPGRADES[Items.ALL[id].slot].cost * (sharpened.get(id, 0) + 1)
+## A stack here is one the hero wears or carries, so what is done to it lasts.
+func upgrade_cost(it: Dictionary) -> int:
+	return Items.UPGRADES[Items.ALL[it.id].slot].cost * (it.plus + 1)
 
 
-func upgrade(id: String) -> bool:
-	if sharpened.get(id, 0) >= most_upgrades(id) or gold < upgrade_cost(id):
+func upgrade(it: Dictionary) -> bool:
+	if it.plus >= most_upgrades(it.id) or money < upgrade_cost(it):
 		return false
-	gold -= upgrade_cost(id)
-	sharpened[id] = sharpened.get(id, 0) + 1
+	money -= upgrade_cost(it)
+	it.plus += 1
 	save_game()
 	gear_changed.emit()
 	return true
 
 
-## Half of what was spent on upgrades comes back with the price.
-func sale_price(id: String) -> int:
-	var price := Items.PRICES[Items.ALL[id].tier]
-	for n in sharpened.get(id, 0):
-		price += Items.UPGRADES[Items.ALL[id].slot].cost * (n + 1) / 2
-	return price
+func can_sell(it: Dictionary) -> bool:
+	return Items.worth(it.id, it.plus) > 0
 
 
-func can_sell(id: String) -> bool:
-	return id in gear and id != Items.STARTING_WEAPON
-
-
-## A sold item can turn up in chests again.
-func sell(id: String) -> void:
-	if not can_sell(id):
+func sell(it: Dictionary) -> void:
+	if not can_sell(it):
 		return
-	gold += sale_price(id)
-	sharpened.erase(id)
-	_part_with(id)
+	money += Items.worth(it.id, it.plus)
+	for i in pack.slots.size():
+		if is_same(pack.slots[i], it):
+			pack.take(i, 1)
+			break
+	for slot: String in worn:
+		if is_same(worn[slot], it):
+			_bare(slot)
 	save_game()
 	gear_changed.emit()
 
 
-func _part_with(id: String) -> void:
-	gear.erase(id)
-	var slot: String = Items.ALL[id].slot
-	if equipped[slot] == id:
-		equipped[slot] = Items.STARTING_WEAPON if slot == "weapon" else ""
+# --- What he wears and carries -----------------------------------------------
+
+func pack_weight() -> int:
+	return PACK_WEIGHT + PACK_WEIGHT_PER_LEVEL * (level - 1)
 
 
+func owns(id: String) -> bool:
+	return pack.count(id) > 0 or worn.values().any(func(it: Dictionary): return it.get("id", "") == id)
+
+
+## Every weapon, shield, suit of armor and charm he has with him, worn ones first.
+func gear() -> Array:
+	return (worn.values() + pack.slots).filter(func(it: Dictionary): return not it.is_empty() and Items.is_gear(it.id))
+
+
+## Wears what is in a slot of the pack. What he had on goes there instead. Returns why not, or "".
+func wear(i: int) -> String:
+	var it := pack.slots[i]
+	if it.is_empty() or not Items.is_gear(it.id):
+		return "" if it.is_empty() else "He can't wear that."
+	var slot: String = Items.ALL[it.id].slot
+	if not pack.can_swap(worn[slot], it):
+		return "The %s is too heavy to carry with the rest." % Items.info(worn[slot].id).name.to_lower()
+	pack.slots[i] = worn[slot]
+	worn[slot] = it
+	_gear_changed()
+	return ""
+
+
+## Puts what he wears into a slot of the pack, or wherever there is room. Returns why not, or "".
+func take_off(slot: String, i := -1) -> String:
+	var it: Dictionary = worn[slot]
+	if it.is_empty():
+		return ""
+	if i >= 0 and not pack.slots[i].is_empty():
+		var other := pack.slots[i]
+		return wear(i) if Items.is_gear(other.id) and Items.ALL[other.id].slot == slot else "Something is already there."
+	if slot == "weapon":
+		return "He won't go bare-handed. Drag another weapon here instead."
+	if pack.can_bear(it.id) == 0:
+		return "That is too heavy to carry with the rest."
+	if i >= 0:
+		pack.slots[i] = it
+	elif pack.add(it.id, 1, it.plus) == 0:
+		return "His pack is full."
+	worn[slot] = {}
+	_gear_changed()
+	return ""
+
+
+## Wears something from the pack by name.
 func equip(id: String) -> void:
-	var slot: String = Items.ALL[id].slot
-	# Clicking worn gear takes it off, except the weapon.
-	equipped[slot] = "" if equipped[slot] == id and slot != "weapon" else id
+	if pack.find(id) >= 0:
+		wear(pack.find(id))
+
+
+func _gear_changed() -> void:
 	if phase == "town":
 		save_game()
 	gear_changed.emit()
 
 
-func gain_item(id: String) -> void:
-	gear.append(id)
-	found_this_run.append(id)
-	# Put it straight on if that slot is empty, or if it is a better weapon than the first dagger.
-	var slot: String = Items.ALL[id].slot
-	if equipped[slot] in ["", Items.STARTING_WEAPON]:
-		equipped[slot] = id
-	gear_changed.emit()
-
-
-func gain_potion() -> bool:
-	if potions >= MOST_POTIONS:
+## Gives him an item found on this trip. Gear goes straight on if he has nothing there, or only the first dagger.
+## False if he can't carry it.
+func gain_item(id: String, plus := 0) -> bool:
+	var slot: String = Items.ALL[id].slot if Items.is_gear(id) else ""
+	if slot != "" and (worn[slot].is_empty() or worn[slot].id == Items.STARTING_WEAPON) and pack.can_swap(worn[slot], {}):
+		var old: Dictionary = worn[slot]
+		worn[slot] = Stash.stack(id, 1, plus)
+		if not old.is_empty() and pack.add(old.id, 1, old.plus) == 0:
+			worn[slot] = old
+			return false
+	elif pack.add(id, 1, plus) == 0:
 		return false
-	potions += 1
-	potions_this_run += 1
+	found_this_run.append(id)
+	gear_changed.emit()
 	return true
 
 
+func potion_count(id := "potion") -> int:
+	return pack.count(id)
+
+
+## False if he can't carry it.
+func add_potion(id := "potion") -> bool:
+	return pack.add(id) == 1
+
+
+func take_potion(id := "potion") -> bool:
+	return pack.remove(id)
+
+
+## Dying costs him what he found on this trip, wherever he has put it since.
 func _lose_finds() -> void:
 	for id: String in found_this_run:
-		_part_with(id)
-	potions = maxi(potions - potions_this_run, 0)
+		if pack.remove(id):
+			continue
+		for slot: String in worn:
+			if worn[slot].get("id", "") == id:
+				_bare(slot)
+				break
+	gear_changed.emit()
+
+
+## Empties what he wears in a slot. He is never without a weapon: he draws another, or finds his old dagger.
+func _bare(slot: String) -> void:
+	worn[slot] = {}
+	if slot != "weapon":
+		return
+	var spare := pack.find(Items.STARTING_WEAPON)
+	if spare < 0:
+		spare = pack.slots.find_custom(func(it: Dictionary): return not it.is_empty() and Items.info(it.id).get("slot", "") == "weapon")
+	if spare < 0:
+		worn[slot] = Stash.stack(Items.STARTING_WEAPON)
+		return
+	worn[slot] = pack.slots[spare]
+	pack.slots[spare] = {}
+
+
+## Gives everything on the altar to the dungeon. From now on it can turn up there.
+func sacrifice(altar: Stash) -> void:
+	for it in altar.slots:
+		if not it.is_empty():
+			offered[it.id] = int(offered.get(it.id, 0)) + it.n
+			for each in it.n:
+				found_this_run.erase(it.id)
+	altar.clear()
 
 
 func _start_run() -> void:
 	found_this_run = []
-	potions_this_run = 0
 
 
 # --- The loop: dream -> town, in and out of the dungeon -> dream -------------------------------
 
 func _reset() -> void:
 	day = 1
-	gold = 0
+	money = 0
 	reverie = FIRST_NIGHT_REVERIE
 	level = 1
 	xp = 0
 	layout = DungeonLayout.new()
 	town = TownLayout.new()
-	gear = [Items.STARTING_WEAPON]
-	equipped = {"weapon": Items.STARTING_WEAPON, "shield": "", "armor": "", "charm": ""}
-	sharpened = {}
+	worn = {"weapon": Stash.stack(Items.STARTING_WEAPON), "shield": {}, "armor": {}, "charm": {}}
+	pack.clear()
+	treasury.clear()
+	shelves.clear()
+	store_opened = false
+	offered = Items.FIRST_OFFERINGS.duplicate()
 	skills = {}
-	potions = 0
 	slain = 0
 	bosses_beaten = []
 	deaths = 0
@@ -336,14 +430,14 @@ func enter_dungeon() -> void:
 	_enter("crawl", "")
 
 
-func return_with_gold(amount: int) -> void:
+func return_with_money(amount: int) -> void:
 	from_cave = true
 	from_south = false
-	gold += amount
+	money += amount
 	hero_died = false
-	town_message = "You made it out with %d gold." % amount if amount > 0 else "You made it out, but with empty pockets."
+	town_message = "You made it out with %s." % Money.text(amount) if amount > 0 else "You made it out, but with empty pockets."
 	if not found_this_run.is_empty():
-		var names := found_this_run.map(func(id: String): return Items.ALL[id].name)
+		var names := found_this_run.map(func(id: String): return Items.info(id).name)
 		town_message += "\nFound: %s" % ", ".join(names)
 	_start_run()
 	_enter("town", "")
@@ -366,7 +460,9 @@ func die_in_dungeon(lost: int) -> void:
 func sleep() -> void:
 	day += 1
 	today = FRESH_DAY.duplicate(true)
-	gold += town.new_day()
+	money += town.new_day()
+	var sales := GeneralStore.open_day(town, shelves, level, _rng)
+	town_message = "" if sales.is_empty() else "\n" + ("\n".join(sales) if sales.size() <= 2 else "%d adventurers sold things to the store." % sales.size())
 	reverie += nightly_reverie()
 	_enter("dream", "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE])
 
@@ -481,9 +577,10 @@ func save_game() -> void:
 		push_warning("Could not save: %s" % error_string(FileAccess.get_open_error()))
 		return
 	file.store_string(JSON.stringify({
-		"version": SAVE_VERSION, "phase": phase, "day": day, "gold": gold, "reverie": reverie,
+		"version": SAVE_VERSION, "phase": phase, "day": day, "money": money, "reverie": reverie,
 		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
-		"gear": gear, "equipped": equipped, "sharpened": sharpened, "skills": skills, "potions": potions,
+		"worn": worn, "pack": pack.to_data(), "treasury": treasury.to_data(), "shelves": shelves.to_data(),
+		"store_opened": store_opened, "offered": offered, "skills": skills,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
 		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home,
 		"allies": allies, "company": company,
@@ -501,25 +598,26 @@ func load_game() -> bool:
 		return false
 	_reset()
 	day = int(data.day)
-	gold = int(data.gold)
+	if not data.has("money"):
+		_count_in_copper(data)
+	money = int(data.money)
 	if int(data.version) < 2:
 		# The first version had a square-grid dungeon and a fixed house plot. Neither fits the
 		# new maps, so pay the house back and start both afresh.
-		gold += 100 if data.house_built else 0
+		money += TownLayout.BUILDINGS.house.cost if data.house_built else 0
 		phase = "dream"
 		return true
 	phase = data.phase
 	town = TownLayout.from_data(data.town)
-	gold += town.refund
+	money += town.refund
 	if town.refund > 0:
-		town_message = "The campfire is closer to the dungeon now. What no longer fit was cleared, and you got %d gold back." % town.refund
-	gear = data.gear
-	equipped.merge(data.equipped, true) # Older saves have no armor slot.
-	for id: String in data.sharpened:
-		sharpened[id] = int(data.sharpened[id])
+		town_message = "The campfire is closer to the dungeon now. What no longer fit was cleared, and you got %s back." % Money.text(town.refund)
+	if data.has("pack"):
+		_load_items(data)
+	else:
+		_pack_old_gear(data)
 	for id: String in data.get("skills", {}): # Older saves have none, so their levels become points to spend.
 		skills[id] = int(data.skills[id])
-	potions = int(data.potions)
 	for id: String in data.get("friends", {}):
 		friends[id] = {"heard": int(data.friends[id].heard), "day": int(data.friends[id].day)}
 	slain = int(data.slain)
@@ -545,6 +643,47 @@ func load_game() -> bool:
 	today.merge(data.get("today", {}), true)
 	layout = DungeonLayout.from_data(data.dungeon)
 	return true
+
+
+func _load_items(data: Dictionary) -> void:
+	for slot: String in worn:
+		var it: Dictionary = data.worn.get(slot, {})
+		if not it.is_empty() and Items.exists(it.id):
+			worn[slot] = Stash.stack(it.id, 1, int(it.plus))
+	pack.fill(data.pack)
+	treasury.fill(data.treasury)
+	shelves.fill(data.shelves)
+	store_opened = data.store_opened
+	offered = {}
+	for id: String in data.offered:
+		offered[id] = int(data.offered[id])
+
+
+## Before there was a pack, he owned one of each thing at most, and it could all turn up in the dungeon without being
+## offered. What he had already found there still can.
+func _pack_old_gear(data: Dictionary) -> void:
+	for id: String in data.gear:
+		var it := Stash.stack(id, 1, int(data.sharpened.get(id, 0)))
+		var slot: String = Items.ALL[id].slot
+		if data.equipped.get(slot, "") == id:
+			worn[slot] = it
+		else:
+			pack.slots[pack.slots.find({})] = it # However heavy it all is.
+		if id != Items.STARTING_WEAPON:
+			offered[id] = maxi(offered.get(id, 0), 1)
+	if int(data.potions) > 0:
+		pack.slots[pack.slots.find({})] = Stash.stack("potion", int(data.potions))
+
+
+## Older saves count in whole gold. Everything costs as many times more as they get now, so they buy what they did.
+func _count_in_copper(data: Dictionary) -> void:
+	data.money = int(data.gold) * Money.OLD_GOLD
+	var paid: Dictionary = data.get("town", {}).get("paid", {})
+	for key: String in paid:
+		paid[key] = int(paid[key]) * Money.OLD_GOLD
+	var was: Dictionary = data.get("today", {})
+	was.chest_coins = int(was.get("chest_gold", 0)) * Money.OLD_GOLD
+	was.erase("chest_gold")
 
 
 # --- Pausing -----------------------------------------------------------------

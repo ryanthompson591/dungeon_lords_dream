@@ -3,10 +3,11 @@ extends Node
 ##   godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- <mode>
 ## intro:  play, step through and skip the opening comic, then start the first night
 ## loop:   dream, crawl, return, build a house and road, sleep, and grow the dungeon
-## death:  stand still and die; the gold already banked must be kept, the run's lost
+## death:  stand still and die; the money already his must be kept, the run's lost
 ## mouse:  dream, build a town and change gear with mouse clicks
 ## trips:  leave the dungeon and come back: the dead stay dead, wounds stay, and sleep resets it all
 ## doors:  only the hero opens them, and then they stay open for monsters too
+## things: drag things between a chest, the altar, the store, the treasury and the pack
 ## chests: kills fill the chests and opening one empties them
 ## chase:  monsters must be able to reach the hero across a whole dungeon
 ## bosses: fight each boss in its hall with good gear
@@ -29,6 +30,7 @@ const OLD_FOES := [[["skeleton"], "dagger", true], [["skeleton", "skeleton"], "d
 const NEW_FOES := [[["boneling"], "dagger", true], [["burster"], "dagger", true], [["ghoul"], "dagger", true], [["guard"], "dagger", true], [["skeleton", "gravecaller"], "sword", true]]
 
 var _held := {}
+var _pointer := Vector2.ZERO
 var _failed := false
 var _gifted := false # Whether the bot uses his skills and spells in fights.
 var _spotted := {} # Monster -> whether the bot noticed its current wind-up. Like a person, it misses some.
@@ -52,6 +54,7 @@ func _run(mode: String) -> void:
 		"trips": await _trips()
 		"doors": await _doors()
 		"chests": await _chests()
+		"things": await _things()
 		"bosses": await _bosses()
 		"land": await _land()
 		"duels": await _duels(OLD_FOES)
@@ -72,14 +75,14 @@ func _run(mode: String) -> void:
 
 func _intro() -> void:
 	# Skipping, with a save that must survive until the intro is over.
-	Game.gold = 7
+	Game.money = 7
 	Game.save_game()
 	var intro := await _open_intro()
-	Game.gold = 0
-	_expect(Game.load_game() and Game.gold == 7, "the old save is kept during the intro")
+	Game.money = 0
+	_expect(Game.load_game() and Game.money == 7, "the old save is kept during the intro")
 	await _tap(KEY_ESCAPE)
 	await _scene("Dream")
-	_expect(Game.gold == 0 and Game.day == 1, "Esc skips to a new game")
+	_expect(Game.money == 0 and Game.day == 1, "Esc skips to a new game")
 	# Stepping: one press shows the rest of a panel, the next brings another. Clicks work too.
 	intro = await _open_intro()
 	await _tap(KEY_SPACE)
@@ -132,19 +135,19 @@ func _loop() -> void:
 		await _tap(KEY_ENTER)
 		await _scene("Town")
 		await _into_cave()
-		var had := Game.gold
+		var had := Game.money
 		var reverie_before := Game.reverie
 		await _crawl()
 		await _scene("Town")
 		if Game.hero_died:
-			_expect(Game.gold == had, "death keeps banked gold")
+			_expect(Game.money == had, "death keeps the money he had")
 			await _seconds(2.6)
-		if Game.gold >= 104 and not Game.town.is_working("house"):
+		if Game.money >= 1040 and not Game.town.is_working("house"):
 			await _build_house()
 		await _walk(Vector3(1.8, 0, -1.8))
 		await _tap(KEY_E)
 		await _scene("Dream")
-		print("  day %d: %d gold, +%d reverie, level %d, %d monsters, gear %s%s" % [Game.day - 1, Game.gold, Game.reverie - reverie_before, Game.level, Game.layout.monster_count(), Game.gear, " (died)" if Game.hero_died else ""])
+		print("  day %d: %s, +%d reverie, level %d, %d monsters, gear %s%s" % [Game.day - 1, Money.text(Game.money), Game.reverie - reverie_before, Game.level, Game.layout.monster_count(), _owned(), " (died)" if Game.hero_died else ""])
 		if Game.town.is_working("house") and Game.level >= 3:
 			return
 		# Grow the dungeon with the night's reverie.
@@ -168,12 +171,12 @@ func _build_house() -> void:
 	var town = get_tree().current_scene
 	await _tap(KEY_B)
 	_expect(town.building, "B opens building")
-	var before := Game.gold
+	var before := Game.money
 	await _place(KEY_2, TownLayout.CAMPFIRE + Vector2i(3, 0))
 	_expect(not Game.town.is_working("house"), "the house does nothing without a road")
 	await _place(KEY_1, TownLayout.CAMPFIRE + Vector2i(2, 0))
 	await _place(KEY_1, TownLayout.CAMPFIRE + Vector2i(1, 0))
-	_expect(Game.town.is_working("house") and Game.gold == before - 102, "house and two road tiles cost 102")
+	_expect(Game.town.is_working("house") and Game.money == before - 1020, "house and two road tiles cost 10 silver 20 copper")
 	await _tap(KEY_B)
 	await _frames(5)
 
@@ -223,19 +226,20 @@ func _trips() -> void:
 		foes[i].take_hit(crawl.hero.position, 999, 1.0)
 	crawl._open(crawl.chests[0])
 	await _seconds(1.0)
+	await _take_all(crawl)
 	foes[2].take_hit(crawl.hero.position, 999, 1.0)
-	var held: int = crawl.chest_gold
+	var held: int = crawl.chest_coins
 	var carried: int = crawl.carried
-	_expect(held > 0 and carried > 0, "gold in his pockets and in the other chest")
+	_expect(held > 0 and carried > 0, "money in his pockets and in the other chest")
 	crawl.hero.guard_used = 99 # The chest may have held a shield, or armor that softens the blow.
 	crawl.hero.take_hit(Vector3.ZERO, 30)
 	var lost: int = crawl.hero.max_hitpoints - crawl.hero.hitpoints
 	await _seconds(1.0)
 	await _leave()
-	_expect(Game.gold == carried and get_tree().current_scene.hero.position.distance_to(TownLand.CAVE) < 6.0, "he comes out of the cave with the gold")
+	_expect(Game.money == carried and get_tree().current_scene.hero.position.distance_to(TownLand.CAVE) < 6.0, "he comes out of the cave with the money")
 	await _into_cave()
 	crawl = get_tree().current_scene
-	_expect(get_tree().get_nodes_in_group("enemies").size() == 1 and crawl.chests[0].open and not crawl.chests[1].open and crawl.chest_gold == held, "the dungeon is as he left it")
+	_expect(get_tree().get_nodes_in_group("enemies").size() == 1 and crawl.chests[0].open and not crawl.chests[1].open and crawl.chest_coins == held, "the dungeon is as he left it")
 	_expect(lost > 0 and crawl.hero.hitpoints == crawl.hero.max_hitpoints - lost, "his wounds came with him")
 	crawl.hero.guard_used = 99
 	crawl.hero.take_hit(Vector3.ZERO, 9999)
@@ -299,7 +303,7 @@ func _leave() -> void:
 
 func _death() -> void:
 	Game._reset()
-	Game.gold = 40
+	Game.money = 40
 	_simple_dungeon(["warrior", "skeleton"])
 	Game.enter_dungeon()
 	await _scene("Crawl")
@@ -308,12 +312,113 @@ func _death() -> void:
 	Game.gain_item("sword")
 	await _travel(_at(15, 13))
 	await _scene("Town")
-	_expect(Game.hero_died and Game.gold == 40, "death loses the run's gold and keeps the rest")
-	_expect(Game.gear == ["dagger"] and Game.equipped.weapon == "dagger", "death loses the run's gear")
+	_expect(Game.hero_died and Game.money == 40, "death loses the run's money and keeps the rest")
+	_expect(_owned() == ["dagger"] and Game.worn.weapon.id == "dagger", "death loses the run's gear")
 	await _seconds(2.6)
 	var before: Vector3 = get_tree().current_scene.hero.position
 	await _walk(before + Vector3(2, 0, 2))
 	_expect(get_tree().current_scene.hero.position.distance_to(before) > 1.5, "hero can walk after waking in town")
+
+
+func _things() -> void:
+	# A chest: dragging, leaving things behind, and coming back for them.
+	Game._reset()
+	_simple_dungeon(["skeleton", "chest"])
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	var crawl = get_tree().current_scene
+	var chest: Dictionary = crawl.chests[0]
+	chest.open = true
+	Game.today.opened.append(chest.key)
+	chest.left.add("ruby")
+	chest.left.add("pelt", 3)
+	crawl.hero.position = chest.node.position + Vector3(0.8, 0, 0.8)
+	await _frames(3)
+	await _tap(KEY_E)
+	var panel: ChestPanel = crawl._chest_panel
+	_expect(panel.visible and get_tree().paused, "E looks in a chest that still holds something")
+	await _frames(2)
+	await _drag(_slot(panel.other, 0), _slot(panel.pack.grid, 13), 4)
+	_expect(Game.pack.slots[13].get("id", "") == "ruby" and Game.found_this_run == ["ruby"] and chest.left.count("ruby") == 0, "dragging takes the ruby")
+	await _click(_slot(panel.other, 1), MOUSE_BUTTON_RIGHT)
+	_expect(Game.pack.count("pelt") == 1 and chest.left.count("pelt") == 2, "right-click takes one")
+	await _drag(_slot(panel.pack.grid, 13), _slot(panel.other, 4), 4)
+	_expect(chest.left.slots[4].get("id", "") == "ruby" and Game.found_this_run == ["pelt"], "and it can be put back")
+	await _drag(_slot(panel.other, 4), _slot(panel.pack.grid, 2), 4)
+	await _tap(KEY_E)
+	_expect(not panel.visible and not get_tree().paused, "E closes the chest")
+	# The altar.
+	crawl.hero.position = crawl._altar + (Vector3(0, 0, 1.6) if crawl._view.altar_spot()[1] == 0.0 else Vector3.ZERO)
+	await _frames(3)
+	_expect("altar" in crawl._hud._prompt.text, "the altar is inside the cave mouth")
+	await _tap(KEY_E)
+	var altar: AltarPanel = crawl._altar_panel
+	await _frames(2)
+	await _drag(_slot(altar.pack.grid, 2), _slot(altar.other, 3), 4)
+	_expect(altar.other.stash.count("ruby") == 1 and not Game.offered.has("ruby"), "laying the ruby on the altar doesn't give it yet")
+	await _tap(KEY_E)
+	_expect(Game.pack.count("ruby") == 1 and not altar.visible, "leaving takes it back")
+	await _tap(KEY_E)
+	await _frames(2)
+	await _drag(_slot(altar.pack.grid, Game.pack.find("ruby")), _slot(altar.other, 3), 4)
+	await _click(altar.find_child("Sacrifice", true, false).get_global_rect().get_center())
+	_expect(Game.offered.get("ruby", 0) == 1 and Game.pack.count("ruby") == 0 and Game.found_this_run == ["pelt"], "sacrificing gives it")
+	await _tap(KEY_E)
+	await _leave()
+	await _into_cave()
+	crawl = get_tree().current_scene
+	_expect(crawl.chests[0].left.count("pelt") == 2 and Game.pack.count("pelt") == 1, "what he left in the chest is still there")
+	# Too heavy.
+	Game.pack.add("idol", 7)
+	crawl.hero.position = crawl.chests[0].node.position + Vector3(0.8, 0, 0.8)
+	await _frames(3)
+	await _tap(KEY_E)
+	panel = crawl._chest_panel
+	Game.pack.add("ruby", 99)
+	panel.refresh()
+	await _frames(2)
+	await _drag(_slot(panel.other, 1), _slot(panel.pack.grid, 20), 4)
+	_expect("heavy" in panel._said.text and crawl.chests[0].left.count("pelt") == 2 and Game.pack.weight() == Game.pack_weight(), "a full pack takes no more, and says why")
+	await _tap(KEY_E)
+	# The store and the treasury.
+	Game._reset()
+	Game.money = 1000
+	for x in range(-2, 5):
+		Game.town.roads[TownLayout.CAMPFIRE + Vector2i(x, 1)] = true
+	Game.town.buildings["store"] = TownLayout.CAMPFIRE + Vector2i(1, 2)
+	Game.town.buildings["treasury"] = TownLayout.CAMPFIRE + Vector2i(3, 2)
+	Game.town.settle(9)
+	Game.phase = "town"
+	Game.go_inside("store")
+	await _scene("Interior")
+	var inside = get_tree().current_scene
+	_expect((await _unreachable(inside)).is_empty(), "everything in the store can be reached")
+	inside.hero.position = inside.room.things.staff
+	await _frames(3)
+	await _tap(KEY_E)
+	await _tap(KEY_ENTER)
+	var store: StorePanel = inside._store
+	_expect(store.visible and Game.shelves.count("goblet") == 1, "the shopkeeper has something to sell")
+	await _frames(2)
+	await _drag(_slot(store.other, Game.shelves.find("goblet")), _slot(store.pack.grid, 5), 4)
+	_expect(Game.pack.slots[5].get("id", "") == "goblet" and Game.money == 840, "dragging it down buys it")
+	await _drag(_slot(store.pack.grid, 5), _slot(store.other, 12), 4)
+	_expect(Game.pack.is_empty() and Game.money == 920, "and dragging it up sells it")
+	await _tap(KEY_ESCAPE)
+	Game.pack.add("goblet", 4)
+	Game.go_inside("treasury")
+	await _scene("Interior")
+	inside = get_tree().current_scene
+	_expect((await _unreachable(inside)).is_empty(), "everything in the treasury can be reached")
+	inside.hero.position = inside.room.things.vault
+	await _frames(3)
+	await _tap(KEY_E)
+	var vault: StashPanel = inside._treasury
+	await _frames(2)
+	await _drag(_slot(vault.pack.grid, 0), _slot(vault.other, 30), 4)
+	await _tap(KEY_ESCAPE)
+	Game._reset()
+	_expect(Game.load_game() and Game.treasury.slots[30] == Stash.stack("goblet", 4) and Game.pack.is_empty(), "the treasury keeps things, and is saved")
 
 
 ## Kills fill every chest, opening one empties them all, and more kills fill them again.
@@ -325,31 +430,34 @@ func _chests() -> void:
 	var crawl = get_tree().current_scene
 	var foes := get_tree().get_nodes_in_group("enemies")
 	foes.sort_custom(func(a, b): return a.position.z > b.position.z)
-	_expect(crawl.chest_gold == 0, "chests start empty")
+	_expect(crawl.chest_coins == 0, "chests start empty")
 	crawl.hero.position = crawl.chests[0].node.position + Vector3(0.8, 0, 0.8)
 	await _frames(3)
 	await _tap(KEY_E)
 	_expect(not crawl.chests[0].open, "an empty chest stays shut")
 	foes[0].take_hit(crawl.hero.position, 999, 1.0)
-	_expect(crawl.chest_gold == 15, "a skeleton puts 15 gold in the chests")
+	_expect(crawl.chest_coins == 150, "a skeleton puts 1 silver 50 copper in the chests")
 	await _tap(KEY_E)
 	await _seconds(1.0)
-	_expect(crawl.chests[0].open and crawl.carried == 15 and crawl.chest_gold == 0, "opening one empties them all")
+	await _take_all(crawl)
+	_expect(crawl.chests[0].open and crawl.carried == 150 and crawl.chest_coins == 0, "opening one empties them all")
 	foes[1].take_hit(crawl.hero.position, 999, 1.0)
-	_expect(crawl.chest_gold == 30, "the next kill fills them again, and a deeper mage is worth more")
-	_expect(Game.xp == 30 and Game.reverie == 30 + 2 + 2 + 2 * int("dream_shard" in Game.gear and Game.equipped.charm == "dream_shard"), "kills give experience, kills and chests give reverie")
+	_expect(crawl.chest_coins == 300, "the next kill fills them again, and a deeper mage is worth more")
+	_expect(Game.xp == 30 and Game.reverie == 30 + 2 + 2 + 2 * int(Game.worn.charm.get("id", "") == "dream_shard"), "kills give experience, kills and chests give reverie")
 	await _seconds(1.0)
 	await _tap(KEY_L)
 	_expect(crawl._hud._banner.text == "" and not Game.is_changing(), "with a chest still to claim, the dungeon isn't cleared and L does nothing")
 	crawl.hero.position = crawl.chests[1].node.position + Vector3(0.8, 0, 0.8)
 	await _frames(3)
 	await _tap(KEY_E)
-	await _seconds(1.5)
+	await _seconds(1.0)
+	await _take_all(crawl)
+	await _seconds(1.0)
 	_expect(crawl._hud._banner.text == "Dungeon cleared - L to exit", "claiming the last one clears it")
 	var carried: int = crawl.carried
 	await _tap(KEY_L)
 	await _scene("Town")
-	_expect(carried >= 45 and Game.gold == carried and Game.phase == "town", "and L takes him out with his %d gold (he has %d)" % [carried, Game.gold])
+	_expect(carried >= 450 and Game.money == carried and Game.phase == "town", "and L takes him out with his %s (he has %s)" % [Money.text(carried), Money.text(Game.money)])
 	Game.enter_dungeon()
 	await _scene("Crawl")
 	crawl = get_tree().current_scene
@@ -362,7 +470,7 @@ func _chests() -> void:
 	crawl = get_tree().current_scene
 	get_tree().get_nodes_in_group("enemies")[0].take_hit(crawl.hero.position, 999, 1.0)
 	await _seconds(0.2)
-	_expect(crawl._hud._banner.text == "", "gold still waits in the chests")
+	_expect(crawl._hud._banner.text == "", "money still waits in the chests")
 	crawl.hero.position = crawl.chests[0].node.position + Vector3(0.8, 0, 0.8)
 	await _frames(3)
 	await _tap(KEY_E)
@@ -411,7 +519,7 @@ func _run_about() -> void:
 	for y in range(6, 17):
 		Game.layout.dig(_at(15, y))
 	Game.layout.things[_at(15, 6)] = "skeleton"
-	Game.return_with_gold(0)
+	Game.return_with_money(0)
 	await _scene("Town")
 	var walked := await _pace(KEY_S)
 	_hold(KEY_SHIFT, true)
@@ -436,6 +544,16 @@ func _run_about() -> void:
 	await _seconds(1.0)
 	_hold(KEY_SHIFT, false)
 	_expect(absf(await _pace(KEY_S) - walked) < 0.3, "letting go walks again")
+
+
+## The ids of all the gear he has with him.
+func _owned() -> Array:
+	return Game.gear().map(func(it: Dictionary): return it.id)
+
+
+## The middle of a slot on the screen.
+func _slot(grid: StashGrid, i: int) -> Vector2:
+	return grid.slots[i].get_global_rect().get_center()
 
 
 ## Metres a second with this key held.
@@ -484,22 +602,21 @@ func _mouse() -> void:
 	Game.equip("dagger")
 	await _tap(KEY_C)
 	_expect(Game.sheet.visible and get_tree().paused, "C opens the character sheet")
-	for b: Button in Game.sheet._gear.find_children("*", "Button", true, false):
-		if "Greatsword" in b.text:
-			await _click(b.get_global_rect().get_center())
-			break
-	_expect(Game.equipped.weapon == "greatsword", "clicking gear wears it")
+	await _drag(_slot(Game.sheet._pack.grid, Game.pack.find("greatsword")), _slot(Game.sheet._worn, 0), 4)
+	_expect(Game.worn.weapon.id == "greatsword" and Game.pack.count("dagger") == 1, "dragging gear onto him wears it")
+	await _drag(_slot(Game.sheet._pack.grid, Game.pack.find("dagger")), _slot(Game.sheet._pack.grid, 20), 4)
+	_expect(Game.pack.find("dagger") == 20, "and things can be moved about in the pack")
 	await _tap(KEY_C)
 	_expect(not Game.sheet.visible and not get_tree().paused, "C closes it")
-	Game.gold = 500
-	Game.return_with_gold(0)
+	Game.money = 5000
+	Game.return_with_money(0)
 	await _scene("Town")
 	var town = get_tree().current_scene
 	Game.town.unlocked["blacksmith"] = true
 	await _tap(KEY_B)
 	await _seconds(1.5)
 	await _drag(_on_town(Vector2i(1, 0)), _on_town(Vector2i(5, 0)), 3)
-	_expect(Game.town.roads.size() == 5 and Game.gold == 495, "a quick drag lays road without gaps, at 1 gold a tile")
+	_expect(Game.town.roads.size() == 5 and Game.money == 4950, "a quick drag lays road without gaps, at 10 copper a tile")
 	await _click(town._panel.buttons["blacksmith"].get_global_rect().get_center())
 	await _click(_on_town(Vector2i(3, 1)))
 	_expect(Game.town.is_working("blacksmith"), "clicking builds on the road")
@@ -512,7 +629,7 @@ func _mouse() -> void:
 	await _walk(Vector3(-1.2, 0, 0.3))
 	await _tap(KEY_E)
 	await _click(smithy._talk._answers.get_child(0).get_global_rect().get_center())
-	await _click(smithy.find_child("upgrade_" + Game.equipped.weapon, true, false).get_global_rect().get_center())
+	await _click(smithy.find_child("upgrade_" + Game.worn.weapon.id, true, false).get_global_rect().get_center())
 	_expect(Game.weapon_damage() == damage + 5, "the blacksmith sharpens")
 
 
@@ -523,8 +640,8 @@ func _on_town(tile: Vector2i) -> Vector2:
 
 func _people() -> void:
 	Game._reset()
-	Game.gold = 1000
-	Game.return_with_gold(0)
+	Game.money = 10000
+	Game.return_with_money(0)
 	await _scene("Town")
 	var town = get_tree().current_scene
 	Game.town.unlocked["blacksmith"] = true
@@ -538,7 +655,7 @@ func _people() -> void:
 	await _click(town._panel.buttons["cottage"].get_global_rect().get_center())
 	for x: int in [2, 5]:
 		await _click(_on_town(Vector2i(x, -2)))
-	_expect(Game.town.buildings.size() == 3 and Game.gold == 1000 - 6 - 120 - 120, "picture cards build, and cottages can be repeated")
+	_expect(Game.town.buildings.size() == 3 and Game.money == 10000 - 60 - 1200 - 1200, "picture cards build, and cottages can be repeated")
 	_expect(Game.town.people.is_empty(), "nobody moves in while building")
 	await _click(town._panel.find_children("*", "Button", true, false)[-1].get_global_rect().get_center())
 	_expect(not town.building and Game.town.people_with("smith").size() == 1 and town._crowd.size() == 1, "the smith moves in when building ends")
@@ -557,16 +674,16 @@ func _people() -> void:
 	town.start_building()
 	await _click(town._panel.tabs["Decorations"].get_global_rect().get_center())
 	_expect(town._panel.tools() == ["road", "fountain", "tree", "sign", "bench", "erase"] and town.tool == "fountain", "decorations have their own tab")
-	var before := Game.gold
+	var before := Game.money
 	var spots := {"fountain": Vector2i(4, 1), "tree": Vector2i(1, 1), "sign": Vector2i(7, 0), "bench": Vector2i(4, -1)}
 	await _seconds(0.3)
 	for kind: String in spots:
 		await _click(town._panel.buttons[kind].get_global_rect().get_center())
 		await _click(_on_town(spots[kind]))
 		_expect(Game.town.decorations.get(TownLayout.CAMPFIRE + spots[kind], "") == kind, "a %s is put down" % kind)
-	_expect(Game.gold == before - 58, "decorations are paid for")
+	_expect(Game.money == before - 580, "decorations are paid for")
 	await _click(_on_town(spots.sign), MOUSE_BUTTON_RIGHT)
-	_expect(Game.gold == before - 53 and Game.town.decorations.size() == 3, "clearing one gives the gold back")
+	_expect(Game.money == before - 530 and Game.town.decorations.size() == 3, "clearing one gives the money back")
 	await _click(town._panel.buttons["sign"].get_global_rect().get_center())
 	await _click(_on_town(spots.sign))
 	town.choose_tool("bench")
@@ -616,11 +733,11 @@ func _people() -> void:
 	await _tap(KEY_T)
 	_expect(town._screen.visible and get_tree().paused, "T opens the town screen")
 	await _click(town._screen.tabs["Tech tree"].get_global_rect().get_center())
-	var gold := Game.gold
+	var money := Game.money
 	await _click(town._screen.tech_buttons["masonry"].get_global_rect().get_center())
-	_expect(Game.gold == gold, "a tech needs the one before it")
+	_expect(Game.money == money, "a tech needs the one before it")
 	await _click(town._screen.tech_buttons["paving"].get_global_rect().get_center())
-	_expect(Game.town.knows("paving") and Game.gold == gold - 60, "clicking learns a tech")
+	_expect(Game.town.knows("paving") and Game.money == money - 600, "clicking learns a tech")
 	await _tap(KEY_T)
 	_expect(not town._screen.visible and not get_tree().paused, "T closes it")
 	town.hero.position = town.land.on_ground(TownLayout.tile_center(TownLayout.CAMPFIRE + Vector2i(1, 0)))
@@ -631,7 +748,7 @@ func _people() -> void:
 ## Walks the town: over the hills and the bridge, but never into the river or off the map.
 func _land() -> void:
 	Game._reset()
-	Game.return_with_gold(0)
+	Game.return_with_money(0)
 	await _scene("Town")
 	var town = get_tree().current_scene
 	var hero: Hero = town.hero
@@ -678,6 +795,8 @@ func _drag(from: Vector2, to: Vector2, moves: int) -> void:
 
 func _point(at: Vector2, held := 0) -> void:
 	var e := InputEventMouseMotion.new()
+	e.relative = get_viewport().get_final_transform().basis_xform(at - _pointer) # Dragging out of a slot begins once it has moved far enough.
+	_pointer = at
 	e.position = get_viewport().get_final_transform() * at # Events arrive in window pixels.
 	e.global_position = e.position
 	e.button_mask = held
@@ -706,7 +825,7 @@ func _indoors() -> void:
 	Game.town.settle(99)
 	Game.gain_item("sword")
 	Game.gain_item("chain")
-	Game.gold = 200
+	Game.money = 2000
 	Game._start_run()
 	Game.die_in_dungeon(0)
 	await _scene("Town")
@@ -763,7 +882,7 @@ func _allies() -> void:
 	Game._reset()
 	_town_with_guild()
 	Game.level = 9
-	Game.gold = 1000
+	Game.money = 10000
 	Game.phase = "town"
 	Game.go_inside("guild")
 	await _scene("Interior")
@@ -781,7 +900,7 @@ func _allies() -> void:
 	for id: String in ["sister_anwen", "wren", "maelis"]:
 		await _press("card_" + id)
 		await _press("join")
-	_expect(Game.company == ["sister_anwen", "wren"] and Game.allies.size() == 3 and Game.gold == 700, "three recruits, and two of them come")
+	_expect(Game.company == ["sister_anwen", "wren"] and Game.allies.size() == 3 and Game.money == 7000, "three recruits, and two of them come")
 	await _press("card_wren")
 	await _press("join")
 	await _press("card_maelis")
@@ -789,7 +908,7 @@ func _allies() -> void:
 	_expect(Game.company == ["sister_anwen", "maelis"], "they change places")
 	await _press("improve_vigor")
 	await _press("improve_weapon")
-	_expect(Game.allies.maelis.vigor == 1 and Game.allies.maelis.weapon == 1 and Game.gold == 700 - 40 - 120, "training and a better staff")
+	_expect(Game.allies.maelis.vigor == 1 and Game.allies.maelis.weapon == 1 and Game.money == 7000 - 400 - 1200, "training and a better staff")
 	await _tap(KEY_ESCAPE)
 	# Down a long, winding tunnel after him.
 	Game.layout = DungeonLayout.new()
@@ -914,13 +1033,13 @@ func _trade(inside: Node) -> void:
 	await _tap(KEY_ENTER)
 	_expect(inside._smithy.visible, "and opens his trade")
 	await _press("upgrade_sword")
-	_expect(Game.sharpened == {"sword": 1} and Game.weapon_damage() == 25 and Game.gold == 160, "the sword gets better")
+	_expect(Game.worn.weapon == Stash.stack("sword", 1, 1) and Game.weapon_damage() == 25 and Game.money == 1600, "the sword gets better")
 	await _press("upgrade_chain")
-	_expect(is_equal_approx(Game.protection(), 0.26) and Game.gold == 110, "so does the chainmail")
+	_expect(is_equal_approx(Game.protection(), 0.26) and Game.money == 1100, "so does the chainmail")
 	await _press("sell_sword")
-	_expect("sword" in Game.gear, "one press doesn't sell")
+	_expect(Game.owns("sword"), "one press doesn't sell")
 	await _press("sell_sword")
-	_expect(Game.gear == ["dagger", "chain"] and Game.equipped.weapon == "dagger" and Game.gold == 150, "two presses do")
+	_expect(_owned() == ["dagger", "chain"] and Game.worn.weapon.id == "dagger" and Game.money == 1500, "two presses do")
 	await _tap(KEY_ESCAPE)
 	_expect(not inside._smithy.visible and not get_tree().paused and inside.hero.state == Hero.State.MOVE, "Esc ends the trade without pausing")
 
@@ -932,10 +1051,10 @@ func _chat(inside: Node) -> void:
 	await _tap(KEY_E)
 	var id: String = inside._guests()[0].character
 	_expect(inside._talk.visible and Game.friends[id].heard == 0, "meets %s" % Adventurers.ALL[id].name)
-	var before := Game.gold
+	var before := Game.money
 	for i in 3: # A story for free, then two over drinks.
 		await _tap(KEY_ENTER)
-	_expect(Game.friends[id].heard == 3 and Game.gold + Game.potions * 15 >= before - 10, "hears the whole story and gets a gift")
+	_expect(Game.friends[id].heard == 3 and Game.money + Game.potion_count() * Game.POTION_COST >= before - 100, "hears the whole story and gets a gift")
 	await _tap(KEY_ESCAPE)
 	_expect(not inside._talk.visible and inside.hero.state == Hero.State.MOVE, "Esc ends the talk")
 
@@ -974,7 +1093,7 @@ func _arrive_in_town() -> Node:
 
 func _burning() -> void:
 	Game._reset()
-	Game.gold = 150
+	Game.money = 1500
 	Game.level = 5
 	for y in range(8, 17):
 		for x in range(14, 17):
@@ -1022,7 +1141,7 @@ func _burning() -> void:
 	# There by the path, and out again by the gate.
 	await _arrive_in_town()
 	var day := Game.day
-	var gold := Game.gold
+	var money := Game.money
 	var reverie := Game.reverie
 	await _to_burning_town()
 	var town = get_tree().current_scene
@@ -1057,7 +1176,7 @@ func _burning() -> void:
 	town.hero.take_hit(Vector3.ZERO, 9999)
 	await _scene("Town")
 	home = get_tree().current_scene
-	_expect(Game.gold == gold and Game.reverie == reverie and Game.day == day and Game.deaths == 0 and Game.why_not_enter() == "" and home.hero.position.distance_to(TownLand.PATH_END) < 8.0, "dying there brings him back up the path with all he had")
+	_expect(Game.money == money and Game.reverie == reverie and Game.day == day and Game.deaths == 0 and Game.why_not_enter() == "" and home.hero.position.distance_to(TownLand.PATH_END) < 8.0, "dying there brings him back up the path with all he had")
 	_expect("beaten back" in home._hud._message.text, "and he is told so")
 	await _to_burning_town()
 	_expect(get_tree().current_scene.hero.hitpoints == Game.max_hitpoints(), "he can try again at once, unhurt")
@@ -1115,7 +1234,7 @@ func _burning() -> void:
 	await _scene("Crawl")
 	_expect(get_tree().get_nodes_in_group("enemies").any(func(m): return m is Cinderbone), "it waits in his own dungeon")
 	# The rest of the way: the inn, the lord and the guild.
-	Game.return_with_gold(1000)
+	Game.return_with_money(10000)
 	await _scene("Town")
 	home = get_tree().current_scene
 	home.start_building()
@@ -1194,7 +1313,7 @@ func _burning_fights() -> void:
 				await _frames(1)
 			Game._reset()
 			Game.level = who[0]
-			Game.potions = 2
+			Game.pack.add("potion", 2)
 			Game.town.build("house", TownLayout.CAMPFIRE + Vector2i(2, 0))
 			Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
 			for id: String in [who[1], who[2]]:
@@ -1506,7 +1625,6 @@ func _bosses() -> void:
 		for i in rounds:
 			Game._reset()
 			Game.level = fight[2]
-			Game.potions = 0
 			Game.gain_item(fight[1])
 			for y in range(2, 17):
 				for x in (range(12, 19) if y < 10 else [15]):
@@ -1529,6 +1647,13 @@ func _bosses() -> void:
 		print("  %s, %s, level %d: won %d of %d, %d of %d hitpoints left, %.0f s" % [fight[0], fight[1], fight[2], wins, rounds, left / maxi(wins, 1), Game.max_hitpoints(), time / rounds])
 
 
+## Takes what the chest he has just opened holds, if it holds anything.
+func _take_all(crawl: Node) -> void:
+	if crawl._chest_panel.visible:
+		await _tap(KEY_ENTER)
+		_expect(not crawl._chest_panel.visible and not get_tree().paused, "takes all from the chest")
+
+
 ## Clears the dungeon, then opens every chest, best first cash-in at the end, and leaves.
 func _crawl() -> void:
 	var crawl = get_tree().current_scene
@@ -1536,7 +1661,7 @@ func _crawl() -> void:
 	var full := 0
 	for t: Vector2i in layout.things:
 		if DungeonLayout.MONSTERS.has(layout.things[t]):
-			full += DungeonLayout.MONSTERS[layout.things[t]].chest_gold
+			full += DungeonLayout.MONSTERS[layout.things[t]].coins
 	for kind_is_chest: bool in [false, true]:
 		for t: Vector2i in layout.things:
 			if layout.things[t] == "door" or (layout.things[t] == "chest") != kind_is_chest:
@@ -1544,10 +1669,11 @@ func _crawl() -> void:
 			await _travel(t, true)
 			if crawl.hero.state == Hero.State.DEAD:
 				return
-			if kind_is_chest and crawl.chest_gold > 0:
+			if kind_is_chest and crawl.chest_coins > 0:
 				await _tap(KEY_E)
 				await _seconds(1.0)
-	_expect(crawl.carried >= full, "collected all %d gold" % full)
+				await _take_all(crawl)
+	_expect(crawl.carried >= full, "collected all %s" % Money.text(full))
 	await _travel(DungeonLayout.ENTRANCE.get_center(), true)
 	await _walk(DungeonView.exit_point() + Vector3(0, 0, -1.6))
 	await _tap(KEY_E)

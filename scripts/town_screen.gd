@@ -80,7 +80,7 @@ func _input(event: InputEvent) -> void:
 func show_tab(which: String) -> void:
 	Ui.show_choice(tabs, which)
 	tabs[which].grab_focus()
-	_say("Buildings unlock by themselves as the town grows and the story goes on. Lessons cost gold.", Ui.PARCHMENT)
+	_say("Buildings unlock by themselves as the town grows and the story goes on. Lessons cost money.", Ui.PARCHMENT)
 	for tab: String in _pages:
 		_pages[tab].visible = tab == which
 
@@ -88,12 +88,12 @@ func show_tab(which: String) -> void:
 func refresh() -> void:
 	var town: TownLayout = Game.town
 	var room := town.places().size()
-	_title.text = "The town     %d %s     %d gold" % [town.people.size(), "resident" if town.people.size() == 1 else "residents", Game.gold]
+	_title.text = "The town     %d %s     %s" % [town.people.size(), "resident" if town.people.size() == 1 else "residents", Money.short(Game.money)]
 	for job: String in _job_icons:
 		var count := town.people_with(job).size()
 		_job_icons[job].text = str(count)
 		_job_icons[job].add_theme_color_override("font_color", Ui.GOLD if count > 0 else Color("7d7596"))
-	var lines := ["Room for %d more" % maxi(room - town.people.size(), 0), "Earns %d gold a day" % town.income()]
+	var lines := ["Room for %d more" % maxi(room - town.people.size(), 0), "Earns %s a day" % Money.text(town.income())]
 	if town.cost_of("guild") < TownLayout.BUILDINGS.guild.cost:
 		lines.append("Building costs %d%% less" % roundi(100 - 100.0 * town.cost_of("guild") / TownLayout.BUILDINGS.guild.cost))
 	_facts.text = "      ".join(lines) + ("\nBuild cottages, an inn or a guild for more people to come." if room <= town.people.size() else "\nNew people arrive each night.")
@@ -205,12 +205,12 @@ func _show_tech(id: String, town: TownLayout) -> void:
 	var step: Dictionary = TownTech.ALL[id]
 	var building := TownTech.is_building(id)
 	var has := TownTech.has(id, town)
-	var ready := has or (not building and TownTech.why_not(id, town, Game.gold) == "")
+	var ready := has or (not building and TownTech.why_not(id, town, Game.money) == "")
 	var state: String = "Locked" if step.has("waits_for") else "%d residents" % step.people
 	if has:
 		state = ("Built" if town.has_any(id) else "Unlocked") if building else "Learned"
 	elif not building:
-		state = "%d gold, %s" % [step.cost, state]
+		state = "%s, %s" % [Money.short(step.cost), state]
 	_tech_states[id].text = state
 	_tech_states[id].add_theme_color_override("font_color", Color("8fd08a") if has else Ui.GOLD)
 	var b: Button = tech_buttons[id]
@@ -223,7 +223,7 @@ func _explain(id: String) -> void:
 	var town: TownLayout = Game.town
 	var text := "%s: %s" % [TownTech.name_of(id), TownTech.what_it_does(id)]
 	if not TownTech.has(id, town):
-		text += "   " + (TownTech.missing(id, town) if TownTech.is_building(id) else TownTech.why_not(id, town, Game.gold))
+		text += "   " + (TownTech.missing(id, town) if TownTech.is_building(id) else TownTech.why_not(id, town, Game.money))
 	_say(text, Ui.PARCHMENT)
 
 
@@ -236,12 +236,12 @@ func _learn(id: String) -> void:
 	if TownTech.is_building(id):
 		_say("%s is ready to build. Close this and press B." % TownTech.name_of(id) if TownTech.has(id, Game.town) else TownTech.missing(id, Game.town), Ui.PARCHMENT)
 		return
-	var why := TownTech.why_not(id, Game.town, Game.gold)
+	var why := TownTech.why_not(id, Game.town, Game.money)
 	if why != "":
 		_say(why, Color("ffb3a8"))
 		Sfx.play("deny")
 		return
-	Game.gold -= TownTech.ALL[id].cost
+	Game.money -= TownTech.ALL[id].cost
 	Game.town.learned[id] = true
 	Game.save_game()
 	Music.sting("built")

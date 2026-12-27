@@ -6,11 +6,11 @@ const PIECES := "res://assets/town/%s.glb"
 const SIZE := Vector2i(43, 30)
 const CAMPFIRE := Vector2i(21, 4)
 const FIRST_CAMPFIRE := Vector2i(7, 4) # Where it was on the first, smaller map, in saves that don't say.
-const ROAD_COST := 1
+const ROAD_COST := 10
 const FOOTPRINT := 2 # Every building covers 2x2 tiles.
 
-const TAX := 1 # Gold per resident per day.
-const INN_RENT := 10
+const TAX := 10 # Copper per resident per day.
+const INN_RENT := 100
 const ARRIVALS := 2 # How many people move in each night, if there is room.
 const BUILDER_DISCOUNT := 0.04
 const MOST_BUILDER_DISCOUNT := 0.2
@@ -20,28 +20,32 @@ const MANY := "#" # Buildings you can have several of are kept as "cottage", "co
 
 ## Each has a model of the same name, tall metres high. People is who can live there, by job.
 const BUILDINGS := {
-	"house": {"name": "Your house", "cost": 100, "tall": 5.8, "people": {},
+	"house": {"name": "Your house", "cost": 1000, "tall": 5.8, "people": {},
 		"does": "A real bed: +25 hitpoints."},
-	"cottage": {"name": "Cottage", "cost": 60, "tall": 4.9, "many": true, "people": {"builder": 1, "villager": 2},
+	"cottage": {"name": "Cottage", "cost": 600, "tall": 4.9, "many": true, "people": {"builder": 1, "villager": 2},
 		"does": "Home for a builder and 2 villagers. Build as many as you like."},
-	"blacksmith": {"name": "Blacksmith", "cost": 120, "tall": 5.9, "people": {"smith": 1},
+	"blacksmith": {"name": "Blacksmith", "cost": 1200, "tall": 5.9, "people": {"smith": 1},
 		"does": "Upgrades and buys your weapons and armor."},
-	"tavern": {"name": "Tavern", "cost": 80, "tall": 7.6, "people": {"keeper": 1, "adventurer": 2},
+	"tavern": {"name": "Tavern", "cost": 800, "tall": 7.6, "people": {"keeper": 1, "adventurer": 2},
 		"does": "Meet adventurers, and buy healing potions."},
-	"inn": {"name": "Inn", "cost": 100, "tall": 7.0, "people": {"adventurer": 2},
-		"does": "Travellers pay 10 gold a day."},
-	"church": {"name": "Church", "cost": 150, "tall": 9.2, "people": {"priest": 1},
+	"store": {"name": "General store", "cost": 900, "tall": 5.6, "people": {"shopkeeper": 1},
+		"does": "Buys and sells all sorts. Adventurers bring it new things."},
+	"treasury": {"name": "Treasury", "cost": 1100, "tall": 5.6, "people": {},
+		"does": "Keeps the things you don't want to carry."},
+	"inn": {"name": "Inn", "cost": 1000, "tall": 7.0, "people": {"adventurer": 2},
+		"does": "Travellers pay 1 silver a day."},
+	"church": {"name": "Church", "cost": 1500, "tall": 9.2, "people": {"priest": 1},
 		"does": "Once a day, death lets you go."},
-	"guild": {"name": "Adventurers guild", "cost": 200, "tall": 7.0, "people": {"adventurer": 4},
+	"guild": {"name": "Adventurers guild", "cost": 2000, "tall": 7.0, "people": {"adventurer": 4},
 		"does": "Recruit allies. +1 Reverie for each kill."},
 }
 
 ## Pretty things that cover one tile. Townsfolk stop at the ones beside a road. Clearing one gives back its price.
 const DECORATIONS := {
-	"fountain": {"name": "Fountain", "cost": 40, "does": "People toss in a coin and make a wish."},
-	"tree": {"name": "Tree", "cost": 5, "does": "Shade to rest in."},
-	"sign": {"name": "Sign", "cost": 5, "does": "Points the way to the nearest open building."},
-	"bench": {"name": "Bench", "cost": 8, "does": "Room for two. It turns to face a road beside it."},
+	"fountain": {"name": "Fountain", "cost": 400, "does": "People toss in a coin and make a wish."},
+	"tree": {"name": "Tree", "cost": 50, "does": "Shade to rest in."},
+	"sign": {"name": "Sign", "cost": 50, "does": "Points the way to the nearest open building."},
+	"bench": {"name": "Bench", "cost": 80, "does": "Room for two. It turns to face a road beside it."},
 }
 
 var roads := {} # Vector2i -> true
@@ -54,7 +58,7 @@ var unlocked := {"cottage": true, "house": true} # Kinds of building that can be
 var laura_saved := false # The hero has carried Laura home, which unlocks the inn.
 var lord_visited := false # The lord has come and gone, which lets the guild unlock.
 var arrived: Array = [] # Whoever moved in last night, for the town to announce. Not saved.
-var refund := 0 # Gold owed for what no longer fits on the map after loading an older save.
+var refund := 0 # Money owed for what no longer fits on the map after loading an older save.
 var _next_id := 1
 
 
@@ -97,7 +101,7 @@ func is_taken(tile: Vector2i) -> bool:
 	return tile == CAMPFIRE or roads.has(tile) or decorations.has(tile) or building_at(tile) != ""
 
 
-func why_not_road(tile: Vector2i, gold: int) -> String:
+func why_not_road(tile: Vector2i, money: int) -> String:
 	if not Rect2i(Vector2i.ZERO, SIZE).has_point(tile):
 		return "That is too far from the campfire."
 	if TownLand.is_bridge(tile):
@@ -108,12 +112,12 @@ func why_not_road(tile: Vector2i, gold: int) -> String:
 		return "The river is in the way. Cross it at the bridge."
 	if TownLand.climb(tile, 1) > TownLand.STEEP_ROAD:
 		return "The hill is too steep here."
-	if gold < ROAD_COST:
-		return "Each road tile costs %d gold." % ROAD_COST
+	if money < ROAD_COST:
+		return "Each road tile costs %s." % Money.text(ROAD_COST)
 	return ""
 
 
-func why_not_building(kind: String, corner: Vector2i, gold: int) -> String:
+func why_not_building(kind: String, corner: Vector2i, money: int) -> String:
 	if not unlocked.has(kind):
 		return "%s isn't unlocked yet. %s" % [BUILDINGS[kind].name, TownTech.missing(kind, self)]
 	if buildings.has(kind) and not BUILDINGS[kind].has("many"):
@@ -132,12 +136,12 @@ func why_not_building(kind: String, corner: Vector2i, gold: int) -> String:
 				return "The river is in the way."
 	if TownLand.climb(corner, FOOTPRINT) > TownLand.STEEP_BUILDING:
 		return "The hill is too steep here."
-	if gold < cost_of(kind):
-		return "%s costs %d gold. You have %d." % [BUILDINGS[kind].name, cost_of(kind), gold]
+	if money < cost_of(kind):
+		return "%s costs %s. You have %s." % [BUILDINGS[kind].name, Money.text(cost_of(kind)), Money.text(money)]
 	return ""
 
 
-func why_not_decoration(kind: String, tile: Vector2i, gold: int) -> String:
+func why_not_decoration(kind: String, tile: Vector2i, money: int) -> String:
 	if not Rect2i(Vector2i.ZERO, SIZE).has_point(tile):
 		return "That is too far from the campfire."
 	if is_taken(tile):
@@ -146,8 +150,8 @@ func why_not_decoration(kind: String, tile: Vector2i, gold: int) -> String:
 		return "The river is in the way."
 	if TownLand.climb(tile, 1) > TownLand.STEEP_ROAD:
 		return "The hill is too steep here."
-	if gold < DECORATIONS[kind].cost:
-		return "%s costs %d gold. You have %d." % [DECORATIONS[kind].name, DECORATIONS[kind].cost, gold]
+	if money < DECORATIONS[kind].cost:
+		return "%s costs %s. You have %s." % [DECORATIONS[kind].name, Money.text(DECORATIONS[kind].cost), Money.text(money)]
 	return ""
 
 
@@ -210,7 +214,7 @@ func cost_of(kind: String) -> int:
 	return roundi(BUILDINGS[kind].cost * (1.0 - off - (MASONRY_DISCOUNT if knows("masonry") else 0.0)))
 
 
-## Returns the change in gold.
+## Returns the change in money.
 func build(kind: String, corner: Vector2i) -> int:
 	var key := kind
 	var n := 2
@@ -222,7 +226,7 @@ func build(kind: String, corner: Vector2i) -> int:
 	return -paid[key]
 
 
-## Returns the gold given back.
+## Returns the money given back.
 func demolish(key: String) -> int:
 	var back: int = paid.get(key, BUILDINGS[kind_of(key)].cost)
 	buildings.erase(key)
@@ -297,12 +301,12 @@ func settle(arrivals := 0) -> Array:
 	return newcomers
 
 
-## Gold the town brings in each day.
+## Money the town brings in each day.
 func income() -> int:
 	return people.size() * TAX * (2 if knows("market") else 1) + (INN_RENT if is_working("inn") else 0)
 
 
-## Call once when a day begins. People move in, and the town's gold for the day is returned.
+## Call once when a day begins. People move in, and the town's money for the day is returned.
 func new_day() -> int:
 	arrived = settle(ARRIVALS + (2 if knows("signposts") else 0))
 	return income()
@@ -358,7 +362,7 @@ static func from_data(data: Dictionary) -> TownLayout:
 	return out
 
 
-## The map was once longer to the north. Clears what a saved town had there, and gives the gold back.
+## The map was once longer to the north. Clears what a saved town had there, and gives the money back.
 func _drop_what_does_not_fit() -> void:
 	var map := Rect2i(Vector2i.ZERO, SIZE)
 	for tile: Vector2i in roads.keys():

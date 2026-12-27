@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## Hitpoint and experience bars, shield, potions, gold, mana, skills, the "press E" prompt and short messages, used in the crawl and in town.
+## Hitpoint and experience bars, shield, potions, money, mana, skills, the "press E" prompt and short messages, used in the crawl and in town.
 
 const BAR := Vector2(380, 28)
 const SLOT := 52.0 # Skill pictures.
@@ -20,7 +20,11 @@ var _hero: Hero
 var _allies: Control
 var _company: Company
 var _points := Ui.label("", 22, Ui.GOLD)
-var _gold := Ui.label("", 26, Ui.GOLD)
+var _corner := VBoxContainer.new() # What he carries, and more about it, at the top right.
+var _carrying := Ui.label("", 26, Ui.GOLD)
+var _purse := Purse.new()
+var _tally := Ui.label("", 26, Ui.GOLD)
+var _loot := LootBar.new()
 var _prompt := Ui.label("", 26)
 var _banner := Ui.label("", 34, Ui.GOLD, true)
 var _message := Ui.label("", 30, Ui.PARCHMENT, true)
@@ -45,8 +49,20 @@ func _ready() -> void:
 	add_child(Ui.pin(_points, Control.PRESET_BOTTOM_LEFT, 20))
 	Game.skills_changed.connect(_show_points)
 	_show_points()
-	_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	add_child(Ui.pin(_gold, Control.PRESET_TOP_RIGHT, 20))
+	_corner.visible = false
+	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_corner.add_theme_constant_override("separation", 0)
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_END
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", 12)
+	top.add_child(_carrying)
+	top.add_child(_purse)
+	_corner.add_child(top)
+	_tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_corner.add_child(_tally)
+	_corner.add_child(_loot)
+	add_child(Ui.pin(_corner, Control.PRESET_TOP_RIGHT, 20))
 	add_child(Ui.pin(_prompt, Control.PRESET_CENTER_BOTTOM, 70))
 	add_child(Ui.pin(_message, Control.PRESET_CENTER_BOTTOM, 116))
 	add_child(Ui.pin(_banner, Control.PRESET_CENTER_TOP, 128))
@@ -96,8 +112,23 @@ func set_boss(boss_name: String, now: int, most: int) -> void:
 	_bar.queue_redraw()
 
 
-func set_gold(text: String) -> void:
-	_gold.text = text
+## Shows money in the top right corner, with a word before it and more lines under it.
+func show_money(amount: int, before: String, under: String) -> void:
+	_corner.visible = true
+	_carrying.text = before
+	_carrying.visible = before != ""
+	_purse.amount = amount
+	_tally.text = under
+
+
+## Shows how much danger he has overcome since he last opened a chest, which decides what the next one holds.
+func show_loot(danger: int) -> void:
+	_loot.visible = true
+	_loot.danger = danger
+
+
+func hide_money() -> void:
+	_corner.visible = false
 
 
 func set_prompt(text: String) -> void:

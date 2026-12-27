@@ -22,7 +22,7 @@ func _ready() -> void:
 	_camera.snap()
 	_camera.aim()
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
-		m.worth.chest_gold = 0
+		m.worth.coins = 0
 		m.worth.danger = 0
 		if not m is Boss:
 			m.worth.reverie = 0
@@ -60,6 +60,11 @@ func _exit_prompt() -> String:
 ## Beating the boss ends the level by itself, so there is nothing to clear.
 func _is_cleared() -> bool:
 	return false
+
+
+## Nobody built one here.
+func _place_altar() -> void:
+	pass
 
 
 func _tally() -> String:

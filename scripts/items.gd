@@ -2,6 +2,7 @@ class_name Items
 ## Everything that can lie in a chest or a pack. What the hero sacrifices on the altar can turn up in the dungeon.
 ## Potions are items too, but their numbers are in potions.gd.
 
+## What he can wear. Treasures and potions only go in the pack.
 const SLOTS := {"weapon": "Weapon", "shield": "Shield", "armor": "Armor", "charm": "Charm"}
 const STARTING_WEAPON := "dagger"
 
@@ -10,47 +11,108 @@ const STARTING_WEAPON := "dagger"
 ## Armor: protection is the share of damage it stops, and outfit is what the hero is seen wearing.
 ## Treasures: only worth what they sell for, at the store or as loot.
 ## Tier decides how full the loot bar must be for an item to appear. Weight is what one adds to his pack. Cost is what the
-## store asks, in whole gold; it pays half.
+## store asks; the store and the blacksmith pay half.
 const ALL := {
 	"dagger": {"name": "Rusty dagger", "slot": "weapon", "tier": 0, "weight": 1, "cost": 0, "damage": 10, "reach": 2.1, "time": 0.8, "model": "dagger_rusty"},
-	"sword": {"name": "Soldier's sword", "slot": "weapon", "tier": 1, "weight": 4, "cost": 40, "damage": 20, "reach": 2.5, "time": 1.0, "model": "sword_1handed"},
-	"axe": {"name": "Woodsman's axe", "slot": "weapon", "tier": 1, "weight": 5, "cost": 40, "damage": 30, "reach": 2.3, "time": 1.3, "model": "axe_1handed"},
-	"greatsword": {"name": "Greatsword", "slot": "weapon", "tier": 2, "weight": 8, "cost": 90, "damage": 40, "reach": 3.1, "time": 1.45, "model": "sword_2handed", "two_handed": true},
-	"greataxe": {"name": "Giant's axe", "slot": "weapon", "tier": 3, "weight": 10, "cost": 180, "damage": 60, "reach": 2.9, "time": 1.75, "model": "axe_2handed", "two_handed": true},
-	"round_shield": {"name": "Round shield", "slot": "shield", "tier": 1, "weight": 5, "cost": 40, "guard": 1, "model": "shield_round"},
-	"knight_shield": {"name": "Knight's shield", "slot": "shield", "tier": 2, "weight": 7, "cost": 90, "guard": 2, "model": "shield_badge"},
-	"spiked_shield": {"name": "Spiked shield", "slot": "shield", "tier": 3, "weight": 9, "cost": 180, "guard": 3, "model": "shield_spikes"},
-	"leather": {"name": "Padded leather", "slot": "armor", "tier": 1, "weight": 6, "cost": 40, "protection": 0.12, "outfit": "leather"},
-	"chain": {"name": "Chainmail", "slot": "armor", "tier": 2, "weight": 11, "cost": 90, "protection": 0.22, "outfit": "chain"},
-	"plate": {"name": "Knight's plate", "slot": "armor", "tier": 3, "weight": 16, "cost": 180, "protection": 0.32, "outfit": "plate"},
-	"lucky_coin": {"name": "Lucky coin", "slot": "charm", "tier": 1, "weight": 1, "cost": 40, "gold_bonus": 0.25, "text": "Take 25% more gold from chests"},
-	"swift_boots": {"name": "Swift boots", "slot": "charm", "tier": 1, "weight": 2, "cost": 40, "speed_bonus": 0.15, "text": "Move 15% faster"},
-	"vigor_ring": {"name": "Ring of vigor", "slot": "charm", "tier": 2, "weight": 1, "cost": 90, "hitpoints": 25, "text": "+25 hitpoints"},
-	"dream_shard": {"name": "Dream shard", "slot": "charm", "tier": 2, "weight": 1, "cost": 90, "chest_reverie": 2, "text": "+2 Reverie from each chest"},
-	"goblet": {"name": "Pewter goblet", "slot": "treasure", "tier": 1, "weight": 2, "cost": 16},
-	"pelt": {"name": "Wolf pelt", "slot": "treasure", "tier": 1, "weight": 4, "cost": 24},
-	"candlestick": {"name": "Silver candlestick", "slot": "treasure", "tier": 1, "weight": 3, "cost": 32},
-	"tome": {"name": "Forbidden book", "slot": "treasure", "tier": 2, "weight": 4, "cost": 60},
-	"necklace": {"name": "Pearl necklace", "slot": "treasure", "tier": 2, "weight": 1, "cost": 80},
-	"idol": {"name": "Bone idol", "slot": "treasure", "tier": 2, "weight": 5, "cost": 110},
-	"ruby": {"name": "Uncut ruby", "slot": "treasure", "tier": 3, "weight": 1, "cost": 160},
-	"crown": {"name": "Sunken crown", "slot": "treasure", "tier": 3, "weight": 3, "cost": 240},
+	"sword": {"name": "Soldier's sword", "slot": "weapon", "tier": 1, "weight": 4, "cost": 400, "damage": 20, "reach": 2.5, "time": 1.0, "model": "sword_1handed"},
+	"axe": {"name": "Woodsman's axe", "slot": "weapon", "tier": 1, "weight": 5, "cost": 400, "damage": 30, "reach": 2.3, "time": 1.3, "model": "axe_1handed"},
+	"greatsword": {"name": "Greatsword", "slot": "weapon", "tier": 2, "weight": 8, "cost": 900, "damage": 40, "reach": 3.1, "time": 1.45, "model": "sword_2handed", "two_handed": true},
+	"greataxe": {"name": "Giant's axe", "slot": "weapon", "tier": 3, "weight": 10, "cost": 1800, "damage": 60, "reach": 2.9, "time": 1.75, "model": "axe_2handed", "two_handed": true},
+	"round_shield": {"name": "Round shield", "slot": "shield", "tier": 1, "weight": 5, "cost": 400, "guard": 1, "model": "shield_round"},
+	"knight_shield": {"name": "Knight's shield", "slot": "shield", "tier": 2, "weight": 7, "cost": 900, "guard": 2, "model": "shield_badge"},
+	"spiked_shield": {"name": "Spiked shield", "slot": "shield", "tier": 3, "weight": 9, "cost": 1800, "guard": 3, "model": "shield_spikes"},
+	"leather": {"name": "Padded leather", "slot": "armor", "tier": 1, "weight": 6, "cost": 400, "protection": 0.12, "outfit": "leather"},
+	"chain": {"name": "Chainmail", "slot": "armor", "tier": 2, "weight": 11, "cost": 900, "protection": 0.22, "outfit": "chain"},
+	"plate": {"name": "Knight's plate", "slot": "armor", "tier": 3, "weight": 16, "cost": 1800, "protection": 0.32, "outfit": "plate"},
+	"lucky_coin": {"name": "Lucky coin", "slot": "charm", "tier": 1, "weight": 1, "cost": 400, "gold_bonus": 0.25, "text": "Take 25% more coins from chests"},
+	"swift_boots": {"name": "Swift boots", "slot": "charm", "tier": 1, "weight": 2, "cost": 400, "speed_bonus": 0.15, "text": "Move 15% faster"},
+	"vigor_ring": {"name": "Ring of vigor", "slot": "charm", "tier": 2, "weight": 1, "cost": 900, "hitpoints": 25, "text": "+25 hitpoints"},
+	"dream_shard": {"name": "Dream shard", "slot": "charm", "tier": 2, "weight": 1, "cost": 900, "chest_reverie": 2, "text": "+2 Reverie from each chest"},
+	"goblet": {"name": "Pewter goblet", "slot": "treasure", "tier": 1, "weight": 2, "cost": 160},
+	"pelt": {"name": "Wolf pelt", "slot": "treasure", "tier": 1, "weight": 4, "cost": 240},
+	"candlestick": {"name": "Silver candlestick", "slot": "treasure", "tier": 1, "weight": 3, "cost": 320},
+	"tome": {"name": "Forbidden book", "slot": "treasure", "tier": 2, "weight": 4, "cost": 600},
+	"necklace": {"name": "Pearl necklace", "slot": "treasure", "tier": 2, "weight": 1, "cost": 800},
+	"idol": {"name": "Bone idol", "slot": "treasure", "tier": 2, "weight": 5, "cost": 1100},
+	"ruby": {"name": "Uncut ruby", "slot": "treasure", "tier": 3, "weight": 1, "cost": 1600},
+	"crown": {"name": "Sunken crown", "slot": "treasure", "tier": 3, "weight": 3, "cost": 2400},
 }
 
 ## What the blacksmith can do for each kind of gear: how much one upgrade adds, the price of the first (the
 ## second costs twice that, and so on) and how many it can take.
 const UPGRADES := {
-	"weapon": {"adds": 5, "cost": 40, "most": 3},
-	"shield": {"adds": 1, "cost": 70, "most": 2},
-	"armor": {"adds": 0.04, "cost": 50, "most": 3},
+	"weapon": {"adds": 5, "cost": 400, "most": 3},
+	"shield": {"adds": 1, "cost": 700, "most": 2},
+	"armor": {"adds": 0.04, "cost": 500, "most": 3},
 }
-const PRICES: Array[int] = [0, 20, 45, 90] # What the blacksmith pays, by tier.
 
+const MOST_IN_SLOT := 10 # Of treasures and potions. Gear takes a slot each.
+
+## The loot bar counts the danger slain since a chest was last opened. It has a mark where each better tier can appear,
+## and is full at the last.
 const TIER_2_DANGER := 5
 const TIER_3_DANGER := 12
+const LEAST_CHANCE := 0.3 # That a chest holds an item, with the bar all but empty. A full bar always brings one.
+const MOST_OFFERS := 5 # Sacrificing more of the same makes it no likelier.
+## The dungeon knows these from the start, so that the first chests are worth opening.
+const FIRST_OFFERINGS := {"sword": 1, "round_shield": 1, "leather": 1}
+
+
+static var _pictures := {}
+
+
+static func info(id: String) -> Dictionary:
+	return ALL[id] if ALL.has(id) else Potions.ALL[id]
+
+
+static func exists(id: String) -> bool:
+	return ALL.has(id) or Potions.ALL.has(id)
+
+
+static func is_potion(id: String) -> bool:
+	return Potions.ALL.has(id)
+
+
+## Whether he can wear or wield it.
+static func is_gear(id: String) -> bool:
+	return ALL.has(id) and SLOTS.has(ALL[id].slot)
+
+
+static func most_in_slot(id: String) -> int:
+	return 1 if is_gear(id) else MOST_IN_SLOT
+
+
+## Kept once loaded, because drawing a picture doesn't hold on to it.
+static func picture(id: String) -> Texture2D:
+	if not _pictures.has(id):
+		_pictures[id] = load("res://assets/items/%s.png" % id)
+	return _pictures[id]
+
+
+## What the store asks for one. Half of what was spent on upgrades adds to it, and so to what is paid for it.
+static func cost(id: String, plus := 0) -> int:
+	return info(id).cost + 2 * _spent_back(id, plus)
+
+
+## What a shop pays the hero for one.
+static func worth(id: String, plus := 0) -> int:
+	return info(id).cost / 2 + _spent_back(id, plus)
+
+
+static func _spent_back(id: String, plus: int) -> int:
+	var back := 0
+	for n in plus:
+		back += UPGRADES[ALL[id].slot].cost * (n + 1) / 2
+	return back
+
+
+static func name_of(stack: Dictionary) -> String:
+	return info(stack.id).name + ("  +%d" % stack.plus if stack.get("plus", 0) > 0 else "")
 
 
 static func describe(id: String, upgrades := 0) -> String:
+	if is_potion(id):
+		return Potions.ALL[id].get("does", "")
 	var it: Dictionary = ALL[id]
 	var extra: float = UPGRADES[it.slot].adds * upgrades if UPGRADES.has(it.slot) else 0.0
 	match it.slot:
@@ -61,19 +123,30 @@ static func describe(id: String, upgrades := 0) -> String:
 			return "Blocks %d hit%s a day" % [it.guard + int(extra), "" if it.guard + int(extra) == 1 else "s"]
 		"armor":
 			return "Stops %d%% of damage" % roundi((it.protection + extra) * 100)
+		"treasure":
+			return "The store pays %s for it" % Money.text(worth(id))
 	return it.text
 
 
-## What a chest holds besides gold: an item id, "potion" or "". The danger slain since a chest was
-## last opened raises the odds and quality, so holding out for one big chest pays off.
-static func roll(owned: Array, danger_slain: int, rng: RandomNumberGenerator) -> String:
-	var first_find := owned.size() <= 1
-	if first_find or rng.randf() < minf(0.3 + 0.04 * danger_slain, 0.75):
-		var top := 3 if danger_slain >= TIER_3_DANGER else (2 if danger_slain >= TIER_2_DANGER else 1)
+## How full the loot bar is, from 0 to 1.
+static func fullness(danger_slain: int) -> float:
+	return minf(float(danger_slain) / TIER_3_DANGER, 1.0)
+
+
+## The best tier the loot bar has reached.
+static func top_tier(danger_slain: int) -> int:
+	return 3 if danger_slain >= TIER_3_DANGER else (2 if danger_slain >= TIER_2_DANGER else 1)
+
+
+## What a chest holds besides coins: an item id, "potion" or "". Only what has been offered on the altar can turn up,
+## and what was offered more often does so more often. A fuller loot bar brings more and better.
+static func roll(offered: Dictionary, danger_slain: int, rng: RandomNumberGenerator, sure := false) -> String:
+	if sure or rng.randf() <= lerpf(LEAST_CHANCE, 1.0, fullness(danger_slain)):
 		var pool: Array[String] = []
-		for id: String in ALL:
-			if ALL[id].tier <= top and not id in owned:
-				pool.append(id)
+		for id: String in offered:
+			if exists(id) and info(id).get("tier", 1) <= top_tier(danger_slain):
+				for i in mini(offered[id], MOST_OFFERS):
+					pool.append(id)
 		if not pool.is_empty():
 			return pool[rng.randi() % pool.size()]
 	return "potion" if rng.randf() < 0.5 else ""

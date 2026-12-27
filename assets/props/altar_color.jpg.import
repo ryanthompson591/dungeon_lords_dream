@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/altar_color.jpg-54c09c25a1e810bffb49181c9b5e7
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
