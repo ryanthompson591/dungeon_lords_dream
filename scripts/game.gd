@@ -45,6 +45,7 @@ var pack := Stash.new(PACK_SLOTS)
 var treasury := Stash.new(TREASURY_SLOTS)
 var shelves := Stash.new(GeneralStore.SHELVES) # What the store has for sale.
 var store_opened := false # The storekeeper has filled the shelves for the first time.
+var ore := 0 # Iron ore the blacksmith has bought and not used yet.
 var offered := {} # Item id -> how many the dungeon has absorbed or been sacrificed. These can turn up in it.
 var absorbed: Array = [] # Kinds of monster beaten in his own dungeon at least once, whose gear it has absorbed.
 var skills := {} # Skill -> points spent on it. See skills.gd.
@@ -218,13 +219,54 @@ func upgrade_cost(it: Dictionary) -> int:
 	return Items.UPGRADES[Items.ALL[it.id].slot].cost * (it.plus + 1)
 
 
+## The first upgrade takes none.
+func upgrade_ore(it: Dictionary) -> int:
+	return it.plus
+
+
 func upgrade(it: Dictionary) -> bool:
-	if it.plus >= most_upgrades(it.id) or money < upgrade_cost(it):
+	if it.plus >= most_upgrades(it.id) or money < upgrade_cost(it) or ore < upgrade_ore(it):
 		return false
 	money -= upgrade_cost(it)
+	ore -= upgrade_ore(it)
 	it.plus += 1
 	save_game()
 	gear_changed.emit()
+	return true
+
+
+## Sells the blacksmith up to n of the ore he carries. Returns how many went.
+func sell_ore(n: int) -> int:
+	var sold := 0
+	while sold < n and pack.remove("iron"):
+		found_this_run.erase("iron")
+		sold += 1
+	ore += sold
+	money += sold * Items.worth("iron")
+	save_game()
+	return sold
+
+
+## Why the blacksmith can't make something now, or "".
+func why_not_make(id: String) -> String:
+	var made: Dictionary = Items.MADE[id]
+	if town.best_level("blacksmith") < made.level:
+		return "Needs a level %d\nblacksmith" % made.level
+	if ore < made.ore:
+		return "Needs %d more ore" % (made.ore - ore)
+	if money < made.cost:
+		return "Costs %s" % Money.text(made.cost)
+	return ""
+
+
+## Has the blacksmith make something. False if he can't, or if it is too heavy to carry.
+func make(id: String) -> bool:
+	if why_not_make(id) != "" or not gain_item(id):
+		return false
+	found_this_run.erase(id)
+	ore -= Items.MADE[id].ore
+	money -= Items.MADE[id].cost
+	save_game()
 	return true
 
 
@@ -433,6 +475,7 @@ func _reset() -> void:
 	treasury.clear()
 	shelves.clear()
 	store_opened = false
+	ore = 0
 	offered = {}
 	absorbed = []
 	skills = {}
@@ -511,6 +554,7 @@ func edric_is_coming() -> bool:
 
 func welcome_edric() -> void:
 	met_edric = true
+	town_message += "\nSell iron ore to the blacksmith. With enough of it, they can make weapons and armor."
 	_enter("town", "")
 
 
@@ -702,7 +746,7 @@ func save_game() -> bool:
 		"version": SAVE_VERSION, "saved_at": Time.get_datetime_dict_from_system(), "phase": phase, "day": day, "money": money, "banked": banked, "reverie": reverie,
 		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
 		"worn": worn, "pack": pack.to_data(), "treasury": treasury.to_data(), "shelves": shelves.to_data(),
-		"store_opened": store_opened, "offered": offered, "absorbed": absorbed, "skills": skills,
+		"store_opened": store_opened, "ore": ore, "offered": offered, "absorbed": absorbed, "skills": skills,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
 		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home,
 		"beat_own_boss": beat_own_boss, "met_edric": met_edric,
@@ -778,6 +822,7 @@ func _load_items(data: Dictionary) -> void:
 	treasury.fill(data.treasury)
 	shelves.fill(data.shelves)
 	store_opened = data.store_opened
+	ore = int(data.get("ore", 0))
 	offered = {}
 	for id: String in data.offered:
 		offered[id] = int(data.offered[id])

@@ -260,6 +260,7 @@ func _check_smith_and_friends() -> void:
 	Game.save_path = "user://rules_test.json"
 	Game._reset()
 	Game.money = 10000
+	Game.ore = 6
 	Game.gain_item("round_shield")
 	Game.gain_item("leather")
 	var dagger: Dictionary = Game.worn.weapon
@@ -275,8 +276,12 @@ func _check_smith_and_friends() -> void:
 	check(Game.most_upgrades("dagger") == 5 and Game.most_upgrades("round_shield") == 3, "a level 3 one five times, and a shield three times")
 	Game.town.levels["blacksmith"] = 2
 	check(not Game.upgrade(dagger) and Game.money == 10000 - 400 - 800 - 1200 and Game.weapon_damage() == 25, "three upgrades is the most, each dearer")
+	check(Game.ore == 3, "all but the first take ore")
 	Game.town.learned["forge"] = true
-	check(Game.upgrade(dagger) and not Game.upgrade(dagger), "a hotter forge allows one more")
+	Game.ore = 2
+	check(not Game.upgrade(dagger), "without enough ore he can't")
+	Game.ore = 3
+	check(Game.upgrade(dagger) and Game.ore == 0 and not Game.upgrade(dagger), "a hotter forge allows one more")
 	check(Game.upgrade(shield) and Game.guard() == 2 and Items.describe("round_shield", 1) == "Blocks 2 hits a day", "a shield blocks one more")
 	check(Game.upgrade(leather) and is_equal_approx(Game.protection(), 0.16) and Items.describe("leather", 1) == "Stops 16% of damage", "armor stops more")
 	var before := Game.money
@@ -284,6 +289,21 @@ func _check_smith_and_friends() -> void:
 	check(Game.money == before + 550 and Game.guard() == 0 and Game.worn.shield.is_empty(), "selling pays back half the upgrades")
 	Game.money = 0
 	check(not Game.upgrade(leather), "upgrades cost money")
+	# Iron.
+	Game._reset()
+	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
+	Game.town.buildings["blacksmith"] = TownLayout.CAMPFIRE + Vector2i(2, 0)
+	Game.pack.add("iron", 12)
+	check(Game.why_not_make("sword") == "Needs 2 more ore" and Game.sell_ore(1) == 1 and Game.sell_ore(99) == 11 and Game.ore == 12 and Game.money == 3000 and Game.pack.is_empty(), "the smith buys ore and keeps it")
+	check("level 2" in Game.why_not_make("iron_armor") and not Game.make("iron_armor"), "iron armor needs a better blacksmith")
+	Game.town.levels["blacksmith"] = 2
+	check(Game.make("iron_armor") and Game.worn.armor.id == "iron_armor" and Game.ore == 2 and Game.money == 1800 and Game.found_this_run.is_empty(), "and enough ore")
+	check(not Game.make("greatsword") and Game.make("sword") and Game.ore == 0 and Game.money == 1500, "what he can make depends on the ore he has left")
+	Game.ore = 2
+	Game.pack.add("idol", 99)
+	check(not Game.make("axe") and Game.ore == 2 and Game.money == 1500, "nothing is spent on what is too heavy to carry")
+	for id: String in Items.MADE:
+		check(Items.MADE[id].cost > Items.worth(id), "making a %s to sell doesn't pay" % id)
 	var people := []
 	for i in Adventurers.ALL.size() + 1:
 		var p := {"id": i, "job": "adventurer", "name": "Nobody", "model": "ranger"}
@@ -503,7 +523,7 @@ func _check_items() -> void:
 	var taught := []
 	for kind: String in DungeonLayout.MONSTERS:
 		taught.append_array(DungeonLayout.MONSTERS[kind].essence)
-	check(Items.ALL.keys().all(func(id): return not Items.is_gear(id) or id == Items.STARTING_WEAPON or taught.count(id) == 1), "every piece of gear is carried by one kind of monster")
+	check(Items.ALL.keys().all(func(id): return not Items.is_gear(id) or id in [Items.STARTING_WEAPON, "iron_armor"] or taught.count(id) == 1), "every piece of gear is carried by one kind of monster")
 	var altar := Stash.new(9)
 	Game.gain_item("crown")
 	altar.add("crown")
@@ -614,12 +634,13 @@ func _check_saving() -> void:
 	Game.treasury.add("ruby", 3)
 	Game.pack.add("pelt", 2)
 	Game.offered.ruby = 4
+	Game.ore = 7
 	Game.absorb("ghoul")
 	Game.today.wounds = 30
 	Game.save_game()
 	Game._reset()
 	check(Game.load_game(), "save loads")
-	check(Game.treasury.count("ruby") == 3 and Game.pack.count("pelt") == 2 and Game.offered.ruby == 4 and Game.absorbed == ["ghoul"] and Game.worn.weapon == Stash.stack("greatsword", 1, 1) and Game.pack.count("sword") == 1, "so does all he owns")
+	check(Game.treasury.count("ruby") == 3 and Game.pack.count("pelt") == 2 and Game.offered.ruby == 4 and Game.absorbed == ["ghoul"] and Game.ore == 7 and Game.worn.weapon == Stash.stack("greatsword", 1, 1) and Game.pack.count("sword") == 1, "so does all he owns")
 	check(Game.money == 57 and Game.day == 4 and Game.reverie == 11 and Game.xp == 5 and Game.today.slain["3,4"] == 2 and Game.hitpoints_now() == Game.max_hitpoints() - 30 and Game.bosses_beaten == ["captain"] and Game.max_hitpoints() == 125 and Game.weapon_damage() == 45 and Game.phase == "town", "everything survives saving")
 	_write('{"version":1,"day":3,"gold":20,"house_built":true,"rooms":[[2,2,"skeleton"]],"phase":"crawl"}')
 	check(Game.load_game() and Game.day == 3 and Game.money == 1200 and Game.phase == "dream", "a save from the first version keeps its money's worth")

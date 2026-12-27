@@ -30,7 +30,7 @@ const ALL: Array[Dictionary] = [
 		"levels": {"cottage": 2},
 		"learned": ["forge"]},
 	{"name": "The guild is open", "does": "The lord has come and gone. Recruit a first ally.",
-		"day": 15, "level": 10, "money": 4000, "reverie": 60, "slain": 105, "potions": 3, "beaten": ["captain"], "lord": true,
+		"day": 15, "level": 10, "money": 4000, "ore": 5, "reverie": 60, "slain": 105, "potions": 3, "beaten": ["captain"], "lord": true,
 		"gear": ["vigor_ring"], "sharpened": {"axe": 2, "chain": 1}, "skills": {"roll": 3, "whirl": 3, "block": 2},
 		"place": {Vector2i(0, -22): "captain"},
 		"roads": [Rect2i(4, 1, 6, 1)],
@@ -38,7 +38,7 @@ const ALL: Array[Dictionary] = [
 		"levels": {"tavern": 2, "blacksmith": 2},
 		"learned": ["masonry", "market"]},
 	{"name": "All four spells", "does": "One ally, and the falling star.",
-		"day": 24, "level": 18, "money": 7000, "reverie": 110, "slain": 210, "potions": 3, "beaten": ["archmage"],
+		"day": 24, "level": 18, "money": 7000, "ore": 8, "reverie": 110, "slain": 210, "potions": 3, "beaten": ["archmage"],
 		"gear": ["greatsword", "swift_boots", "dream_shard"], "sharpened": {"axe": 3, "chain": 2, "knight_shield": 1},
 		"skills": {"roll": 3, "whirl": 3, "block": 3, "bolt": 2, "frost": 2, "mend": 1}, "allies": ["sister_anwen"], "training": 2,
 		"dig": [Rect2i(-18, -14, 11, 1), Rect2i(-21, -15, 3, 3)],
@@ -47,7 +47,7 @@ const ALL: Array[Dictionary] = [
 		"levels": {"cottage": 3, "cottage#2": 2},
 		"learned": ["militia", "brewing"]},
 	{"name": "Two allies", "does": "The best gear, and every boss to fight.",
-		"day": 40, "level": 30, "money": 15000, "reverie": 160, "slain": 430, "potions": 3, "beaten": ["king"],
+		"day": 40, "level": 30, "money": 15000, "ore": 15, "reverie": 160, "slain": 430, "potions": 3, "beaten": ["king"],
 		"gear": ["greataxe", "spiked_shield", "plate"], "sharpened": {"greataxe": 2, "axe": 4, "plate": 2, "spiked_shield": 1},
 		"skills": {"roll": 3, "whirl": 3, "block": 3, "bolt": 2, "frost": 2, "mend": 2, "star": 2}, "allies": ["maelis"], "training": 5, "pieces": 2,
 		"dig": [Rect2i(9, -11, 11, 1), Rect2i(20, -12, 3, 3)],
@@ -55,7 +55,7 @@ const ALL: Array[Dictionary] = [
 		"levels": {"tavern": 3, "blacksmith": 3, "cottage#2": 3},
 		"learned": ["shrine", "lofts"]},
 	{"name": "Three allies", "does": "Level 50, with a full company.",
-		"day": 65, "level": 50, "money": 30000, "reverie": 250, "slain": 800, "potions": 3,
+		"day": 65, "level": 50, "money": 30000, "ore": 25, "reverie": 250, "slain": 800, "potions": 3,
 		"sharpened": {"greataxe": 4, "plate": 4, "spiked_shield": 3},
 		"skills": {"roll": 3, "whirl": 3, "block": 3, "bolt": 2, "frost": 2, "mend": 2, "star": 2}, "allies": ["wren"], "training": 8, "pieces": 3},
 ]
@@ -99,6 +99,7 @@ static func begin(number: int) -> void:
 	var last := ALL[number]
 	for what: String in ["day", "level", "money", "reverie", "slain"]:
 		Game.set(what, last[what])
+	Game.ore = last.get("ore", 0)
 	for kind: String in Game.layout.things.values():
 		if DungeonLayout.MONSTERS.has(kind) and (not DungeonLayout.is_boss(kind) or kind in Game.bosses_beaten):
 			Game.absorb(kind)

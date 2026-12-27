@@ -90,7 +90,8 @@ The altar, the store and the treasury work like that chest: drag things between 
 stack across, and right-click one.
 
 Only what the dungeon knows can turn up in its chests. The first time he beats each kind of monster there, it absorbs what
-that monster carried: see "essence" in `scripts/dungeon_layout.gd`. The first boss brings iron ore too. What he sacrifices on the
+that monster carried: see "essence" in `scripts/dungeon_layout.gd`. The first boss brings iron ore too. Ore is for the blacksmith, who buys it and uses it up on upgrades after the first and on making weapons and iron armor. What
+each takes is in `scripts/items.gd` ("MADE"). What he sacrifices on the
 altar inside the cave mouth is the other way for it to learn, and the only one for treasures.
 Adventurers who live in town sell things to the general store most days, where he can buy them to sacrifice.
 What he puts in the treasury is safe there, and weighs nothing on him.

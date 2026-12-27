@@ -9,8 +9,10 @@ const STARTING_WEAPON := "dagger"
 
 ## Weapons: damage per hit, reach in metres, time is swing length (lower is faster).
 ## Shields: guard is how many hits they soak up per day.
-## Armor: protection is the share of damage it stops, and outfit is what the hero is seen wearing.
-## Treasures: only worth what they sell for, at the store or as loot. Adventurers never bring what is only_found.
+## Armor: protection is the share of damage it stops, outfit is what the hero is seen wearing, and shade
+## colours it.
+## Treasures: only worth what they sell for, at the store or as loot. Adventurers never bring what is never_sold.
+## Extra offers make something likelier as loot, as if the dungeon had been given that many more.
 ## Tier decides how full the loot bar must be for an item to appear. Weight is what one adds to his pack. Cost is what the
 ## store asks; the store and the blacksmith pay half.
 const ALL := {
@@ -25,11 +27,12 @@ const ALL := {
 	"leather": {"name": "Leather armor", "slot": "armor", "tier": 1, "weight": 6, "cost": 400, "protection": 0.12, "outfit": "leather"},
 	"chain": {"name": "Chainmail", "slot": "armor", "tier": 2, "weight": 11, "cost": 900, "protection": 0.22, "outfit": "chain"},
 	"plate": {"name": "Knight's plate", "slot": "armor", "tier": 3, "weight": 16, "cost": 1800, "protection": 0.32, "outfit": "plate"},
+	"iron_armor": {"name": "Iron armor", "slot": "armor", "tier": 3, "weight": 13, "cost": 1400, "protection": 0.28, "outfit": "plate", "shade": Color("5c463b"), "never_sold": true},
 	"lucky_coin": {"name": "Lucky coin", "slot": "charm", "tier": 1, "weight": 1, "cost": 400, "gold_bonus": 0.25, "text": "Take 25% more coins from chests"},
 	"swift_boots": {"name": "Swift boots", "slot": "charm", "tier": 1, "weight": 2, "cost": 400, "speed_bonus": 0.15, "text": "Move 15% faster"},
 	"vigor_ring": {"name": "Ring of vigor", "slot": "charm", "tier": 2, "weight": 1, "cost": 900, "hitpoints": 25, "text": "+25 hitpoints"},
 	"dream_shard": {"name": "Dream shard", "slot": "charm", "tier": 2, "weight": 1, "cost": 900, "chest_reverie": 2, "text": "+2 Reverie from each chest"},
-	"iron": {"name": "Iron ore", "slot": "treasure", "tier": 1, "weight": 4, "cost": 500, "only_found": true},
+	"iron": {"name": "Iron ore", "slot": "treasure", "tier": 1, "weight": 3, "cost": 500, "extra_offers": 3, "never_sold": true},
 	"goblet": {"name": "Pewter goblet", "slot": "treasure", "tier": 1, "weight": 2, "cost": 160},
 	"pelt": {"name": "Wolf pelt", "slot": "treasure", "tier": 1, "weight": 4, "cost": 240},
 	"candlestick": {"name": "Silver candlestick", "slot": "treasure", "tier": 1, "weight": 3, "cost": 320},
@@ -46,6 +49,16 @@ const UPGRADES := {
 	"weapon": {"adds": 5, "cost": 400},
 	"shield": {"adds": 1, "cost": 700},
 	"armor": {"adds": 0.04, "cost": 500},
+}
+
+## What the blacksmith can make from the ore he has bought: how much of it that takes, his price for the work, and the
+## level he must be. Upgrades take ore too, after the first: see Game.upgrade_ore.
+const MADE := {
+	"sword": {"ore": 2, "cost": 300, "level": 1},
+	"axe": {"ore": 2, "cost": 300, "level": 1},
+	"greatsword": {"ore": 5, "cost": 700, "level": 2},
+	"iron_armor": {"ore": 10, "cost": 1200, "level": 2},
+	"greataxe": {"ore": 12, "cost": 1600, "level": 3},
 }
 
 const MOST_IN_SLOT := 10 # Of treasures and potions. Gear takes a slot each.
@@ -147,8 +160,13 @@ static func roll(offered: Dictionary, danger_slain: int, rng: RandomNumberGenera
 		var pool: Array[String] = []
 		for id: String in offered:
 			if exists(id) and info(id).get("tier", 1) <= top_tier(danger_slain):
-				for i in mini(offered[id], MOST_OFFERS):
+				for i in mini(offered[id], MOST_OFFERS) + info(id).get("extra_offers", 0):
 					pool.append(id)
 		if not pool.is_empty():
 			return pool[rng.randi() % pool.size()]
 	return "potion" if sure or rng.randf() < 0.5 else ""
+
+
+## How many of it a chest holds. Ore comes in lumps, more of them with a fuller loot bar.
+static func how_many(id: String, danger_slain: int, rng: RandomNumberGenerator) -> int:
+	return top_tier(danger_slain) + rng.randi_range(0, 1) if id == "iron" else 1

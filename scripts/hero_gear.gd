@@ -12,9 +12,22 @@ static func dress(model: Node3D, show_weapon := true) -> void:
 		wanted = "Outfit_rags"
 	for outfit: Node3D in model.find_children("Outfit_*", "", true, false):
 		outfit.visible = outfit.name == wanted
+		if outfit.visible:
+			shade(outfit, Game.item("armor").get("shade", Color.WHITE))
 	var weapon := Game.item("weapon")
 	_hold(model.find_child("handslot_r", true, false), weapon.model if show_weapon else "")
 	_hold(model.find_child("handslot_l", true, false), Game.item("shield").get("model", "") if show_weapon and Game.guard() > 0 else "")
+
+
+## Colours an outfit's own materials, or puts them back with white.
+static func shade(outfit: Node3D, color: Color) -> void:
+	for m: MeshInstance3D in Fx.meshes(outfit):
+		for i in m.mesh.get_surface_count():
+			var mat: BaseMaterial3D = null
+			if color != Color.WHITE:
+				mat = m.mesh.surface_get_material(i).duplicate()
+				mat.albedo_color *= color
+			m.set_surface_override_material(i, mat)
 
 
 static func _hold(hand: Node3D, piece: String) -> void:

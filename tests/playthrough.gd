@@ -1170,6 +1170,17 @@ func _trade(inside: Node) -> void:
 	_expect(inside._smithy.visible, "and opens his trade")
 	await _press("upgrade_sword")
 	_expect(Game.worn.weapon == Stash.stack("sword", 1, 1) and Game.weapon_damage() == 25 and Game.money == 1600, "the sword gets better")
+	Game.pack.add("iron", 3)
+	Game.money = 1600 - 750
+	inside._smithy.refresh()
+	await _press("SellAllOre")
+	_expect(Game.ore == 3 and Game.money == 1600 and Game.pack.count("iron") == 0, "he sells the smith his ore")
+	await _press("TabMake")
+	await _press("make_axe")
+	_expect(Game.ore == 1 and Game.money == 1300 and Game.owns("axe"), "who makes an axe from it")
+	Game.pack.remove("axe")
+	Game.money = 1600
+	await _press("TabUpgrade")
 	await _press("upgrade_chain")
 	_expect(is_equal_approx(Game.protection(), 0.26) and Game.money == 1100, "so does the chainmail")
 	await _press("sell_sword")

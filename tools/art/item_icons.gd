@@ -28,12 +28,12 @@ func _ready() -> void:
 			var state := GLTFState.new()
 			doc.append_from_file("%s/%s.glb" % [args[0], id], state)
 			model = doc.generate_scene(state)
-		var picture := await _photograph(model, turn, it.get("outfit", ""))
+		var picture := await _photograph(model, turn, it.get("outfit", ""), it.get("shade", Color.WHITE))
 		picture.save_png("res://assets/items/%s.png" % id)
 	get_tree().quit()
 
 
-func _photograph(model: Node3D, turn: Vector3, outfit: String) -> Image:
+func _photograph(model: Node3D, turn: Vector3, outfit: String, shade: Color) -> Image:
 	var stage := SubViewport.new()
 	stage.size = Vector2i.ONE * PIXELS * 4
 	stage.own_world_3d = true
@@ -54,6 +54,8 @@ func _photograph(model: Node3D, turn: Vector3, outfit: String) -> Image:
 				up = up.get_parent()
 		for o: Node3D in model.find_children("Outfit_*", "", true, false):
 			o.visible = o.name == "Outfit_" + outfit
+			if o.visible:
+				HeroGear.shade(o, shade)
 		var anim: AnimationPlayer = model.find_child("AnimationPlayer", true, false)
 		anim.play("Idle")
 		anim.seek(0.5, true)

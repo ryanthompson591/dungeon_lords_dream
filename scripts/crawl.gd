@@ -362,7 +362,7 @@ func _open(chest: Dictionary) -> void:
 	await get_tree().create_timer(0.3).timeout
 	hero.unlock()
 	if find != "" and not _ending:
-		chest.left.add(find)
+		chest.left.add(find, Items.how_many(find, danger, _rng))
 		_take_from(chest)
 
 

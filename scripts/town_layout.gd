@@ -33,7 +33,7 @@ const BUILDINGS := {
 			{"cost": 1600, "work": 5, "people": {"builder": 1, "master": 1, "villager": 2}, "does": "The journeyman becomes a master, who does 3 work a day."},
 		]},
 	"blacksmith": {"name": "Blacksmith", "cost": 1200, "work": 4, "tall": 5.9, "people": {"smith": 1}, "upgrades": 1,
-		"does": "Upgrades your weapons and armor, once each, and buys them.",
+		"does": "Upgrades your weapons and armor, and makes more from iron ore.",
 		"levels": [
 			{"cost": 1400, "work": 5, "upgrades": 3, "does": "Upgrades weapons and armor 3 times, and shields twice."},
 			{"cost": 2800, "work": 7, "upgrades": 5, "does": "Upgrades weapons and armor 5 times, and shields 3 times."},
