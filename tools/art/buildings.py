@@ -919,10 +919,110 @@ def signpost():
     return (lambda p: p), [Piece(post, "54402c", wood), Piece(board, "86683f", carved), Piece(nails, IRON, None, .55, .5), heap(stones, .13, "66625c", 8)], 2.1
 
 
+def store():
+    """The general store: a wide shop window under a striped awning, and goods spilling onto the street."""
+    stone = Stones((0, .35, -.25), (2.20, .45, 1.60), .27, .46, 151)
+    roof = Roof((0, 3.05, -.25), 1.95, 2.10, 2.55, 0, sag=.18, seed=152, patches=.10, moss=.4)
+    front = Roof((.95, 3.15, .55), 1.45, 1.00, 1.45, 90, sag=.05, seed=153, moss=.4)
+    tilt = lambda p: rotate(p, (.75, 2.38, 1.98), x=26)
+    return crooked(154, (.012, .01), .09), [
+        stone.piece("6e6a62"), wall((0, 1.90, -.25), (2.08, 1.22, 1.48), "a89468"), wall((.95, 3.35, .50), (.78, .75, 1.10), "a89468"),
+        Piece(framing((0, 1.88, -.25), (2.11, 1.18, 1.51), posts=2), DARK, wood),
+        roof.piece("7a4a34"), front.piece("7a4a34"),
+        *door((-1.25, .12, 1.34), wide=.52, tall=2.05, color="3f5a4c"),
+        *window((.75, 1.45, 1.32), 0, .98, .55, bars=(4, 1)), *window((.95, 3.45, 1.62), 0, .30, .36, bars=(1, 1), shutters="3f5a4c"), *window((2.14, 1.75, -.35), 90, .34, .45),
+        Piece(lambda p: box(tilt(p), (1.32, .035, .62), .02) + .03 * np.sin(p[:, 0] * 9.4) * smoothstep(-.1, .6, tilt(p)[:, 2]), "b9a987",
+              lambda p, n, c: tint(c, "8e2f28", smoothstep(-.1, .1, np.sin(p[:, 0] * 9.4 + 1.2)) * .95) * (1 + .1 * noise(p, 8, 155))[:, None], wear=.2),
+        Piece(beams(((-.50, 0, 2.48), (-.50, 2.14, 2.48), .055), ((2.00, 0, 2.48), (2.00, 2.14, 2.48), .055), ((-.52, 2.12, 2.48), (2.02, 2.12, 2.48), .05)), DARK, wood),
+        # A trestle of goods under the awning
+        Piece(lambda p: box(p - vec(.80, .74, 1.95), (.85, .04, .30), .01) + planks(p, p[:, 2] + 9, p[:, 0], .2, 156), "72522f", wood),
+        Piece(beams(((.05, 0, 1.75), (.05, .72, 1.75), .04), ((.05, 0, 2.15), (.05, .72, 2.15), .04), ((1.55, 0, 1.75), (1.55, .72, 1.75), .04), ((1.55, 0, 2.15), (1.55, .72, 2.15), .04)), DARK, wood),
+        Piece(lambda p: np.minimum.reduce([ellipsoid(p, (.15 + .21 * i, .88 + .02 * (i % 2), 1.86 + .16 * (i % 2)), (.12, .12, .12)) for i in range(4)]), "a8402c", None),
+        Piece(lambda p: np.minimum(ellipsoid(p, (1.15, .92, 1.95), (.17, .20, .15)), ellipsoid(p, (1.45, .88, 1.98), (.15, .15, .14))) + .02 * noise(p, 7, 157), "a8936a", None),
+        *barrel((-2.15, 0, 1.85), .34, .90), *barrel((-1.98, 0, 2.52), .28, .72), *crate((2.45, 0, 1.75), .30, 12), *crate((2.42, .60, 1.72), .22, 34),
+        *chimney((-1.45, 2.8, -.90), .36, 5.55, 158), *lantern((-1.95, 1.90, 1.55)),
+        *sign((-1.10, 2.95, 1.95), sack_mark, size=.36, ink="d8b65a", board="2f4438"), Piece(beams(((-1.85, 3.46, 1.2), (-1.85, 3.46, 1.98), .05)), DARK, wood),
+    ], 6.0
+
+
+def sack_mark(u, v):
+    """A tied sack with a coin on it."""
+    body = np.hypot(u / 1.05, (v + .14) / 1.0) - .40
+    neck = np.maximum(np.abs(u) - .13 - .35 * np.clip(v - .28, 0, 1), np.abs(v - .34) - .16)
+    return np.maximum(np.minimum(body, neck), -(np.abs(disc(u, v, 0, -.14, .20)) - .03))
+
+
+def treasury():
+    """A squat strongroom: thick walls, barred slits and an iron door that nobody could carry away."""
+    vault = Stones((0, 1.55, -.25), (2.25, 1.65, 1.90), .42, .74, 161, moss=.35)
+    corners = [Stones((x * 2.12, 1.75, z), (.52, 1.88, .52), .40, .60, 162 + i, taper=.05, moss=.4) for i, (x, z) in enumerate(((-1, 1.52), (1, 1.52), (-1, -2.02), (1, -2.02)))]
+    roof = Spire((0, 3.42, -.25), 2.35, 1.95, seed=167, moss=.3)
+    return crooked(168, (0, 0), .04), [
+        vault.piece("5f5d5c"), *[c.piece("6a6763") for c in corners],
+        # A ledge round the top, on stone teeth
+        Piece(lambda p: np.minimum(box(p - vec(0, 3.26, -.25), (2.45, .13, 2.10), .03), np.maximum(box(p - vec(0, 3.02, -.25), (2.40, .13, 2.05), .02), .09 - np.abs(np.mod(np.where(np.abs(p[:, 0]) / 2.4 > np.abs(p[:, 2] + .25) / 2.05, p[:, 2], p[:, 0]) / .5, 1) - .5) * .5)) + .02 * noise(p, 4, 169), "6a6763", mossy(.3)),
+        roof.piece("39424c"),
+        *[Spire((x * 2.12, 3.60, z), .66, 1.05, seed=170 + i, moss=.3).piece("39424c") for i, (x, z) in enumerate(((-1, 1.52), (1, 1.52), (-1, -2.02), (1, -2.02)))],
+        *door((0, .10, 1.68), wide=.78, tall=2.30, color="4a4d52", stone=True),
+        # Iron straps and rivets across the door, and a lock as big as a head
+        Piece(lambda p: np.minimum(np.maximum(np.minimum.reduce([np.abs(p[:, 1] - y) - .07 for y in (.55, 1.15, 1.75)]), np.maximum(np.abs(p[:, 0]) - .74, np.abs(p[:, 2] - 1.78) - .035)),
+                                   np.minimum.reduce([ellipsoid(p, (x, y, 1.82), (.045, .045, .03)) for x in (-.6, -.3, .3, .6) for y in (.55, 1.15, 1.75)])), IRON, rusty_(.35), .5, .7),
+        Piece(lambda p: np.maximum(np.maximum(disc(p[:, 0], p[:, 1], 0, 1.15, .24), np.abs(p[:, 2] - 1.84) - .06), -np.minimum(disc(p[:, 0], p[:, 1], 0, 1.20, .055), rect(p[:, 0], p[:, 1], 0, 1.09, .025, .09))), "b08a3a", rusty_(.15), .4, .8),
+        *[w for s in (-1, 1) for w in window((s * 1.28, 2.05, 1.66), 0, .13, .42, bars=(1, 3), color="3a3836")], *[w for s in (-1, 1) for w in window((s * 2.26, 2.05, -.25), 90 * s, .13, .42, bars=(1, 3), color="3a3836")],
+        # A gilded chest over the door
+        Piece(chest_mark, "c09a40", rusty_(.12), .4, .8),
+        *[x for s in (-1, 1) for x in brazier((s * 1.18, 0, 2.55))],
+        Piece(lambda p: np.minimum(box(p - vec(0, .02, 2.25), (1.30, .10, .55), .04), box(p - vec(0, .12, 2.02), (1.10, .10, .35), .04)) + .02 * noise(p, 3, 174), "66625c", mossy(.3)),
+    ], 5.9
+
+
+def chest_mark(p):
+    q = p - vec(0, 2.80, 1.72)
+    base = box(q - vec(0, -.12, 0), (.34, .14, .09), .02)
+    lid = np.maximum(np.maximum(np.hypot(q[:, 0] / 1.7, q[:, 1] - .03) - .20, .05 - q[:, 1]), np.abs(q[:, 2]) - .09)
+    return np.minimum(np.minimum(base, lid), box(q - vec(0, .02, .08), (.06, .08, .04), .01)) * .8
+
+
+def altar():
+    """A black slab on a carved foot, stained with what was given before. It stands inside the cave mouth."""
+    def foot(p):
+        d = np.minimum(box(p - vec(0, .10, 0), (.95, .12, .62), .03), box(p - vec(0, .26, 0), (.80, .08, .48), .03))
+        block = box(p - vec(0, .56, 0), (.62, .28, .34), .04)
+        groove = np.abs(np.mod(p[:, 0] / .26, 1) - .5) * .26 - .022
+        return np.minimum(d, cut(.02, block, np.maximum(groove, .34 - .03 - np.abs(p[:, 2])))) + .018 * noise(p, 5, 181)
+
+    def slab(p):
+        d = box(p - vec(0, .93, 0), (.92, .10, .52), .03) + .016 * noise(p, 4, 182)
+        return cut(.03, d, ellipsoid(p, (0, 1.08, 0), (.52, .13, .30)))
+
+    def stained(p, n, c):
+        k = smoothstep(.75, .1, np.hypot(p[:, 0] / 1.1, p[:, 2] / .65) + .25 * noise(p, 4, 183)) * smoothstep(.80, .92, p[:, 1])
+        run = smoothstep(.1, .5, noise(p * vec(1, .12, 1), 6, 184)) * smoothstep(.45, .85, p[:, 1])
+        return tint(c, "4a0f10", np.clip(k + run * .6, 0, 1) * .8)
+
+    def rune(p):
+        q = p - vec(0, .56, .36)
+        ring = np.abs(np.hypot(q[:, 0], q[:, 1]) - .17) - .018
+        cross = np.minimum(np.abs(q[:, 0] - q[:, 1]) * .707, np.abs(q[:, 0] + q[:, 1]) * .707) - .014
+        return np.maximum(np.minimum(ring, np.maximum(cross, np.hypot(q[:, 0], q[:, 1]) - .17)), np.abs(q[:, 2]) - .03)
+
+    def candles(p):
+        return np.minimum.reduce([np.maximum(np.hypot(p[:, 0] - x, p[:, 2] - z) - r - .012 * noise(p, 14, 185), np.abs(p[:, 1] - 1.0 - h / 2) - h / 2) for x, z, r, h in WICKS])
+    skulls = lambda p: np.minimum.reduce([np.minimum(ellipsoid(p, (x, .32, .50), (.10, .11, .12)), box(p - vec(x, .23, .56), (.055, .05, .05), .02)) for x in (-.68, .68)])
+    eyes = lambda p, n, c: tint(c, "120d0a", np.max([smoothstep(.040, .028, np.hypot(p[:, 0] - x - s * .042, p[:, 1] - .315)) * (p[:, 2] > .55) for x in (-.68, .68) for s in (-1, 1)], 0) * .95)
+    return (lambda p: p), [Piece(foot, "4a474c", mossy(.25)), Piece(slab, "38353b", stained, .7), Piece(rune, "9a4cff", lit, glow=True),
+        Piece(candles, "d9cba6", None, wear=.1), Piece(lambda p: np.minimum.reduce([ellipsoid(p, (x, 1.06 + h, z), (.022, .05, .022)) for x, z, r, h in WICKS]), "ffb648", lit, glow=True),
+        Piece(skulls, "b8a988", eyes)], 1.5
+
+
+WICKS = ((-.78, -.34, .055, .26), (-.66, -.42, .045, .15), (.78, -.34, .055, .22), (.68, -.42, .040, .33), (-.80, .36, .045, .12))
+
+
 # Half the width and depth, faces, texture size, and the step it is sculpted with.
 BUILDINGS = {
     "house": (house, (3.0, 3.0), 11000, 2048, .042), "cottage": (cottage, (2.8, 2.8), 9000, 2048, .042), "blacksmith": (blacksmith, (3.1, 3.0), 12000, 2048, .044),
     "tavern": (tavern, (3.1, 3.1), 13000, 2048, .046), "inn": (inn, (3.2, 3.1), 13000, 2048, .046), "church": (church, (3.1, 3.0), 12000, 2048, .050),
+    "store": (store, (3.1, 3.0), 12000, 2048, .044), "treasury": (treasury, (3.1, 3.1), 12000, 2048, .046), "altar": (altar, (1.1, .8), 4000, 1024, .014),
     "guild": (guild, (3.3, 3.1), 13000, 2048, .048), "cave": (cave, (5.8, 6.2), 11000, 2048, .060), "campfire": (campfire, (1.3, 1.3), 1800, 512, .022),
     "fountain": (fountain, (1.3, 1.3), 5000, 1024, .022), "bench": (bench, (1.1, .6), 1800, 512, .014), "sign": (signpost, (1.2, .4), 1400, 512, .014),
 }
@@ -935,5 +1035,5 @@ if __name__ == "__main__":
         warp, pieces, top = make()
         parts = [x.part(warp) for x in pieces]
         low, high = tuple(v / K for v in (-w, -.35, -d)), tuple(v / K for v in (w, top + .4, d + (.4 if name != "campfire" else 0)))
-        out = OUT % ("town", name)
+        out = OUT % ("props" if name == "altar" else "town", name)
         mesh.save_static(out, [(name, parts, low, high, step / K * (1.9 if quick else 1), faces // (2 if quick else 1), size // (4 if quick else 1), (0, 0, 0))], K)
