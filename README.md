@@ -6,7 +6,8 @@ A small 3D action game made with [Godot 4.8](https://godotengine.org/download).
 
 1. **Dream:** dig tunnels outward from the cave mouth, tile by tile, and place monsters, chests and doors in them. Everything
    costs Reverie, and erasing gives it back.
-2. **Wake** in town. It starts as a campfire. Lay roads and put up buildings, each of which helps the hero.
+2. **Wake** in town. It starts as a campfire. Lay roads and put up buildings, each of which helps the hero. They take
+   days to build.
 3. **Crawl:** walk into the cave and fight through that exact dungeon. Each kill adds coins to every chest and fills the
    loot bar. Opening a chest takes the coins and empties the bar until you kill something else. The fuller the bar, the
    likelier a chest is to hold an item too, and the better it can be.
@@ -52,7 +53,8 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | Interact | E | Y |
 | Leave once the dungeon is cleared | L | Walk out |
 | Pause | Esc | Start |
-| Drink a potion | Q | LB |
+| Drink a healing potion | Q | LB (a mana potion when not hurt) |
+| Drink a mana potion | R | LB when not hurt |
 | Character sheet | C or Tab | Back |
 | Town: build | B | RB |
 | Town: residents and learning | T | Press the left stick |
@@ -62,6 +64,16 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | Dream: wake up | Enter | Start |
 
 ## Buildings
+
+A new building is a building site until the builders finish it. They work each night, on whatever was begun first: an apprentice
+does 1 work, a journeyman 2 and a master 3. Until the town has a builder, the hero does 1 himself. The Upgrade tool raises a
+building a level, and it stays open meanwhile:
+
+| Level | Cottage | Tavern sells each day | Blacksmith upgrades |
+|---|---|---|---|
+| 1 | an apprentice | 3 minor healing potions | once |
+| 2 | and a journeyman | 3 minor, 1 major | 3 times, shields twice |
+| 3 | an apprentice and a master | 8 minor, 4 major, 3 mana | 5 times, shields 3 times |
 
 Every open building can be entered (E at its door). The blacksmith upgrades weapons, shields and armor, and buys them.
 The tavern has adventurers to meet, each with a story told a part a day, or sooner over a drink. You can sleep in your
@@ -102,7 +114,9 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
   on fire, and `scripts/burning_town.gd` has its rules.
 - `assets/intro`, `assets/burning_town`, `assets/rescue` and `assets/lord` hold the comics that open the game, lead to the
   burning town, follow Cinderbone's fall and bring the lord. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
-- `scripts/town_layout.gd`: the town's size, buildings, decorations, their prices and the road price.
+- `scripts/town_layout.gd`: the town's size, buildings, decorations, their prices and the road price. Each building's `work` is how
+  long it takes to build, and `levels` is what it can be raised to. `scripts/townsfolk.gd` has how much each builder does a day.
+- `scripts/potions.gd`: what each potion costs and does.
 - `scripts/small_talk.gd`: what townsfolk say when the hero walks past. Give a person in `Game.town.people` a
   `"says"` list and they say those lines instead. `scripts/villager.gd` has how long they stay in and what they stop for.
 - `scripts/townsfolk.gd`: the residents' jobs and names. `scripts/town_tech.gd`: the tech tree, which

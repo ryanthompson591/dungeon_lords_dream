@@ -10,10 +10,12 @@ const BATTLE := "You hear the sounds of battle to the south."
 const PAVED_SPEED := 1.3
 const ROAD := "road"
 const ERASE := "erase"
+const UPGRADE := "upgrade"
 const GOOD := Color(1.0, 0.85, 0.35, 0.55)
 const BAD := Color(1.0, 0.3, 0.3, 0.45)
 const WALK_VIEW := Vector3(0, 14.8, 16.2)
 const BUILD_TILT := Vector3(0, 1, 0.62)
+const LEVEL_GROWS := 0.05 # How much bigger a building looks with each level.
 const ZOOM_NEAR := 30.0
 const ZOOM_FAR := 125.0
 
@@ -25,6 +27,7 @@ var tool := ROAD
 var _busy := false
 var _path_open := false
 var _at_path := false
+var _works_before := 0 # How much was being built when building began.
 var _built: Node3D
 var _panel := BuildPanel.new()
 var _screen := TownScreen.new()
@@ -72,6 +75,9 @@ func _ready() -> void:
 	_show_money()
 	if Game.town.roads.is_empty() and Game.town.buildings.is_empty():
 		Game.town_message += "\nThere is only a campfire here. Press B to build, or sleep by the fire."
+	if not Game.town.finished.is_empty():
+		Game.town_message += "\nThe builders have finished: %s." % ", ".join(Game.town.finished.map(_called))
+		Game.town.finished = []
 	if not Game.town.arrived.is_empty():
 		Game.town_message += "\n" + _welcome(Game.town.arrived)
 		Game.town.arrived = []
@@ -212,6 +218,7 @@ func _wake_up_sore() -> void:
 
 func start_building() -> void:
 	building = true
+	_works_before = Game.town.works.size()
 	hero.lock()
 	# From the cave, look far enough south to see the campfire.
 	_overhead.position = land.on_ground(Vector3(hero.position.x, 0, maxf(hero.position.z, -9.0)))
@@ -245,6 +252,9 @@ func stop_building() -> void:
 		news.append(_welcome(newcomers))
 	if left > 0:
 		news.append("%d %s left, with nowhere to live." % [left, "person" if left == 1 else "people"])
+	if Game.town.works.size() > _works_before:
+		var last: String = Game.town.works[-1].key
+		news.append("%s will be ready in %s. Work is done while you sleep." % [_called(last), TownLayout.days(Game.town.days_left(last))])
 	var was_open := _path_open
 	if _open_path() and not was_open:
 		news.append(BATTLE)
@@ -261,6 +271,12 @@ func _unlock() -> void:
 	if not new.is_empty():
 		Game.save_game()
 		_banner.announce(new)
+
+
+## A building's name, with the level it has or is being raised to if that is above the first.
+func _called(key: String) -> String:
+	var level: int = Game.town.level_of(key) + int(not Game.town.work_on(key).is_empty())
+	return TownLayout.BUILDINGS[TownLayout.kind_of(key)].name + ("" if level < 2 else " (level %d)" % level)
 
 
 func _welcome(people: Array) -> String:
@@ -312,7 +328,8 @@ func choose_tool(which: String) -> void:
 		ROAD: tip = "Drag to lay road. Buildings open once a road joins them to the campfire.   Wheel: zoom   Middle-drag: move"
 		ERASE: tip = "Click or drag to clear. You get back what you paid."
 		_ when _is_decoration(): tip = "%s: %s Put it beside a road and people will stop at it." % [TownLayout.DECORATIONS[tool].name, TownLayout.DECORATIONS[tool].does]
-		_: tip = "%s: %s" % [TownLayout.BUILDINGS[tool].name, TownLayout.BUILDINGS[tool].does]
+		UPGRADE: tip = "Click a building to raise it a level."
+		_: tip = "%s: %s Ready in %s." % [TownLayout.BUILDINGS[tool].name, TownLayout.BUILDINGS[tool].does, TownLayout.days(Game.town.days_for(TownLayout.BUILDINGS[tool].work))]
 	_panel.choose(tool, tip)
 	_panel.refresh(Game.town, Game.money)
 	_paint()
@@ -333,6 +350,11 @@ func use_tool(complain := true) -> void:
 		town.roads[cursor] = true
 		Game.money -= TownLayout.ROAD_COST
 		Sfx.play("place")
+	elif tool == UPGRADE:
+		var key := town.building_at(cursor)
+		Game.money += town.raise(key)
+		Sfx.play("hammer")
+		Fx.burst(self, land.on_ground(TownLayout.building_center(town.buildings[key])) + Vector3.UP * 2, Color("d9c7a0"), 40, 9.0, 0.3)
 	elif _is_decoration():
 		town.decorations[cursor] = tool
 		Game.money -= TownLayout.DECORATIONS[tool].cost
@@ -341,7 +363,6 @@ func use_tool(complain := true) -> void:
 	else:
 		Game.money += town.build(tool, cursor)
 		Sfx.play("hammer")
-		Music.sting("built")
 		Fx.burst(self, land.on_ground(TownLayout.building_center(cursor)) + Vector3.UP * 2, Color("d9c7a0"), 40, 9.0, 0.3)
 	_changed()
 
@@ -374,6 +395,8 @@ func _is_decoration() -> bool:
 func _why_not(tile: Vector2i) -> String:
 	if tool == ROAD:
 		return Game.town.why_not_road(tile, Game.money)
+	if tool == UPGRADE:
+		return Game.town.why_not_raise(Game.town.building_at(tile), Game.money)
 	if _is_decoration():
 		return Game.town.why_not_decoration(tool, tile, Game.money)
 	return Game.town.why_not_building(tool, tile, Game.money)
@@ -432,16 +455,29 @@ func _keep_cursor_in_view() -> void:
 func _paint() -> void:
 	var rect := Rect2i(cursor, Vector2i.ONE)
 	var ok := true
-	if tool == ERASE:
+	if tool in [ERASE, UPGRADE]:
 		var kind: String = Game.town.building_at(cursor)
 		if kind != "":
 			rect = TownLayout.rect_of(Game.town.buildings[kind])
-		ok = false
+		ok = tool == UPGRADE and _why_not(cursor) == ""
+		if tool == UPGRADE:
+			_panel.say(_about_raising(kind))
 	else:
 		if tool != ROAD and not _is_decoration():
 			rect = TownLayout.rect_of(cursor)
 		ok = _why_not(cursor) == ""
 	land.mark(rect, GOOD if ok else BAD)
+
+
+## What the next level of a building brings, or why it can't have one.
+func _about_raising(key: String) -> String:
+	var town: TownLayout = Game.town
+	var why := town.why_not_raise(key, 1 << 30)
+	if why != "":
+		return why
+	var kind := TownLayout.kind_of(key)
+	var next := town.level_of(key) + 1
+	return "%s, level %d: %s %s, ready in %s." % [TownLayout.BUILDINGS[kind].name, next, TownLayout.at_level(kind, next, "does"), Money.text(town.raise_cost(key)), TownLayout.days(town.days_for(TownLayout.at_level(kind, next, "work")))]
 
 
 ## Stands the hero on the ground. If something was built on top of him, he moves to the nearest clear spot.
@@ -469,14 +505,47 @@ func _show_town() -> void:
 		var sort := TownLayout.kind_of(kind)
 		var info: Dictionary = TownLayout.BUILDINGS[sort]
 		var at := land.on_ground(TownLayout.building_center(Game.town.buildings[kind]))
-		_piece(sort, at, 1.0, 0.0, _built)
+		var work: Dictionary = Game.town.work_on(kind)
+		var size := 1.0 + LEVEL_GROWS * maxi(Game.town.level_of(kind) - 1, 0)
+		var piece := _piece(sort, at, size, 0.0, _built)
 		_solid(at + Vector3.UP * 2, Vector3(4.9, 4, 4.9), _built)
+		if not work.is_empty():
+			if work.new: # It rises out of the ground as the work gets done.
+				piece.position.y -= info.tall * lerpf(0.8, 0.25, 1.0 - float(work.left) / work.of)
+			_scaffold(at, info.tall * (0.6 if work.new else 0.85))
+			_sign("%s\nready in %s" % [_called(kind), TownLayout.days(Game.town.days_left(kind))], at + Vector3(0, info.tall * size + 0.5, 0), Color("ffd98a"))
+			continue
 		var working: bool = Game.town.is_working(kind)
 		if working and info.has("many"):
 			continue # A sign on every cottage would be a crowd of signs.
-		_sign(info.name if working else info.name + "\nneeds a road to the fire", at + Vector3(0, info.tall + 0.5, 0), Ui.PARCHMENT if working else Color("ffb3a8"))
+		_sign(_called(kind) if working else info.name + "\nneeds a road to the fire", at + Vector3(0, info.tall * size + 0.5, 0), Ui.PARCHMENT if working else Color("ffb3a8"))
 	for tile: Vector2i in Game.town.decorations:
 		_built.add_child(Decoration.make(Game.town, tile, land, hero))
+
+
+## Poles and planks around a building that is being worked on.
+func _scaffold(at: Vector3, tall: float) -> void:
+	const HALF := 2.65
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color("54402c")
+	wood.roughness = 1.0
+	for x: int in [-1, 0, 1]:
+		for z: int in [-1, 0, 1]:
+			if x != 0 or z != 0:
+				_beam(at + Vector3(x * HALF, tall / 2 - 0.3, z * HALF), Vector3(0.16, tall + 0.6, 0.16), wood)
+	for floor_y: float in [tall * 0.45, tall * 0.9]:
+		for side: int in [-1, 1]:
+			_beam(at + Vector3(0, floor_y, side * HALF), Vector3(HALF * 2 + 0.5, 0.1, 0.55), wood)
+			_beam(at + Vector3(side * HALF, floor_y, 0), Vector3(0.55, 0.1, HALF * 2 + 0.5), wood)
+
+
+func _beam(at: Vector3, size: Vector3, material: Material) -> void:
+	var beam := MeshInstance3D.new()
+	beam.mesh = BoxMesh.new()
+	beam.mesh.size = size
+	beam.material_override = material
+	beam.position = at
+	_built.add_child(beam)
 
 
 func _sign(text: String, at: Vector3, color: Color) -> void:

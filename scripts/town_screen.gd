@@ -90,10 +90,12 @@ func refresh() -> void:
 	var room := town.places().size()
 	_title.text = "The town     %d %s     %s" % [town.people.size(), "resident" if town.people.size() == 1 else "residents", Money.short(Game.money)]
 	for job: String in _job_icons:
-		var count := town.people_with(job).size()
+		var count := town.people.filter(func(p: Dictionary): return Townsfolk.trade(p.job) == job).size()
 		_job_icons[job].text = str(count)
 		_job_icons[job].add_theme_color_override("font_color", Ui.GOLD if count > 0 else Color("7d7596"))
-	var lines := ["Room for %d more" % maxi(room - town.people.size(), 0), "Earns %s a day" % Money.text(town.income())]
+	var lines := ["Room for %d more" % maxi(room - town.people.size(), 0), "Earns %s a day" % Money.text(town.income()), "%d work a day" % town.work_a_day()]
+	for w: Dictionary in town.works:
+		lines.append("%s ready in %s" % [TownLayout.BUILDINGS[TownLayout.kind_of(w.key)].name, TownLayout.days(town.days_left(w.key))])
 	if town.cost_of("guild") < TownLayout.BUILDINGS.guild.cost:
 		lines.append("Building costs %d%% less" % roundi(100 - 100.0 * town.cost_of("guild") / TownLayout.BUILDINGS.guild.cost))
 	_facts.text = "      ".join(lines) + ("\nBuild cottages, an inn or a guild for more people to come." if room <= town.people.size() else "\nNew people arrive each night.")
@@ -125,8 +127,10 @@ func _residents_page() -> Control:
 	_jobs.add_theme_constant_override("v_separation", 10)
 	left.add_child(_jobs)
 	for job: String in Townsfolk.JOBS:
-		_jobs.add_child(_job_card(job))
+		if Townsfolk.trade(job) == job:
+			_jobs.add_child(_job_card(job))
 	_facts.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_facts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(_facts)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.x = 400

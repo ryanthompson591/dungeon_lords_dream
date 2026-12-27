@@ -14,7 +14,7 @@ Block: hold right mouse, L or gamepad LT
 Whirling cut: F or gamepad B
 Spells: 1 to 4, or gamepad RB (RT switches)
 Interact: E or gamepad Y     Leave a cleared dungeon: L
-Drink potion: Q or gamepad LB
+Potion: Q or gamepad LB     Mana potion: R
 Character: C or gamepad Back     Skills: V"""
 
 

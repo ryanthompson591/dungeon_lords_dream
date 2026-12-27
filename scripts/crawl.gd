@@ -388,7 +388,7 @@ func _show_money() -> void:
 
 
 func _show_hero() -> void:
-	_hud.set_hero(hero.hitpoints, hero.max_hitpoints, hero.guard_left(), Game.potion_count())
+	_hud.set_hero(hero.hitpoints, hero.max_hitpoints, hero.guard_left())
 	_show_money()
 
 

@@ -5,17 +5,21 @@ class_name Townsfolk
 ##   home: a key of TownLayout.buildings   model: a file in assets/characters
 ## and whatever else other scripts add.
 
-## Each job's gift to the town is per person.
+## Each job's gift to the town is per person. The town screen counts those who "count as" another job under that one.
 const JOBS := {
 	"smith": {"name": "Smiths", "one": "smith", "models": ["smith"], "does": "Run the blacksmith."},
 	"adventurer": {"name": "Adventurers", "one": "adventurer", "models": ["ranger", "knight", "wizard", "rogue", "barbarian"], "does": "Trade tales of the deep: +1 Reverie a night each."},
 	"keeper": {"name": "Tavern keepers", "one": "tavern keeper", "models": ["tavern_keeper"], "does": "Run the tavern."},
 	"banker": {"name": "Bankers", "one": "banker", "models": ["banker"], "does": "Run the bank."},
-	"builder": {"name": "Builders", "one": "builder", "models": ["builder"], "does": "Buildings cost 4% less each, up to 20%."},
+	"builder": {"name": "Builders", "one": "apprentice builder", "models": ["builder"], "does": "Apprentices do 1 work a day, journeymen 2, masters 3. Each makes building 4% cheaper, up to 20%."},
+	"journeyman": {"name": "Journeymen", "one": "journeyman builder", "models": ["builder"], "does": "", "counts_as": "builder"},
+	"master": {"name": "Masters", "one": "master builder", "models": ["builder"], "does": "", "counts_as": "builder"},
 	"shopkeeper": {"name": "Shopkeepers", "one": "shopkeeper", "models": ["townswoman"], "does": "Run the general store."},
 	"priest": {"name": "Priests", "one": "priest", "models": ["priest"], "does": "Tend the church."},
 	"villager": {"name": "Villagers", "one": "villager", "models": ["farmer", "townswoman", "elder"], "does": "Farm, trade and pay taxes."},
 }
+const WORK := {"builder": 1, "journeyman": 2, "master": 3} # How much each kind of builder gets done in a day.
+const BECOMES := {"journeyman": "master"} # What someone rises to when their home has room for that instead.
 ## Whoever runs a building moves in the moment it opens. Everyone else comes a few at a time, overnight.
 const STAFF: Array[String] = ["smith", "keeper", "shopkeeper", "banker", "priest"]
 const NAMES: Array[String] = [
@@ -26,6 +30,11 @@ const NAMES: Array[String] = [
 const SCALE := 1.18
 ## Where to put a model that plays Sit_Chair_Idle, measured from the middle of the seat's top.
 const SITTING := Vector3(0, -0.88, 0.80)
+
+
+## The job whose words and place on the town screen someone shares.
+static func trade(job: String) -> String:
+	return JOBS[job].get("counts_as", job)
 
 
 static func create(id: int, job: String, home: String, people: Array) -> Dictionary:

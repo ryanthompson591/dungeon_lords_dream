@@ -1,7 +1,7 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
-## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, lord, title, load, save, pause, start, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
-## and the inside of each building: blacksmith, forge, tavern, talk, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight.
+## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, lord, title, load, save, pause, start, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, sites, raising, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
+## and the inside of each building: blacksmith, forge, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight.
 ## looting, altar, pack, shop and vault show things being moved, and altar_room where the altar stands
 
 func _ready() -> void:
@@ -37,6 +37,8 @@ func _run(out: String, screen: String) -> void:
 	Game.gain_item("sword")
 	Game.gain_item("lucky_coin")
 	Game.pack.add("potion", 2)
+	Game.pack.add("major_potion")
+	Game.pack.add("mana_potion")
 	if screen in ["skills", "block", "whirl", "bolt", "frost", "star"]:
 		Game.level = 18
 		Game.skills = {"roll": 2, "block": 1, "whirl": 1, "bolt": 1}
@@ -45,7 +47,7 @@ func _run(out: String, screen: String) -> void:
 		Game.company = ["sister_anwen", "maelis", "wren"].slice(0, Allies.most(Game.level))
 		for id: String in ["sister_anwen", "maelis", "wren"]:
 			Game.allies[id] = {"weapon": 1, "armor": 1, "vigor": 3, "power": 2, "haste": 1}
-	if screen in ["path_start", "path", "path_end", "town", "build", "map", "bridge", "hill", "cave", "residents", "learning", "decor", "decorating"]:
+	if screen in ["path_start", "path", "path_end", "town", "sites", "raising", "build", "map", "bridge", "hill", "cave", "residents", "learning", "decor", "decorating"]:
 		var fire := TownLayout.CAMPFIRE
 		for x in range(-4, 10):
 			Game.town.roads[fire + Vector2i(x, 1)] = true
@@ -57,6 +59,7 @@ func _run(out: String, screen: String) -> void:
 			Game.town.buildings[kind[0]] = fire + Vector2i(kind[1], kind[2])
 		for at: Vector2i in [Vector2i(-6, 2), Vector2i(-3, 4), Vector2i(-3, 6), Vector2i(15, 2)]:
 			Game.town.build("cottage", fire + at)
+		Game.town.finish_all()
 		for d: Array in [[-1, 2, "fountain"], [0, 2, "bench"], [3, 0, "bench"], [4, 0, "tree"], [4, 2, "sign"], [-5, 1, "tree"], [7, 2, "bench"], [8, 0, "tree"]]:
 			Game.town.decorations[fire + Vector2i(d[0], d[1])] = d[2]
 		Game.town.learned = {"paving": true, "signposts": true}
@@ -72,7 +75,7 @@ func _run(out: String, screen: String) -> void:
 			Game.offered[id] = 1
 		for it: Array in [["plate", 1], ["crown", 2], ["idol", 4], ["candlestick", 7], ["greataxe", 1], ["necklace", 1], ["potion", 6]]:
 			Game.treasury.add(it[0], it[1])
-	if screen in ["store", "treasury", "shop", "vault", "blacksmith", "forge", "tavern", "talk", "house", "laura", "laura_close", "inn", "church", "guild", "roster", "bank", "savings", "cottage"]:
+	if screen in ["store", "treasury", "shop", "vault", "blacksmith", "forge", "tavern", "talk", "keeper", "house", "laura", "laura_close", "inn", "church", "guild", "roster", "bank", "savings", "cottage"]:
 		var fire := TownLayout.CAMPFIRE
 		for x in range(0, 18):
 			Game.town.roads[fire + Vector2i(x, 1)] = true
@@ -87,9 +90,9 @@ func _run(out: String, screen: String) -> void:
 		Game.worn.weapon.plus = 2
 		if screen.begins_with("laura"):
 			Game.laura_home = true
-		Game.inside = {"laura": "house", "laura_close": "house", "forge": "blacksmith", "talk": "tavern", "roster": "guild", "shop": "store", "vault": "treasury", "savings": "bank"}.get(screen, screen)
-		screen = {"forge": "forge", "talk": "talk", "laura_close": "laura_close", "roster": "roster", "shop": "shop", "vault": "vault", "savings": "savings"}.get(screen, "interior")
-	var scene: String = {"load": "title", "save": "town", "pause": "town", "start": "town", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
+		Game.inside = {"laura": "house", "laura_close": "house", "forge": "blacksmith", "talk": "tavern", "keeper": "tavern", "roster": "guild", "shop": "store", "vault": "treasury", "savings": "bank"}.get(screen, screen)
+		screen = {"forge": "forge", "talk": "talk", "keeper": "keeper", "laura_close": "laura_close", "roster": "roster", "shop": "shop", "vault": "vault", "savings": "savings"}.get(screen, "interior")
+	var scene: String = {"sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
 	if screen == "start":
 		StoryStarts.begin(3)
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
@@ -251,6 +254,11 @@ func _run(out: String, screen: String) -> void:
 			await _seconds(0.8)
 			s.chests[0].left.add("necklace")
 			s._chest_panel.look_in(s.chests[0].left)
+		"keeper":
+			Game.town.levels["tavern"] = 3
+			await _stand(s.room.things.staff)
+			s._talk_to(s._who_runs_it())
+			await _seconds(1.0)
 		"sheet":
 			Game.sheet.open()
 		"skills":
@@ -291,6 +299,20 @@ func _run(out: String, screen: String) -> void:
 			await _stand(Vector3(30, 0.5, 3))
 		"cave":
 			await _stand(Vector3(1.5, 0.5, -13))
+		"sites":
+			Game.town.levels = {"tavern": 2, "cottage": 2}
+			Game.town.buildings.erase("church")
+			Game.town.settle(99)
+			Game.town.build("church", TownLayout.CAMPFIRE + Vector2i(-3, -1))
+			Game.town.do_work(2)
+			Game.town.raise("blacksmith")
+			s._show_town()
+			await _stand(Vector3(1, 0, 4))
+		"raising":
+			s.start_building()
+			s.choose_tool("upgrade")
+			s._move_cursor(Game.town.buildings["tavern"])
+			await get_tree().create_timer(1.0).timeout
 		"hill":
 			await _stand(Vector3(-36, 8, -8))
 		"decor":
@@ -318,6 +340,7 @@ func _run(out: String, screen: String) -> void:
 			for x in range(1, 5):
 				Game.town.roads[TownLayout.CAMPFIRE + Vector2i(x, 0)] = true
 			Game.town.build("cottage", TownLayout.CAMPFIRE + Vector2i(2, -2))
+			Game.town.finish_all()
 			Game.town.settle(2)
 			s._show_town()
 			await _stand(Vector3(3, 0, 4))
@@ -345,7 +368,7 @@ func _run(out: String, screen: String) -> void:
 			await _seconds(0.5)
 		"camp":
 			await _stand(Vector3(0, 0, -4))
-	if screen in ["path_start", "path", "path_end", "town", "bridge", "cave", "hill", "decor"]:
+	if screen in ["path_start", "path", "path_end", "town", "sites", "bridge", "cave", "hill", "decor"]:
 		s._banner.visible = false # So that it doesn't cover the view.
 	if not screen in ["fight", "warriors", "mages", "whirl", "bolt", "frost", "star"]:
 		await _frames(3)

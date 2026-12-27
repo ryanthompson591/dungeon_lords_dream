@@ -11,7 +11,6 @@ var _bar: Control
 var _hp := 0
 var _hp_max := 0
 var _guard := 0
-var _potions := 0
 var _boss := ""
 var _boss_hp := 0
 var _boss_hp_max := 1
@@ -68,11 +67,10 @@ func _ready() -> void:
 	add_child(Ui.pin(_banner, Control.PRESET_CENTER_TOP, 128))
 
 
-func set_hero(now: int, most: int, guard: int, potions: int) -> void:
+func set_hero(now: int, most: int, guard: int) -> void:
 	_hp = now
 	_hp_max = most
 	_guard = guard
-	_potions = potions
 	_bar.queue_redraw()
 	_show_points()
 
@@ -170,14 +168,20 @@ func _draw_bar() -> void:
 	if _boss != "":
 		_draw_boss()
 	for i in _guard:
-		var at := Vector2(BAR.x / 2 + 32 + i * 36, 30)
-		_shield(at, 17.0, Ui.INK)
-		_shield(at, 13.0, Color("7db8f0"))
-	for i in _potions:
-		var at := Vector2(BAR.x / 2 + 34 + _guard * 36 + i * 30, 34)
+		var spot := Vector2(BAR.x / 2 + 32 + i * 36, 30)
+		_shield(spot, 17.0, Ui.INK)
+		_shield(spot, 13.0, Color("7db8f0"))
+	var at := Vector2(BAR.x / 2 + 34 + _guard * 36, 34)
+	for id: String in Potions.ALL:
+		var count := Game.potion_count(id)
+		if count == 0:
+			continue
 		_bar.draw_rect(Rect2(at + Vector2(-5, -17), Vector2(10, 12)), Ui.INK)
 		_bar.draw_circle(at, 12, Ui.INK)
-		_bar.draw_circle(at, 9, Color("5fe08a"))
+		_bar.draw_circle(at, 9, Potions.ALL[id].color)
+		_bar.draw_string_outline(font, at + Vector2(15, 8), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Ui.INK)
+		_bar.draw_string(font, at + Vector2(15, 8), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Ui.PARCHMENT)
+		at.x += 48
 
 
 func _draw_boss() -> void:

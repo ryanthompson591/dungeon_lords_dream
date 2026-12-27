@@ -1,6 +1,7 @@
 class_name TownLayout
 extends RefCounted
-## What has been built around the campfire. A building only opens once roads join it to the fire.
+## What has been built around the campfire. Builders work each night, and a building opens once they have finished it
+## and roads join it to the fire.
 
 const PIECES := "res://assets/town/%s.glb"
 const SIZE := Vector2i(43, 30)
@@ -18,29 +19,45 @@ const MASONRY_DISCOUNT := 0.15
 const LOFT_ROOM := 2
 const MANY := "#" # Buildings you can have several of are kept as "cottage", "cottage#2", "cottage#3"...
 
-## Each has a model of the same name, tall metres high. People is who can live there, by job.
+## Each has a model of the same name, tall metres high. People is who can live there, by job. Work is how much
+## building it takes: see Townsfolk.WORK for how much a builder does in a day.
+## Levels are what it can be raised to after the first. Each says only what differs from the level before it.
+##   sells: potions the tavern has each day.   upgrades: how far the blacksmith can take weapons and armor.
 const BUILDINGS := {
-	"house": {"name": "Your house", "cost": 1000, "tall": 5.8, "people": {},
+	"house": {"name": "Your house", "cost": 1000, "work": 3, "tall": 5.8, "people": {},
 		"does": "A real bed: +25 hitpoints."},
-	"cottage": {"name": "Cottage", "cost": 600, "tall": 4.9, "many": true, "people": {"builder": 1, "villager": 2},
-		"does": "Home for a builder and 2 villagers. Build as many as you like."},
-	"blacksmith": {"name": "Blacksmith", "cost": 1200, "tall": 5.9, "people": {"smith": 1},
-		"does": "Upgrades and buys your weapons and armor."},
-	"tavern": {"name": "Tavern", "cost": 800, "tall": 7.6, "people": {"keeper": 1, "adventurer": 2},
-		"does": "Meet adventurers, and buy healing potions."},
-	"store": {"name": "General store", "cost": 900, "tall": 5.6, "people": {"shopkeeper": 1},
+	"cottage": {"name": "Cottage", "cost": 600, "work": 2, "tall": 4.9, "many": true, "people": {"builder": 1, "villager": 2},
+		"does": "Home for an apprentice builder and 2 villagers. Build as many as you like.",
+		"levels": [
+			{"cost": 800, "work": 3, "people": {"builder": 1, "journeyman": 1, "villager": 2}, "does": "Adds a journeyman, who does 2 work a day."},
+			{"cost": 1600, "work": 5, "people": {"builder": 1, "master": 1, "villager": 2}, "does": "The journeyman becomes a master, who does 3 work a day."},
+		]},
+	"blacksmith": {"name": "Blacksmith", "cost": 1200, "work": 4, "tall": 5.9, "people": {"smith": 1}, "upgrades": 1,
+		"does": "Upgrades your weapons and armor, once each, and buys them.",
+		"levels": [
+			{"cost": 1400, "work": 5, "upgrades": 3, "does": "Upgrades weapons and armor 3 times, and shields twice."},
+			{"cost": 2800, "work": 7, "upgrades": 5, "does": "Upgrades weapons and armor 5 times, and shields 3 times."},
+		]},
+	"tavern": {"name": "Tavern", "cost": 800, "work": 3, "tall": 7.6, "people": {"keeper": 1, "adventurer": 2}, "sells": {"potion": 3},
+		"does": "Meet adventurers, and buy up to 3 minor healing potions a day.",
+		"levels": [
+			{"cost": 1000, "work": 4, "sells": {"potion": 3, "major_potion": 1}, "does": "Also sells a major healing potion each day."},
+			{"cost": 2000, "work": 6, "sells": {"potion": 8, "major_potion": 4, "mana_potion": 3}, "does": "Sells 8 minor and 4 major healing potions and 3 mana potions a day."},
+		]},
+	"store": {"name": "General store", "cost": 900, "work": 3, "tall": 5.6, "people": {"shopkeeper": 1},
 		"does": "Buys and sells all sorts. Adventurers bring it new things."},
-	"treasury": {"name": "Treasury", "cost": 1100, "tall": 5.6, "people": {},
+	"treasury": {"name": "Treasury", "cost": 1100, "work": 4, "tall": 5.6, "people": {},
 		"does": "Keeps the things you don't want to carry."},
-	"inn": {"name": "Inn", "cost": 1000, "tall": 7.0, "people": {"adventurer": 2},
+	"inn": {"name": "Inn", "cost": 1000, "work": 4, "tall": 7.0, "people": {"adventurer": 2},
 		"does": "Travellers pay 1 silver a day."},
-	"bank": {"name": "Bank", "cost": 900, "tall": 5.6, "people": {"banker": 1},
+	"bank": {"name": "Bank", "cost": 900, "work": 3, "tall": 5.6, "people": {"banker": 1},
 		"does": "Keeps your money, and adds 2% each night."},
-	"church": {"name": "Church", "cost": 1500, "tall": 9.2, "people": {"priest": 1},
+	"church": {"name": "Church", "cost": 1500, "work": 5, "tall": 9.2, "people": {"priest": 1},
 		"does": "Once a day, death lets you go."},
-	"guild": {"name": "Adventurers guild", "cost": 2000, "tall": 7.0, "people": {"adventurer": 4},
+	"guild": {"name": "Adventurers guild", "cost": 2000, "work": 6, "tall": 7.0, "people": {"adventurer": 4},
 		"does": "Recruit allies. +1 Reverie for each kill."},
 }
+const WORK_ALONE := 1 # What the hero gets done in a day while the town has no builder.
 
 ## Pretty things that cover one tile. Townsfolk stop at the ones beside a road. Clearing one gives back its price.
 const DECORATIONS := {
@@ -52,6 +69,8 @@ const DECORATIONS := {
 
 var roads := {} # Vector2i -> true
 var buildings := {} # kind -> top-left tile
+var levels := {} # kind -> its level, for those above the first
+var works: Array = [] # What is being built or raised a level, in order: {"key", "left": work still to do, "of": all of it, "new": not built before}
 var paid := {} # kind -> what it cost, to give back if it is cleared
 var decorations := {} # Vector2i -> kind
 var people: Array = [] # See Townsfolk.
@@ -59,6 +78,7 @@ var learned := {} # Lesson in TownTech.ALL -> true
 var unlocked := {"cottage": true, "house": true} # Kinds of building that can be built. They never lock again.
 var laura_saved := false # The hero has carried Laura home, which unlocks the inn.
 var lord_visited := false # The lord has come and gone, which lets the guild unlock.
+var finished: Array = [] # Keys of what the builders finished last night, for the town to announce. Not saved.
 var arrived: Array = [] # Whoever moved in last night, for the town to announce. Not saved.
 var refund := 0 # Money owed for what no longer fits on the map after loading an older save.
 var _next_id := 1
@@ -179,20 +199,25 @@ func joined_roads() -> Dictionary:
 	return seen
 
 
-## Built, and joined to the campfire by road.
+## Finished, and joined to the campfire by road. It stays open while it is raised a level.
 func is_working(kind: String) -> bool:
-	if not buildings.has(kind):
+	if level_of(kind) == 0:
 		return false
 	return _touches(kind, joined_roads())
 
 
-## Whether any building of a kind stands, or stands open on a road.
+## Whether any building of a kind has been put down, or stands open on a road.
 func has_any(kind: String) -> bool:
 	return buildings.keys().any(func(key: String): return kind_of(key) == kind)
 
 
 func has_open(kind: String) -> bool:
 	return buildings.keys().any(func(key: String): return kind_of(key) == kind and is_working(key))
+
+
+## The highest level among the open buildings of a kind, or 0.
+func best_level(kind: String) -> int:
+	return buildings.keys().reduce(func(best: int, key: String): return maxi(best, level_of(key)) if kind_of(key) == kind and is_working(key) else best, 0)
 
 
 func _touches(kind: String, joined: Dictionary) -> bool:
@@ -212,11 +237,15 @@ static func kind_of(key: String) -> String:
 
 
 func cost_of(kind: String) -> int:
-	var off := minf(people_with("builder").size() * BUILDER_DISCOUNT, MOST_BUILDER_DISCOUNT)
-	return roundi(BUILDINGS[kind].cost * (1.0 - off - (MASONRY_DISCOUNT if knows("masonry") else 0.0)))
+	return _price(BUILDINGS[kind].cost)
 
 
-## Returns the change in money.
+func _price(full: int) -> int:
+	var off := minf(builders().size() * BUILDER_DISCOUNT, MOST_BUILDER_DISCOUNT)
+	return roundi(full * (1.0 - off - (MASONRY_DISCOUNT if knows("masonry") else 0.0)))
+
+
+## Puts down a building for the builders to work on. Returns the change in money.
 func build(kind: String, corner: Vector2i) -> int:
 	var key := kind
 	var n := 2
@@ -225,6 +254,7 @@ func build(kind: String, corner: Vector2i) -> int:
 		n += 1
 	buildings[key] = corner
 	paid[key] = cost_of(kind)
+	works.append({"key": key, "left": BUILDINGS[kind].work, "of": BUILDINGS[kind].work, "new": true})
 	return -paid[key]
 
 
@@ -233,6 +263,8 @@ func demolish(key: String) -> int:
 	var back: int = paid.get(key, BUILDINGS[kind_of(key)].cost)
 	buildings.erase(key)
 	paid.erase(key)
+	levels.erase(key)
+	works = works.filter(func(w: Dictionary): return w.key != key)
 	return back
 
 
@@ -244,6 +276,112 @@ func unlock() -> Array[String]:
 			unlocked[kind] = true
 			out.append(kind)
 	return out
+
+
+# --- Levels and builders -----------------------------------------------------
+
+## 0 for one that doesn't stand, or is still being built for the first time.
+func level_of(key: String) -> int:
+	return 0 if not buildings.has(key) or work_on(key).get("new", false) else int(levels.get(key, 1))
+
+
+static func most_levels(kind: String) -> int:
+	return 1 + BUILDINGS[kind].get("levels", []).size()
+
+
+## What a kind of building has at a level, such as its "people", "work" or "does".
+static func at_level(kind: String, level: int, what: String, otherwise = null) -> Variant:
+	var found = BUILDINGS[kind].get(what, otherwise)
+	for step: Dictionary in BUILDINGS[kind].get("levels", []).slice(0, maxi(level - 1, 0)):
+		found = step.get(what, found)
+	return found
+
+
+## The work going on at a building, or {}.
+func work_on(key: String) -> Dictionary:
+	for w: Dictionary in works:
+		if w.key == key:
+			return w
+	return {}
+
+
+func raise_cost(key: String) -> int:
+	return _price(at_level(kind_of(key), level_of(key) + 1, "cost"))
+
+
+## Why a building can't be raised a level now, or "".
+func why_not_raise(key: String, money: int) -> String:
+	if key == "":
+		return "Choose a building to raise a level."
+	var kind := kind_of(key)
+	if not work_on(key).is_empty():
+		return "The builders are still working on this. It will be ready in %s." % days(days_left(key))
+	if most_levels(kind) == 1:
+		return "%s has only one level." % BUILDINGS[kind].name
+	if level_of(key) >= most_levels(kind):
+		return "%s is at its highest level." % BUILDINGS[kind].name
+	if money < raise_cost(key):
+		return "Level %d costs %s. You have %s." % [level_of(key) + 1, Money.text(raise_cost(key)), Money.text(money)]
+	return ""
+
+
+## Has the builders raise a building a level. Returns the change in money.
+func raise(key: String) -> int:
+	var cost := raise_cost(key)
+	var work: int = at_level(kind_of(key), level_of(key) + 1, "work")
+	paid[key] = int(paid.get(key, BUILDINGS[kind_of(key)].cost)) + cost
+	works.append({"key": key, "left": work, "of": work, "new": false})
+	return -cost
+
+
+func builders() -> Array:
+	return people.filter(func(p: Dictionary): return Townsfolk.WORK.has(p.job))
+
+
+## How much the builders get done in a day. With none in town, the hero does what he can.
+func work_a_day() -> int:
+	var them := builders()
+	return WORK_ALONE if them.is_empty() else them.reduce(func(sum: int, p: Dictionary): return sum + Townsfolk.WORK[p.job], 0)
+
+
+## Days until a building is finished, as things are now. They finish what was begun first.
+func days_left(key: String) -> int:
+	var ahead := 0
+	for w: Dictionary in works:
+		ahead += int(w.left)
+		if w.key == key:
+			break
+	return ceili(float(ahead) / work_a_day())
+
+
+## Days until something begun now would be finished.
+func days_for(work: int) -> int:
+	return ceili(float(works.reduce(func(sum: int, w: Dictionary): return sum + int(w.left), work)) / work_a_day())
+
+
+static func days(n: int) -> String:
+	return "1 day" if n == 1 else "%d days" % n
+
+
+## Does some of the work that is waiting. Returns the keys of what it finished.
+func do_work(amount: int) -> Array:
+	var done := []
+	while amount > 0 and not works.is_empty():
+		var w: Dictionary = works[0]
+		var part := mini(amount, w.left)
+		w.left -= part
+		amount -= part
+		if w.left == 0:
+			works.pop_front()
+			if not w.new:
+				levels[w.key] = level_of(w.key) + 1
+			done.append(w.key)
+	return done
+
+
+## Finishes all the work there is, for tests and pictures.
+func finish_all() -> void:
+	do_work(1 << 30)
 
 
 # --- People ------------------------------------------------------------------
@@ -261,9 +399,9 @@ func places() -> Array:
 	var out := []
 	var joined := joined_roads()
 	for key: String in buildings:
-		if not _touches(key, joined):
+		if level_of(key) == 0 or not _touches(key, joined):
 			continue
-		var room: Dictionary = BUILDINGS[kind_of(key)].people
+		var room: Dictionary = at_level(kind_of(key), level_of(key), "people")
 		for job: String in room:
 			var count: int = room[job] + (LOFT_ROOM if job == "villager" and knows("lofts") else 0)
 			for i in count:
@@ -272,7 +410,7 @@ func places() -> Array:
 
 
 ## Brings the people in line with the buildings. Those whose home is gone take another place or leave,
-## staff move in at once, and up to this many others arrive. Returns the newcomers.
+## staff move in at once, and up to this many others arrive, builders first. Returns the newcomers.
 func settle(arrivals := 0) -> Array:
 	var free := places()
 	var homeless := []
@@ -282,6 +420,12 @@ func settle(arrivals := 0) -> Array:
 			free.remove_at(at)
 		else:
 			homeless.append(p)
+	for p: Dictionary in homeless.duplicate():
+		var better := free.find([p.home, Townsfolk.BECOMES.get(p.job, "")])
+		if better >= 0: # His home has been raised a level, and he with it.
+			p.job = free[better][1]
+			free.remove_at(better)
+			homeless.erase(p)
 	for p: Dictionary in homeless:
 		var at := free.find_custom(func(place: Array): return place[1] == p.job)
 		if at >= 0:
@@ -291,6 +435,8 @@ func settle(arrivals := 0) -> Array:
 			people.erase(p)
 	var newcomers := []
 	free.shuffle()
+	var for_builders := free.filter(func(place: Array): return Townsfolk.WORK.has(place[1]))
+	free = for_builders + free.filter(func(place: Array): return not place in for_builders)
 	for place: Array in free:
 		if not place[1] in Townsfolk.STAFF:
 			if arrivals <= 0:
@@ -308,8 +454,9 @@ func income() -> int:
 	return people.size() * TAX * (2 if knows("market") else 1) + (INN_RENT if is_working("inn") else 0)
 
 
-## Call once when a day begins. People move in, and the town's money for the day is returned.
+## Call once when a day begins. The builders' work is done, people move in, and the town's money for the day is returned.
 func new_day() -> int:
+	finished = do_work(work_a_day())
 	arrived = settle(ARRIVALS + (2 if knows("signposts") else 0))
 	return income()
 
@@ -317,7 +464,7 @@ func new_day() -> int:
 # --- Saving ------------------------------------------------------------------
 
 func to_data() -> Dictionary:
-	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "decorations": [], "paid": paid, "people": people, "learned": learned.keys(), "unlocked": unlocked.keys(), "laura_saved": laura_saved, "lord_visited": lord_visited, "next_id": _next_id}
+	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "decorations": [], "paid": paid, "levels": levels, "works": works, "people": people, "learned": learned.keys(), "unlocked": unlocked.keys(), "laura_saved": laura_saved, "lord_visited": lord_visited, "next_id": _next_id}
 	for t: Vector2i in roads:
 		data.roads.append([t.x, t.y])
 	for kind: String in buildings:
@@ -341,6 +488,10 @@ static func from_data(data: Dictionary) -> TownLayout:
 		out.decorations[Vector2i(int(d[0]), int(d[1])) + shift] = d[2]
 	for kind: String in data.get("paid", {}):
 		out.paid[kind] = int(data.paid[kind])
+	for key: String in data.get("levels", {}): # Without these, whatever stands is finished and at its first level.
+		out.levels[key] = int(data.levels[key])
+	for w: Dictionary in data.get("works", []):
+		out.works.append({"key": w.key, "left": int(w.left), "of": int(w.of), "new": w.new})
 	out.people = data.get("people", [])
 	for p: Dictionary in out.people:
 		p.id = int(p.id)

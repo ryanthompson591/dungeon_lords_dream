@@ -39,11 +39,11 @@ const ALL := {
 }
 
 ## What the blacksmith can do for each kind of gear: how much one upgrade adds, the price of the first (the
-## second costs twice that, and so on) and how many it can take.
+## second costs twice that, and so on). How many it can take depends on the blacksmith: see Game.most_upgrades.
 const UPGRADES := {
-	"weapon": {"adds": 5, "cost": 400, "most": 3},
-	"shield": {"adds": 1, "cost": 700, "most": 2},
-	"armor": {"adds": 0.04, "cost": 500, "most": 3},
+	"weapon": {"adds": 5, "cost": 400},
+	"shield": {"adds": 1, "cost": 700},
+	"armor": {"adds": 0.04, "cost": 500},
 }
 
 const MOST_IN_SLOT := 10 # Of treasures and potions. Gear takes a slot each.
@@ -112,7 +112,7 @@ static func name_of(stack: Dictionary) -> String:
 
 static func describe(id: String, upgrades := 0) -> String:
 	if is_potion(id):
-		return Potions.ALL[id].get("does", "")
+		return Potions.describe(id)
 	var it: Dictionary = ALL[id]
 	var extra: float = UPGRADES[it.slot].adds * upgrades if UPGRADES.has(it.slot) else 0.0
 	match it.slot:

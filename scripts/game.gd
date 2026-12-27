@@ -18,8 +18,6 @@ const HITPOINTS_PER_LEVEL := 10
 const HOUSE_HITPOINTS := 25
 const MILITIA_HITPOINTS := 20
 const DAMAGE_PER_LEVEL := 1
-const POTION_COST := 150
-const POTION_HEALS := 40
 const BREWING_HEALS := 25
 const INTEREST_PERCENT := 2 # What the bank adds each night to what he keeps there,
 const MOST_INTEREST := 5 * Money.SILVER # up to this much.
@@ -61,8 +59,8 @@ var found_this_run: Array = [] # Items that are lost if the hero dies before lea
 
 ## What has happened in the dungeon since the hero last slept. He can come and go, and it stays as he left it.
 ## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. left: tile -> what he left in that chest. doors: tiles of open doors. wounds: hitpoints lost.
-## ally_wounds: the same for each ally.
-const FRESH_DAY := {"slain": {}, "opened": [], "left": {}, "doors": [], "chest_coins": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "ally_wounds": {}, "visits": 0, "fell": false}
+## sold: potions the tavern has sold. ally_wounds: the same for each ally.
+const FRESH_DAY := {"slain": {}, "opened": [], "left": {}, "doors": [], "chest_coins": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "sold": {}, "ally_wounds": {}, "visits": 0, "fell": false}
 var today := FRESH_DAY.duplicate(true)
 
 var phase := "dream" # The scene to resume: dream, crawl or town.
@@ -165,8 +163,21 @@ func nightly_reverie() -> int:
 		+ town.people_with("adventurer").size() + (SHRINE_REVERIE if town.knows("shrine") else 0)
 
 
-func potion_heals() -> int:
-	return POTION_HEALS + (BREWING_HEALS if town.knows("brewing") else 0)
+## How many of a potion the tavern still has today.
+func potions_for_sale(id: String) -> int:
+	var tavern := town.best_level("tavern")
+	var stock: Dictionary = TownLayout.at_level("tavern", tavern, "sells") if tavern > 0 else {}
+	return maxi(int(stock.get(id, 0)) - int(today.sold.get(id, 0)), 0)
+
+
+## Buys one from the tavern. False if it has none left, or he lacks the money or the room.
+func buy_potion(id: String) -> bool:
+	if potions_for_sale(id) == 0 or money < Potions.ALL[id].cost or not add_potion(id):
+		return false
+	money -= Potions.ALL[id].cost
+	today.sold[id] = int(today.sold.get(id, 0)) + 1
+	save_game()
+	return true
 
 
 func weapon_damage() -> int:
@@ -189,8 +200,14 @@ func _upgrade_bonus(slot: String) -> float:
 
 # --- The blacksmith's trade --------------------------------------------------
 
+## Depends on the blacksmith's level. Shields take fewer.
 func most_upgrades(id: String) -> int:
-	return Items.UPGRADES[Items.ALL[id].slot].most + (1 if town.knows("forge") else 0)
+	return smith_upgrades(id, town.best_level("blacksmith")) + (1 if town.knows("forge") else 0)
+
+
+func smith_upgrades(id: String, smith_level: int) -> int:
+	var most: int = TownLayout.at_level("blacksmith", smith_level, "upgrades")
+	return mini(most, maxi(smith_level, 1)) if Items.ALL[id].slot == "shield" else most
 
 
 ## A stack here is one the hero wears or carries, so what is done to it lasts.
@@ -529,7 +546,7 @@ func sleep() -> void:
 # --- The burning town, down the path to the south ----------------------------
 
 func south_path_is_open() -> bool:
-	return burning_town_is_beaten() or (town.buildings.has("house") and level >= SOUTH_PATH_LEVEL)
+	return burning_town_is_beaten() or (town.level_of("house") > 0 and level >= SOUTH_PATH_LEVEL)
 
 
 func burning_town_is_beaten() -> bool:
@@ -726,8 +743,10 @@ func _pack_old_gear(data: Dictionary) -> void:
 			pack.slots[pack.slots.find({})] = it # However heavy it all is.
 		if id != Items.STARTING_WEAPON:
 			offered[id] = maxi(offered.get(id, 0), 1)
-	if int(data.potions) > 0:
-		pack.slots[pack.slots.find({})] = Stash.stack("potion", int(data.potions))
+	var had: Dictionary = data.potions if data.potions is Dictionary else {"potion": data.potions} # There was once only one kind.
+	for id: String in had:
+		if int(had[id]) > 0:
+			pack.slots[pack.slots.find({})] = Stash.stack(id, int(had[id]))
 
 
 ## Older saves count in whole gold. Everything costs as many times more as they get now, so they buy what they did.
