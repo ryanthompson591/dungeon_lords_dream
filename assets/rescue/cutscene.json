@@ -9,98 +9,141 @@
   "pages": [
     {
       "id": "page_1",
-      "background": "#121216",
+      "background": "#0c0910",
       "panels": [
         {
           "id": "panel_01",
           "image": "panels/panel_01.png",
           "x": 28,
           "y": 28,
-          "width": 1103,
-          "height": 505,
+          "width": 1104,
+          "height": 504,
           "suggested_hold_ms": 3500,
-          "description": "He stands exhausted over the bones of Cinderbone",
+          "description": "In the burning village, the thatcher stands over the scattered bones of Cinderbone",
           "texts": []
         },
         {
           "id": "panel_02",
           "image": "panels/panel_02.png",
           "x": 28,
-          "y": 547,
-          "width": 1103,
-          "height": 505,
-          "suggested_hold_ms": 3500,
-          "description": "The winged woman appears above the bones",
-          "texts": [],
+          "y": 546,
+          "width": 1104,
+          "height": 506,
+          "suggested_hold_ms": 7750,
+          "description": "The winged woman appears above the bones, glowing",
+          "texts": [
+            {
+              "speaker": "winged_woman",
+              "style": "spirit",
+              "text": "Reach out. Feel its essence.",
+              "image": "text/panel_02_text_1.png",
+              "x": 292,
+              "y": 559,
+              "width": 323,
+              "height": 126
+            },
+            {
+              "speaker": "winged_woman",
+              "style": "spirit",
+              "text": "You are a Dungeon Lord and can build monsters from their essence.",
+              "image": "text/panel_02_text_2.png",
+              "x": 264,
+              "y": 689,
+              "width": 399,
+              "height": 158
+            }
+          ],
           "music": "dream"
         },
         {
           "id": "panel_03",
           "image": "panels/panel_03.png",
-          "x": 1145,
+          "x": 1146,
           "y": 28,
-          "width": 747,
+          "width": 746,
           "height": 1024,
           "suggested_hold_ms": 4000,
-          "description": "Violet smoke streams from the skull to his hand; unseen, she smiles behind him",
+          "description": "Violet essence streams from the bones into his hand; behind him she smiles devilishly, unseen",
           "texts": []
         }
       ]
     },
     {
       "id": "page_2",
-      "background": "#121216",
+      "background": "#0c0910",
       "panels": [
         {
           "id": "panel_04",
           "image": "panels/panel_04.png",
           "x": 28,
           "y": 28,
-          "width": 648,
-          "height": 505,
+          "width": 644,
+          "height": 504,
           "suggested_hold_ms": 2500,
-          "description": "He turns his head and shouts",
-          "texts": [],
+          "description": "He spins around, shouting for Laura",
+          "texts": [
+            {
+              "speaker": "thatcher",
+              "style": "speech",
+              "text": "Laura! Laura!",
+              "image": "text/panel_04_text_1.png",
+              "x": 324,
+              "y": 44,
+              "width": 306,
+              "height": 144
+            }
+          ],
           "music": ""
         },
         {
           "id": "panel_05",
           "image": "panels/panel_05.png",
-          "x": 690,
+          "x": 686,
           "y": 28,
-          "width": 1202,
-          "height": 505,
+          "width": 1206,
+          "height": 504,
           "suggested_hold_ms": 4000,
-          "description": "He finds Laura unconscious under fallen beams by their ruined cottage",
+          "description": "He finds Laura unconscious under broken beams in their ruined cottage",
           "texts": []
         },
         {
           "id": "panel_06",
           "image": "panels/panel_06.png",
           "x": 28,
-          "y": 547,
-          "width": 900,
-          "height": 505,
+          "y": 546,
+          "width": 904,
+          "height": 506,
           "suggested_hold_ms": 3000,
-          "description": "He heaves the beam off her",
+          "description": "He strains to lift a charred beam off her",
           "texts": []
         },
         {
           "id": "panel_07",
           "image": "panels/panel_07.png",
-          "x": 942,
-          "y": 547,
-          "width": 950,
-          "height": 505,
-          "suggested_hold_ms": 3500,
+          "x": 946,
+          "y": 546,
+          "width": 946,
+          "height": 506,
+          "suggested_hold_ms": 4600,
           "description": "The winged woman watches coldly as he ignores her",
-          "texts": []
+          "texts": [
+            {
+              "speaker": "winged_woman",
+              "style": "spirit",
+              "text": "It would be better if you'd leave her.",
+              "image": "text/panel_07_text_1.png",
+              "x": 1090,
+              "y": 564,
+              "width": 353,
+              "height": 128
+            }
+          ]
         }
       ]
     },
     {
       "id": "page_3",
-      "background": "#121216",
+      "background": "#0c0910",
       "panels": [
         {
           "id": "panel_08",
@@ -110,7 +153,7 @@
           "width": 1864,
           "height": 1024,
           "suggested_hold_ms": 6000,
-          "description": "At dawn he carries Laura up the mountain path, away from the burnt village",
+          "description": "At first light he carries Laura back up the mountain, the burnt village smoking far below",
           "texts": [],
           "music": "town"
         }

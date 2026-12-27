@@ -52,6 +52,8 @@ var slain := 0
 var bosses_beaten: Array = [] # Kinds of boss beaten at least once.
 var deaths := 0
 var saw_fire := false # He has seen the cutscene that leads to the burning town.
+var beat_own_boss := false # He has beaten a boss in his own dungeon. The burning town's doesn't count.
+var met_edric := false # The cutscene after that has played.
 var laura_home := false # He has carried Laura home from it. True once the cutscene after Cinderbone is over.
 var friends := {} # Adventurer -> {"heard": how many of their stories, "day": when he last heard one}. See adventurers.gd.
 var allies := {} # Recruited adventurer -> how far each stat and piece of gear has come. See allies.gd.
@@ -439,6 +441,8 @@ func _reset() -> void:
 	deaths = 0
 	saw_fire = false
 	laura_home = false
+	beat_own_boss = false
+	met_edric = false
 	friends = {}
 	allies = {}
 	company = []
@@ -488,7 +492,10 @@ func wake_up() -> void:
 	from_cave = false
 	from_south = false
 	town_message = "Morning. The cave to the north is deeper than it was last night." + town_message
-	if lord_is_coming():
+	if edric_is_coming():
+		save_game() # Still as the end of the dream, as for the lord.
+		change_scene("res://scenes/edric.tscn", "You wake.")
+	elif lord_is_coming():
 		save_game() # Still as the end of the dream, so that loading it brings the lord.
 		change_scene("res://scenes/lord.tscn", "You wake.")
 	else:
@@ -496,7 +503,28 @@ func wake_up() -> void:
 	Saves.keep("morning")
 
 
-## He comes once, on the morning after there is an open inn and a boss in the dungeon. Laura is with the hero in that
+## Edric comes once, when the hero is back from the dungeon where he first beat a boss. If that was missed, as in an older
+## save, he comes in the morning.
+func edric_is_coming() -> bool:
+	return beat_own_boss and not met_edric
+
+
+func welcome_edric() -> void:
+	met_edric = true
+	_enter("town", "")
+
+
+## Out of the dungeon and into the town, with any cutscene that is due on the way.
+func _come_back(words: String) -> void:
+	if edric_is_coming():
+		phase = "town"
+		save_game()
+		change_scene("res://scenes/edric.tscn", words)
+	else:
+		_enter("town", words)
+
+
+## The lord comes once, on the morning after there is an open inn and a boss in the dungeon. Laura is with the hero in that
 ## cutscene, so it also waits until she is home.
 func lord_is_coming() -> bool:
 	return not town.lord_visited and laura_home and town.has_open("inn") and layout.things.values().any(DungeonLayout.is_boss)
@@ -528,7 +556,7 @@ func return_with_money(amount: int) -> void:
 		var names := found_this_run.map(func(id: String): return Items.info(id).name)
 		town_message += "\nFound: %s" % ", ".join(names)
 	_start_run()
-	_enter("town", "")
+	_come_back("")
 
 
 func die_in_dungeon(lost: int) -> void:
@@ -542,7 +570,7 @@ func die_in_dungeon(lost: int) -> void:
 		town_message += " Everything you found is gone."
 	_lose_finds()
 	_start_run()
-	_enter("town", "The dungeon takes you...")
+	_come_back("The dungeon takes you...")
 
 
 func sleep() -> void:
@@ -677,6 +705,7 @@ func save_game() -> bool:
 		"store_opened": store_opened, "offered": offered, "absorbed": absorbed, "skills": skills,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
 		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home,
+		"beat_own_boss": beat_own_boss, "met_edric": met_edric,
 		"allies": allies, "company": company,
 	}))
 
@@ -729,6 +758,9 @@ func load_game(path := save_path) -> bool:
 		offered.iron = 1
 	saw_fire = data.get("saw_fire", false)
 	laura_home = data.get("laura_home", false)
+	# Older saves only have the list, where Cinderbone may be the one from the burning town.
+	beat_own_boss = data.get("beat_own_boss", bosses_beaten.any(func(kind: String): return kind != "cinderbone"))
+	met_edric = data.get("met_edric", false)
 	allies = Allies.from_data(data.get("allies", {}))
 	company = data.get("company", []).filter(func(id: String): return allies.has(id)).slice(0, Allies.most(level))
 	town.laura_saved = laura_home

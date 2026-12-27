@@ -66,6 +66,7 @@ func _run(mode: String) -> void:
 		"people": await _people()
 		"burning": await _burning()
 		"lord": await _lord()
+		"edric": await _edric()
 		"burning_fights": await _burning_fights()
 		"indoors": await _indoors()
 		"allies": await _allies()
@@ -1329,6 +1330,7 @@ func _burning() -> void:
 	await _seconds(0.8)
 	_expect(Game.bosses_beaten == ["cinderbone"] and not Game.is_changing(), "beating the boss is remembered, and there is a moment to see it")
 	_expect(Game.absorbed.is_empty() and Game.offered.is_empty(), "the burning town's monsters teach his dungeon nothing")
+	_expect(not Game.beat_own_boss, "but it isn't a boss of his own dungeon")
 	await _scene("Rescue")
 	# Quitting here, or an older save that beat it before there was a cutscene.
 	Game.continue_game()
@@ -1432,6 +1434,58 @@ func _lord() -> void:
 	await _scene("Town")
 	await _arrive_in_town()
 	_expect(Game.town.lord_visited, "and he comes only once")
+
+
+func _edric() -> void:
+	Game._reset()
+	Game.level = 60
+	for y in range(2, 17):
+		for x in (range(12, 19) if y < 10 else [15]):
+			Game.layout.dig(_at(x, y))
+	Game.layout.place("captain", _at(15, 5))
+	Game.bosses_beaten = ["cinderbone"]
+	_expect(not Game.edric_is_coming(), "the burning town's boss doesn't bring him")
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	Game.return_with_money(0)
+	await _scene("Town")
+	_expect(not Game.met_edric, "nor does a visit to the dungeon without a win")
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	await _travel(_at(15, 6), true)
+	_expect(Game.beat_own_boss and get_tree().current_scene.name == "Crawl", "a boss falls in his own dungeon, and he can stay to loot")
+	Game.return_with_money(5)
+	await _scene("Edric")
+	_expect(Game.load_game() and Game.edric_is_coming(), "a game left during the cutscene still has it to come")
+	await _watch(9)
+	await _scene("Town")
+	_expect(Game.met_edric and Game.load_game() and Game.met_edric, "he is back in town, and it is remembered")
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	Game.return_with_money(0)
+	await _scene("Town")
+	_expect(not Game.edric_is_coming(), "and it plays only once")
+	# A save from before this cutscene, with a boss already beaten.
+	Game.met_edric = false
+	Game.phase = "dream"
+	Game.save_game()
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Game.save_path))
+	data.erase("beat_own_boss")
+	data.erase("met_edric")
+	data.bosses_beaten = ["cinderbone"]
+	var file := FileAccess.open(Game.save_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	_expect(Game.load_game() and not Game.edric_is_coming(), "an older save with only the burning town beaten waits")
+	data.bosses_beaten = ["cinderbone", "king"]
+	file = FileAccess.open(Game.save_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	_expect(Game.load_game() and Game.edric_is_coming(), "one with a boss beaten gets it in the morning")
+	Game.wake_up()
+	await _scene("Edric")
+	await _tap(KEY_ESCAPE)
+	await _scene("Town")
 
 
 ## How far heroes who dodge get: [level, weapon, armor].

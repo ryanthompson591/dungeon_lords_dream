@@ -485,6 +485,7 @@ func _level_up_words(before: int) -> String:
 
 func _on_boss_beaten(boss: Boss) -> void:
 	Music.sting("level_up")
+	Game.beat_own_boss = Game.beat_own_boss or layout == Game.layout # Not in the burning town, which has its own.
 	var words := "The %s falls!" % DungeonLayout.MONSTERS[boss.kind].name
 	if not boss.kind in Game.bosses_beaten:
 		Game.bosses_beaten.append(boss.kind)

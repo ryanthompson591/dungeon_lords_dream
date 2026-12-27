@@ -27,6 +27,8 @@ burning town: a level of its own with a boss, Cinderbone, in its square. If he d
 leaves, he comes back up the path as fit as he went, and can try again as often as he likes, but every monster is back.
 Bosses can be placed in the dungeon only once it is beaten there. Beating it brings Laura home and unlocks the inn, and the hero won't go back.
 
+The first time the hero comes back from beating a boss in his own dungeon, Edric the smith arrives in a cutscene.
+
 With Laura home, an open inn and a boss in the dungeon, a lord comes the next time the hero wakes. After his visit the
 adventurers guild can be built.
 
@@ -116,8 +118,8 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
 - `scripts/burning_map.gd`: the burning town's streets, buildings and monsters, drawn as text. `scripts/burning_view.gd` sets it
   on fire, and `scripts/burning_town.gd` has its rules.
-- `assets/intro`, `assets/burning_town`, `assets/rescue` and `assets/lord` hold the comics that open the game, lead to the
-  burning town, follow Cinderbone's fall and bring the lord. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
+- `assets/intro`, `assets/burning_town`, `assets/rescue`, `assets/lord` and `assets/edric` hold the comics that open the game, lead to the
+  burning town, follow Cinderbone's fall, bring the lord and bring Edric. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
 - `scripts/town_layout.gd`: the town's size, buildings, decorations, their prices and the road price. Each building's `work` is how
   long it takes to build, and `levels` is what it can be raised to. `scripts/townsfolk.gd` has how much each builder does a day.
 - `scripts/potions.gd`: what each potion costs and does.

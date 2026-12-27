@@ -1,6 +1,6 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
-## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, lord, title, load, save, pause, start, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, sites, raising, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
+## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, lord, edric, title, load, save, pause, start, intro, dream, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, sites, raising, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
 ## and the inside of each building: blacksmith, forge, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight.
 ## essence, found, looting, altar, pack, shop and vault show things being moved, and altar_room where the altar stands
 
@@ -111,7 +111,7 @@ func _run(out: String, screen: String) -> void:
 			elif screen == "save":
 				Game.saves.open_to_save()
 			await _frames(5)
-		"intro", "burning_intro", "rescue", "lord":
+		"intro", "burning_intro", "rescue", "lord", "edric":
 			while s._panel < s._pages[0].panels.size() - 1:
 				s._next()
 			await get_tree().create_timer(2.5).timeout
