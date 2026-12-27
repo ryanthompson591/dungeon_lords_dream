@@ -81,6 +81,7 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
 ## Where to change things
 
 - `scripts/money.gd`: copper, silver and gold. Every price is one number, counted in copper.
+- `scripts/bank_panel.gd`: putting money in the bank and taking it out.
 - `scripts/items.gd`: every weapon, shield and charm. A new line here can turn up in chests.
 - `scripts/skills.gd`: every skill and spell, the level each comes at, and its numbers. `scripts/hero.gd` plays them out.
 - `scripts/adventurers.gd`: the named adventurers, their stories, advice and gifts.

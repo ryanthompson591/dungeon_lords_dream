@@ -29,6 +29,7 @@ func build(kind: String) -> void:
 		"inn": _inn()
 		"church": _church()
 		"guild": _guild()
+		"bank": _bank()
 		_: _cottage()
 
 
@@ -218,6 +219,44 @@ func _guild() -> void:
 	things = {"board": Vector3(0, 0, -3.3), "roster": Vector3(0, 0, 1.9)}
 
 
+func _bank() -> void:
+	_shell(Vector2(11.5, 8.5), paint(1, Color("858076"), 0.5), paint(1, Color("5a5650"), 0.8))
+	_rug(Vector3(0, 0, 1.5), Vector2(2.2, 4.0), Color("27443a"))
+	# The counter, with an iron grille and a gap to pass money through.
+	box(Vector3(0, 0, -0.9), Vector3(6.4, 1.05, 0.7), _upright, true)
+	box(Vector3(0, 1.05, -0.9), Vector3(6.7, 0.1, 0.95), _wood)
+	for s: float in [-1.0, 1.0]:
+		for i in 8:
+			box(Vector3(s * (0.95 + i * 0.32), 1.15, -0.9), Vector3(0.04, 0.95, 0.04), _iron)
+		box(Vector3(s * 2.07, 2.1, -0.9), Vector3(2.34, 0.07, 0.07), _brass)
+	_scales(Vector3(-0.55, 1.15, -0.75))
+	for pile: Array in [[Vector3(0.35, 1.15, -0.7), 5, 0], [Vector3(0.52, 1.15, -0.8), 3, 0], [Vector3(0.45, 1.15, -0.55), 7, 1], [Vector3(0.65, 1.15, -0.6), 4, 2]]:
+		_coins(pile[0], pile[1], pile[2])
+	# The vault, set into the back wall.
+	var vault := Vector3(-2.9, 0, -4.1)
+	box(vault, Vector3(2.7, 2.9, 0.5), _stone, true)
+	box(vault + Vector3(0, 0.3, 0.2), Vector3(1.9, 2.2, 0.2), _iron)
+	for y: float in [0.6, 1.35, 2.1]:
+		box(vault + Vector3(0, y, 0.32), Vector3(1.9, 0.12, 0.06), _steel)
+	for spoke in 3:
+		box(vault + Vector3(0.35, 1.02, 0.4), Vector3(0.08, 0.76, 0.06), _brass, false, 0.0, PI / 3 * spoke)
+	# Strongboxes and an open chest behind the counter, and a desk for the ledgers.
+	for at: Vector3 in [Vector3(4.6, 0, -3.5), Vector3(3.4, 0, -3.6), Vector3(4.2, 0.72, -3.55)]:
+		box(at, Vector3(1.0, 0.7, 0.75), _upright, at.y == 0.0)
+		for x: float in [-0.3, 0.3]:
+			box(at + Vector3(x, 0, 0), Vector3(0.09, 0.72, 0.79), _iron)
+	_table(Vector3(-4.3, 0, 1.9), Vector2(1.7, 1.1))
+	box(Vector3(-4.4, 1.0, 1.9), Vector3(0.75, 0.08, 0.5), paint(2, Color("d8c9a0")))
+	_candle(Vector3(-3.8, 1.0, 1.7))
+	_stool(Vector3(-4.3, 0, 2.9))
+	_barrel(Vector3(4.9, 0, 3.2))
+	for x: float in [-2.6, 2.6]:
+		_lantern(Vector3(x, 3.0, 0.6))
+	_lantern(Vector3(0.6, 3.0, -2.6))
+	staff = {"at": Vector3(0, 0, -2.0), "turn": 0.0, "anim": "Idle"}
+	things = {"staff": Vector3(0, 0, 0.1), "vault": Vector3(-2.9, 0, -3.1)}
+
+
 # --- Furniture ---------------------------------------------------------------
 
 func _shell(area: Vector2, walls: Material, ground: Material) -> void:
@@ -318,6 +357,22 @@ func _rug(at: Vector3, area: Vector2, color: Color) -> void:
 func _mug(at: Vector3) -> void:
 	cylinder(at, 0.09, 0.2, _upright)
 	cylinder(at + Vector3(0, 0.19, 0), 0.075, 0.02, cloth(Color("e8d9a8")))
+
+
+## A pile of one kind of coin: 0 is gold, 1 silver and 2 copper.
+func _coins(at: Vector3, count: int, kind: int) -> void:
+	var shine := metal(Money.COINS[kind].color)
+	for i in count:
+		cylinder(at + Vector3(0.012 * sin(i * 2.4), i * 0.028, 0.012 * cos(i * 3.1)), 0.075, 0.025, shine)
+
+
+func _scales(at: Vector3) -> void:
+	cylinder(at, 0.14, 0.04, _brass)
+	cylinder(at, 0.025, 0.5, _brass)
+	box(at + Vector3(0, 0.48, 0), Vector3(0.62, 0.03, 0.03), _brass)
+	for x: float in [-0.29, 0.29]:
+		box(at + Vector3(x, 0.2, 0), Vector3(0.012, 0.29, 0.012), _iron)
+		cylinder(at + Vector3(x, 0.17, 0), 0.11, 0.03, _brass)
 
 
 func _barrel(at: Vector3) -> void:

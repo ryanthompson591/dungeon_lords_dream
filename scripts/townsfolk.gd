@@ -10,6 +10,7 @@ const JOBS := {
 	"smith": {"name": "Smiths", "one": "smith", "models": ["smith"], "does": "Run the blacksmith."},
 	"adventurer": {"name": "Adventurers", "one": "adventurer", "models": ["ranger", "knight", "wizard", "rogue", "barbarian"], "does": "Trade tales of the deep: +1 Reverie a night each."},
 	"keeper": {"name": "Tavern keepers", "one": "tavern keeper", "models": ["tavern_keeper"], "does": "Run the tavern."},
+	"banker": {"name": "Bankers", "one": "banker", "models": ["banker"], "does": "Run the bank."},
 	"builder": {"name": "Builders", "one": "apprentice builder", "models": ["builder"], "does": "Apprentices do 1 work a day, journeymen 2, masters 3. Each makes building 4% cheaper, up to 20%."},
 	"journeyman": {"name": "Journeymen", "one": "journeyman builder", "models": ["builder"], "does": "", "counts_as": "builder"},
 	"master": {"name": "Masters", "one": "master builder", "models": ["builder"], "does": "", "counts_as": "builder"},
@@ -19,7 +20,7 @@ const JOBS := {
 const WORK := {"builder": 1, "journeyman": 2, "master": 3} # How much each kind of builder gets done in a day.
 const BECOMES := {"journeyman": "master"} # What someone rises to when their home has room for that instead.
 ## Whoever runs a building moves in the moment it opens. Everyone else comes a few at a time, overnight.
-const STAFF: Array[String] = ["smith", "keeper", "priest"]
+const STAFF: Array[String] = ["smith", "keeper", "banker", "priest"]
 const NAMES: Array[String] = [
 	"Alder", "Anselm", "Bertha", "Cedany", "Corwin", "Dagny", "Edda", "Edric", "Elsbeth", "Fenn", "Gisla", "Godwin",
 	"Hale", "Ingram", "Jory", "Kester", "Leofric", "Linnet", "Mabel", "Marrow", "Merek", "Nessa", "Odo",
