@@ -215,7 +215,7 @@ func _talk_to(person: Dictionary) -> void:
 	match person.job:
 		"smith": _talk_to_smith(person)
 		"keeper": _talk_to_keeper(person)
-		"shopkeeper": _say(person, "Everything here came out of somebody's bad day. Buy it, and make it somebody else's." if Game.offered.size() <= Items.FIRST_OFFERINGS.size() else "They say things you buy here turn up again under the hill. I don't ask. I count.", [["Buy or sell", _shop]])
+		"shopkeeper": _say(person, "Everything here came out of somebody's bad day. Buy it, and make it somebody else's." if Game.offered.keys().all(func(id: String): return Items.is_gear(id) or id == "iron") else "They say things you buy here turn up again under the hill. I don't ask. I count.", [["Buy or sell", _shop]])
 		"banker": _talk_to_banker(person)
 		"priest": _say(person, "Your dead walk below, and still you go down to them. If the dark takes you once, I will ask it to give you back." if Game.deaths == 0 else "The dark has had you %s now. While these doors are open, it must let go of you once each day." % _times(Game.deaths), [])
 		"adventurer": _talk_to_adventurer(person)

@@ -45,7 +45,8 @@ var pack := Stash.new(PACK_SLOTS)
 var treasury := Stash.new(TREASURY_SLOTS)
 var shelves := Stash.new(GeneralStore.SHELVES) # What the store has for sale.
 var store_opened := false # The storekeeper has filled the shelves for the first time.
-var offered := {} # Item id -> how many he has sacrificed. These can turn up in the dungeon.
+var offered := {} # Item id -> how many the dungeon has absorbed or been sacrificed. These can turn up in it.
+var absorbed: Array = [] # Kinds of monster beaten in his own dungeon at least once, whose gear it has absorbed.
 var skills := {} # Skill -> points spent on it. See skills.gd.
 var slain := 0
 var bosses_beaten: Array = [] # Kinds of boss beaten at least once.
@@ -375,6 +376,22 @@ func sacrifice(altar: Stash) -> void:
 	altar.clear()
 
 
+## The first time a kind of monster is beaten in his own dungeon, the dungeon absorbs what it carried. The first boss
+## also brings iron. Returns what to tell him, or "".
+func absorb(kind: String) -> String:
+	if kind in absorbed:
+		return ""
+	absorbed.append(kind)
+	var essence: Array = DungeonLayout.MONSTERS[kind].essence
+	for id: String in essence:
+		offered[id] = int(offered.get(id, 0)) + 1
+	var words := "The dungeon has absorbed the essence of %s." % " and ".join(essence.map(GeneralStore.with_article))
+	if DungeonLayout.is_boss(kind) and not offered.has("iron"):
+		offered.iron = 1
+		words += "\nIron ore can turn up in its chests from now on."
+	return words
+
+
 func _start_run() -> void:
 	found_this_run = []
 
@@ -416,7 +433,8 @@ func _reset() -> void:
 	treasury.clear()
 	shelves.clear()
 	store_opened = false
-	offered = Items.FIRST_OFFERINGS.duplicate()
+	offered = {}
+	absorbed = []
 	skills = {}
 	slain = 0
 	bosses_beaten = []
@@ -684,7 +702,7 @@ func save_game() -> bool:
 		"version": SAVE_VERSION, "saved_at": Time.get_datetime_dict_from_system(), "phase": phase, "day": day, "money": money, "banked": banked, "reverie": reverie,
 		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
 		"worn": worn, "pack": pack.to_data(), "treasury": treasury.to_data(), "shelves": shelves.to_data(),
-		"store_opened": store_opened, "offered": offered, "skills": skills,
+		"store_opened": store_opened, "offered": offered, "absorbed": absorbed, "skills": skills,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
 		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home,
 		"beat_own_boss": beat_own_boss, "met_edric": met_edric,
@@ -736,6 +754,8 @@ func load_game(path := save_path) -> bool:
 		layout = DungeonLayout.from_data(data.dungeon, VERSION_3_MOUTH)
 		return true
 	bosses_beaten = data.bosses_beaten
+	if not data.has("absorbed") and bosses_beaten.any(func(kind: String): return kind != "cinderbone"): # That one may have fallen in the burning town.
+		offered.iron = 1
 	saw_fire = data.get("saw_fire", false)
 	laura_home = data.get("laura_home", false)
 	# Older saves only have the list, where Cinderbone may be the one from the burning town.
@@ -761,6 +781,13 @@ func _load_items(data: Dictionary) -> void:
 	offered = {}
 	for id: String in data.offered:
 		offered[id] = int(data.offered[id])
+	absorbed = data.get("absorbed", [])
+	if not data.has("absorbed"):
+		# The dungeon once knew these from the start. Now it learns them from its monsters.
+		for id: String in ["sword", "round_shield", "leather"]:
+			offered[id] = int(offered.get(id, 0)) - 1
+			if offered[id] <= 0:
+				offered.erase(id)
 
 
 ## Before there was a pack, he owned one of each thing at most, and it could all turn up in the dungeon without being

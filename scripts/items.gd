@@ -1,5 +1,6 @@
 class_name Items
-## Everything that can lie in a chest or a pack. What the hero sacrifices on the altar can turn up in the dungeon.
+## Everything that can lie in a chest or a pack. Only what the dungeon knows can turn up in it: what its
+## monsters carried when they were first beaten, and what the hero sacrifices on the altar.
 ## Potions are items too, but their numbers are in potions.gd.
 
 ## What he can wear. Treasures and potions only go in the pack.
@@ -9,25 +10,26 @@ const STARTING_WEAPON := "dagger"
 ## Weapons: damage per hit, reach in metres, time is swing length (lower is faster).
 ## Shields: guard is how many hits they soak up per day.
 ## Armor: protection is the share of damage it stops, and outfit is what the hero is seen wearing.
-## Treasures: only worth what they sell for, at the store or as loot.
+## Treasures: only worth what they sell for, at the store or as loot. Adventurers never bring what is only_found.
 ## Tier decides how full the loot bar must be for an item to appear. Weight is what one adds to his pack. Cost is what the
 ## store asks; the store and the blacksmith pay half.
 const ALL := {
 	"dagger": {"name": "Rusty dagger", "slot": "weapon", "tier": 0, "weight": 1, "cost": 0, "damage": 10, "reach": 2.1, "time": 0.8, "model": "dagger_rusty"},
-	"sword": {"name": "Soldier's sword", "slot": "weapon", "tier": 1, "weight": 4, "cost": 400, "damage": 20, "reach": 2.5, "time": 1.0, "model": "sword_1handed"},
+	"sword": {"name": "Long sword", "slot": "weapon", "tier": 1, "weight": 4, "cost": 400, "damage": 20, "reach": 2.5, "time": 1.0, "model": "sword_1handed"},
 	"axe": {"name": "Woodsman's axe", "slot": "weapon", "tier": 1, "weight": 5, "cost": 400, "damage": 30, "reach": 2.3, "time": 1.3, "model": "axe_1handed"},
 	"greatsword": {"name": "Greatsword", "slot": "weapon", "tier": 2, "weight": 8, "cost": 900, "damage": 40, "reach": 3.1, "time": 1.45, "model": "sword_2handed", "two_handed": true},
 	"greataxe": {"name": "Giant's axe", "slot": "weapon", "tier": 3, "weight": 10, "cost": 1800, "damage": 60, "reach": 2.9, "time": 1.75, "model": "axe_2handed", "two_handed": true},
 	"round_shield": {"name": "Round shield", "slot": "shield", "tier": 1, "weight": 5, "cost": 400, "guard": 1, "model": "shield_round"},
 	"knight_shield": {"name": "Knight's shield", "slot": "shield", "tier": 2, "weight": 7, "cost": 900, "guard": 2, "model": "shield_badge"},
 	"spiked_shield": {"name": "Spiked shield", "slot": "shield", "tier": 3, "weight": 9, "cost": 1800, "guard": 3, "model": "shield_spikes"},
-	"leather": {"name": "Padded leather", "slot": "armor", "tier": 1, "weight": 6, "cost": 400, "protection": 0.12, "outfit": "leather"},
+	"leather": {"name": "Leather armor", "slot": "armor", "tier": 1, "weight": 6, "cost": 400, "protection": 0.12, "outfit": "leather"},
 	"chain": {"name": "Chainmail", "slot": "armor", "tier": 2, "weight": 11, "cost": 900, "protection": 0.22, "outfit": "chain"},
 	"plate": {"name": "Knight's plate", "slot": "armor", "tier": 3, "weight": 16, "cost": 1800, "protection": 0.32, "outfit": "plate"},
 	"lucky_coin": {"name": "Lucky coin", "slot": "charm", "tier": 1, "weight": 1, "cost": 400, "gold_bonus": 0.25, "text": "Take 25% more coins from chests"},
 	"swift_boots": {"name": "Swift boots", "slot": "charm", "tier": 1, "weight": 2, "cost": 400, "speed_bonus": 0.15, "text": "Move 15% faster"},
 	"vigor_ring": {"name": "Ring of vigor", "slot": "charm", "tier": 2, "weight": 1, "cost": 900, "hitpoints": 25, "text": "+25 hitpoints"},
 	"dream_shard": {"name": "Dream shard", "slot": "charm", "tier": 2, "weight": 1, "cost": 900, "chest_reverie": 2, "text": "+2 Reverie from each chest"},
+	"iron": {"name": "Iron ore", "slot": "treasure", "tier": 1, "weight": 4, "cost": 500, "only_found": true},
 	"goblet": {"name": "Pewter goblet", "slot": "treasure", "tier": 1, "weight": 2, "cost": 160},
 	"pelt": {"name": "Wolf pelt", "slot": "treasure", "tier": 1, "weight": 4, "cost": 240},
 	"candlestick": {"name": "Silver candlestick", "slot": "treasure", "tier": 1, "weight": 3, "cost": 320},
@@ -54,8 +56,6 @@ const TIER_2_DANGER := 5
 const TIER_3_DANGER := 12
 const LEAST_CHANCE := 0.3 # That a chest holds an item, with the bar all but empty. A full bar always brings one.
 const MOST_OFFERS := 5 # Sacrificing more of the same makes it no likelier.
-## The dungeon knows these from the start, so that the first chests are worth opening.
-const FIRST_OFFERINGS := {"sword": 1, "round_shield": 1, "leather": 1}
 
 
 static var _pictures := {}
@@ -138,9 +138,11 @@ static func top_tier(danger_slain: int) -> int:
 	return 3 if danger_slain >= TIER_3_DANGER else (2 if danger_slain >= TIER_2_DANGER else 1)
 
 
-## What a chest holds besides coins: an item id, "potion" or "". Only what has been offered on the altar can turn up,
-## and what was offered more often does so more often. A fuller loot bar brings more and better.
+## What a chest holds besides coins: an item id, "potion" or "". Only what has been offered to the dungeon can turn
+## up, and what was offered more often does so more often. A fuller loot bar brings more and better. A chest that is
+## sure to hold something holds a potion if the dungeon knows nothing else.
 static func roll(offered: Dictionary, danger_slain: int, rng: RandomNumberGenerator, sure := false) -> String:
+	sure = sure or danger_slain >= TIER_3_DANGER
 	if sure or rng.randf() <= lerpf(LEAST_CHANCE, 1.0, fullness(danger_slain)):
 		var pool: Array[String] = []
 		for id: String in offered:
@@ -149,4 +151,4 @@ static func roll(offered: Dictionary, danger_slain: int, rng: RandomNumberGenera
 					pool.append(id)
 		if not pool.is_empty():
 			return pool[rng.randi() % pool.size()]
-	return "potion" if rng.randf() < 0.5 else ""
+	return "potion" if sure or rng.randf() < 0.5 else ""

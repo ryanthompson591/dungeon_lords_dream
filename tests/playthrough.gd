@@ -526,6 +526,7 @@ func _chests() -> void:
 	_expect(not crawl.chests[0].open, "an empty chest stays shut")
 	foes[0].take_hit(crawl.hero.position, 999, 1.0)
 	_expect(crawl.chest_coins == 150, "a skeleton puts 1 silver 50 copper in the chests")
+	_expect(Game.offered == {"axe": 1} and "absorbed the essence of a woodsman's axe" in crawl._hud._message.text, "and the dungeon absorbs what it carried")
 	await _tap(KEY_E)
 	await _seconds(1.0)
 	_expect(not crawl._chest_panel.visible and not get_tree().paused and crawl.chests.all(func(c): return c.left.is_empty()), "what was in the chest is his at once")
@@ -1352,6 +1353,7 @@ func _burning() -> void:
 	boss.take_hit(town.hero.position, 9999, 1.0)
 	await _seconds(0.8)
 	_expect(Game.bosses_beaten == ["cinderbone"] and not Game.is_changing(), "beating the boss is remembered, and there is a moment to see it")
+	_expect(Game.absorbed.is_empty() and Game.offered.is_empty(), "the burning town's monsters teach his dungeon nothing")
 	_expect(not Game.beat_own_boss, "but it isn't a boss of his own dungeon")
 	await _scene("Rescue")
 	# Quitting here, or an older save that beat it before there was a cutscene.

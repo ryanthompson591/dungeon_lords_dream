@@ -32,7 +32,7 @@ static func first_stock(shelves: Stash) -> void:
 static func _something(level: int, rng: RandomNumberGenerator) -> String:
 	var top := clampi(1 + level / LEVELS_PER_TIER, 1, 3)
 	var treasure := rng.randf() < TREASURE_SHARE
-	var pool := Items.ALL.keys().filter(func(id: String): return Items.ALL[id].tier in range(1, top + 1) and Items.is_gear(id) != treasure)
+	var pool := Items.ALL.keys().filter(func(id: String): return Items.ALL[id].tier in range(1, top + 1) and not Items.ALL[id].has("only_found") and Items.is_gear(id) != treasure)
 	return pool[rng.randi() % pool.size()]
 
 
@@ -44,7 +44,7 @@ static func _make_room(shelves: Stash) -> void:
 
 static func with_article(id: String) -> String:
 	var what: String = Items.info(id).name.to_lower()
-	if id in ["swift_boots", "leather", "chain", "plate"]:
+	if id in ["swift_boots", "leather", "chain", "plate", "iron"]:
 		return what
 	return ("an " if what[0] in "aeiou" else "a ") + what
 

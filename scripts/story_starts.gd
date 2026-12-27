@@ -99,6 +99,9 @@ static func begin(number: int) -> void:
 	var last := ALL[number]
 	for what: String in ["day", "level", "money", "reverie", "slain"]:
 		Game.set(what, last[what])
+	for kind: String in Game.layout.things.values():
+		if DungeonLayout.MONSTERS.has(kind) and (not DungeonLayout.is_boss(kind) or kind in Game.bosses_beaten):
+			Game.absorb(kind)
 	Game.skills = last.skills.duplicate()
 	for id: String in Game.allies:
 		Game.allies[id] = {"weapon": last.get("pieces", 0), "armor": last.get("pieces", 0), "vigor": last.training, "power": last.training, "haste": last.training}

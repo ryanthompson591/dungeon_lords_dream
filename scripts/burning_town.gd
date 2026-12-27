@@ -71,6 +71,11 @@ func _tally() -> String:
 	return "%d %s" % [Game.reverie, Game.REVERIE]
 
 
+## Only his own dungeon absorbs anything.
+func _absorb(_kind: String) -> String:
+	return ""
+
+
 func _on_boss_beaten(boss: Boss) -> void:
 	super(boss)
 	_hud.say("%s falls!\nYou can place it in your dungeon now, and every night brings %d more %s." % [DungeonLayout.MONSTERS[BOSS].name, Game.NIGHTLY_PER_BOSS, Game.REVERIE], AFTERMATH)

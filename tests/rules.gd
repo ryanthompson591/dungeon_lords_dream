@@ -491,9 +491,19 @@ func _check_items() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var seen := {}
+	for i in 100:
+		seen[Items.roll(Game.offered, 50, rng)] = true
+	check(seen.keys() == ["potion"], "a dungeon that knows nothing only has potions, and a full bar always brings one")
+	check(Game.absorb("warrior") == "The dungeon has absorbed the essence of a long sword." and Game.absorb("mage") == "The dungeon has absorbed the essence of leather armor.", "it absorbs what its monsters carry")
+	check(Game.absorb("warrior") == "" and Game.offered == {"sword": 1, "leather": 1}, "once each")
 	for i in 400:
 		seen[Items.roll(Game.offered, 50, rng)] = true
-	check(seen.size() == 3 and seen.has("sword") and seen.has("round_shield") and seen.has("leather"), "with nothing sacrificed, only the first three things turn up, and a full bar always brings one")
+	check(seen.size() == 3 and seen.has("sword") and seen.has("leather"), "and then they turn up")
+	check("Iron ore" in Game.absorb("captain") and Game.offered.iron == 1 and not "Iron" in Game.absorb("king") and Game.offered.iron == 1, "the first boss brings iron")
+	var taught := []
+	for kind: String in DungeonLayout.MONSTERS:
+		taught.append_array(DungeonLayout.MONSTERS[kind].essence)
+	check(Items.ALL.keys().all(func(id): return not Items.is_gear(id) or id == Items.STARTING_WEAPON or taught.count(id) == 1), "every piece of gear is carried by one kind of monster")
 	var altar := Stash.new(9)
 	Game.gain_item("crown")
 	altar.add("crown")
@@ -508,7 +518,7 @@ func _check_items() -> void:
 	for i in 400:
 		seen[Items.roll(Game.offered, Items.TIER_3_DANGER - 1, rng)] = true
 	check(not seen.has("crown") and seen.has("") and seen.has("potion"), "but the best things need a full bar")
-	check(Items.roll(Game.offered, 0, rng, true) in Items.FIRST_OFFERINGS, "the first chest always holds something")
+	check(Items.roll(Game.offered, 0, rng, true) in ["sword", "axe", "leather", "iron"], "the first chest always holds something")
 	Game._reset()
 
 
@@ -604,11 +614,12 @@ func _check_saving() -> void:
 	Game.treasury.add("ruby", 3)
 	Game.pack.add("pelt", 2)
 	Game.offered.ruby = 4
+	Game.absorb("ghoul")
 	Game.today.wounds = 30
 	Game.save_game()
 	Game._reset()
 	check(Game.load_game(), "save loads")
-	check(Game.treasury.count("ruby") == 3 and Game.pack.count("pelt") == 2 and Game.offered.ruby == 4 and Game.worn.weapon == Stash.stack("greatsword", 1, 1) and Game.pack.count("sword") == 1, "so does all he owns")
+	check(Game.treasury.count("ruby") == 3 and Game.pack.count("pelt") == 2 and Game.offered.ruby == 4 and Game.absorbed == ["ghoul"] and Game.worn.weapon == Stash.stack("greatsword", 1, 1) and Game.pack.count("sword") == 1, "so does all he owns")
 	check(Game.money == 57 and Game.day == 4 and Game.reverie == 11 and Game.xp == 5 and Game.today.slain["3,4"] == 2 and Game.hitpoints_now() == Game.max_hitpoints() - 30 and Game.bosses_beaten == ["captain"] and Game.max_hitpoints() == 125 and Game.weapon_damage() == 45 and Game.phase == "town", "everything survives saving")
 	_write('{"version":1,"day":3,"gold":20,"house_built":true,"rooms":[[2,2,"skeleton"]],"phase":"crawl"}')
 	check(Game.load_game() and Game.day == 3 and Game.money == 1200 and Game.phase == "dream", "a save from the first version keeps its money's worth")
@@ -621,6 +632,15 @@ func _check_saving() -> void:
 	older.potions = {"potion": 2, "mana_potion": 1}
 	_write(JSON.stringify(older))
 	check(Game.load_game() and Game.potion_count() == 2 and Game.potion_count("mana_potion") == 1, "potions from before there was a pack move into it")
+	Game._reset()
+	Game.save_game()
+	older = Saves.read(Game.save_path)
+	older.erase("absorbed")
+	older.offered = {"sword": 1, "round_shield": 3, "leather": 1, "ruby": 1}
+	for beaten: Array in [["cinderbone"], ["cinderbone", "captain"]]:
+		older.bosses_beaten = beaten
+		_write(JSON.stringify(older))
+		check(Game.load_game() and Game.offered.get("round_shield", 0) == 2 and Game.offered.size() == beaten.size() + 1 and Game.offered.has("iron") == ("captain" in beaten), "a save from before must learn the first three things again, and has iron if a boss fell in the dungeon")
 	for bad: String in ["", "not json", "[]", "{}"]:
 		_write(bad)
 		check(not Game.load_game(), "damaged save is refused: '%s'" % bad)

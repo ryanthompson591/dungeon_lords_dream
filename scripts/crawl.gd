@@ -447,6 +447,7 @@ func _on_monster_died(m: Monster) -> void:
 	var at := m.global_position
 	if m is Boss:
 		_on_boss_beaten(m)
+	var essence := _absorb(m.kind)
 	if m.risen:
 		return
 	_gain_reverie(worth.reverie + int(worth.reverie > 0 and Game.town.is_working("guild")), at)
@@ -457,7 +458,15 @@ func _on_monster_died(m: Monster) -> void:
 		Fx.burst(self, hero.global_position + Vector3.UP, Ui.GOLD, 40, 9.0)
 		if not m is Boss:
 			_hud.say(_level_up_words(before), 6.0)
+	if essence != "":
+		_hud.say_also(essence, 6.0)
+		Sfx.play("summon")
+		Fx.burst(self, at + Vector3.UP * 0.4, Ui.REVERIE, 30, 4.0, 0.12)
 	_show_hero()
+
+
+func _absorb(kind: String) -> String:
+	return Game.absorb(kind)
 
 
 func _level_up_words(before: int) -> String:

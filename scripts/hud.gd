@@ -27,6 +27,7 @@ var _loot := LootBar.new()
 var _prompt := Ui.label("", 26)
 var _banner := Ui.label("", 34, Ui.GOLD, true)
 var _message := Ui.label("", 30, Ui.PARCHMENT, true)
+var _said_at := -1 # The frame when the last message came.
 var _message_tween: Tween
 
 
@@ -138,7 +139,13 @@ func set_banner(text: String) -> void:
 	_banner.text = text
 
 
+## Adds a line to what was said in this same moment, if anything was.
+func say_also(text: String, seconds := 3.5) -> void:
+	say(_message.text + "\n" + text if _said_at == Engine.get_process_frames() else text, seconds)
+
+
 func say(text: String, seconds := 3.5) -> void:
+	_said_at = Engine.get_process_frames()
 	if _message_tween:
 		_message_tween.kill()
 	_message.text = text
