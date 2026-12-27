@@ -591,6 +591,7 @@ func _check_bank() -> void:
 
 
 func _check_saving() -> void:
+	check(not Items.ALL.keys().any(func(id: String): return DungeonLayout.MONSTERS.has(id) or id in [DungeonLayout.CHEST, DungeonLayout.DOOR]), "no item shares its id with something in the dungeon")
 	Game.save_path = "user://rules_test.json"
 	Game._reset()
 	check(Game.max_hitpoints() == 100 and Game.weapon_damage() == 10 and Game.gear().map(func(it): return it.id) == ["dagger"], "the hero starts with 100 hitpoints and a dagger")
@@ -636,10 +637,13 @@ func _check_saving() -> void:
 	Game.offered.ruby = 4
 	Game.ore = 7
 	Game.absorb("ghoul")
+	check(Game.new_to_dungeon().slice(-2) == ["ruby", "swift_boots"] and Game.new_to_dungeon().is_empty(), "what the dungeon has learned is announced once")
+	Game._tell("person", 7, "New", "Luke")
 	Game.today.wounds = 30
 	Game.save_game()
 	Game._reset()
 	check(Game.load_game(), "save loads")
+	check(Game.new_to_dungeon().is_empty() and Game.news.size() == 1 and int(Game.news[0].id) == 7, "the news and what was announced survive saving")
 	check(Game.treasury.count("ruby") == 3 and Game.pack.count("pelt") == 2 and Game.offered.ruby == 4 and Game.absorbed == ["ghoul"] and Game.ore == 7 and Game.worn.weapon == Stash.stack("greatsword", 1, 1) and Game.pack.count("sword") == 1, "so does all he owns")
 	check(Game.money == 57 and Game.day == 4 and Game.reverie == 11 and Game.xp == 5 and Game.today.slain["3,4"] == 2 and Game.hitpoints_now() == Game.max_hitpoints() - 30 and Game.bosses_beaten == ["captain"] and Game.max_hitpoints() == 125 and Game.weapon_damage() == 45 and Game.phase == "town", "everything survives saving")
 	_write('{"version":1,"day":3,"gold":20,"house_built":true,"rooms":[[2,2,"skeleton"]],"phase":"crawl"}')
@@ -657,11 +661,13 @@ func _check_saving() -> void:
 	Game.save_game()
 	older = Saves.read(Game.save_path)
 	older.erase("absorbed")
+	older.erase("announced")
 	older.offered = {"sword": 1, "round_shield": 3, "leather": 1, "ruby": 1}
 	for beaten: Array in [["cinderbone"], ["cinderbone", "captain"]]:
 		older.bosses_beaten = beaten
 		_write(JSON.stringify(older))
 		check(Game.load_game() and Game.offered.get("round_shield", 0) == 2 and Game.offered.size() == beaten.size() + 1 and Game.offered.has("iron") == ("captain" in beaten), "a save from before must learn the first three things again, and has iron if a boss fell in the dungeon")
+		check(Game.new_to_dungeon().is_empty(), "and isn't told what it already had")
 	for bad: String in ["", "not json", "[]", "{}"]:
 		_write(bad)
 		check(not Game.load_game(), "damaged save is refused: '%s'" % bad)

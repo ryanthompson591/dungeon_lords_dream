@@ -18,6 +18,7 @@ extends Node
 ## allies: recruit and train allies with the keyboard, and see them follow, help, get hurt and stay down
 ## ally_fights: the same fights with and without allies, and who did the damage
 ## burning: open the path south, take it to the burning town, leave, die there, and beat its boss to unlock it
+## news: be told what is new to the dungeon at night, and who has come to town in the morning
 ## lord: wake with an inn, a boss and Laura home, see the lord, and get the guild
 ## burning_fights: fight through the burning town with heroes of different levels
 ## duels:  fight many skeletons skilfully and by mashing, and report how each goes
@@ -65,6 +66,7 @@ func _run(mode: String) -> void:
 		"gifted": await _compare_gifted()
 		"people": await _people()
 		"burning": await _burning()
+		"news": await _news()
 		"lord": await _lord()
 		"edric": await _edric()
 		"burning_fights": await _burning_fights()
@@ -1429,6 +1431,59 @@ func _burning() -> void:
 	_expect(Game.town.unlocked.has("guild"), "waking brings the lord, and then the guild")
 
 
+func _news() -> void:
+	Game.new_game()
+	await _scene("Dream", true)
+	var dream = get_tree().current_scene
+	var card: NewsCard = dream._news
+	_expect(card.waiting and _words(card)[0] == "Your dungeon can hold" and "Skeleton" in _words(card) and "Chest" in _words(card) and not "Hollow King" in _words(card), "the first night says what the dungeon can hold")
+	await _seconds(0.8)
+	await _drag(_on_screen(_at(15, 16)), _on_screen(_at(15, 12)), 3)
+	_expect(not card.waiting and Game.layout.tunnels.is_empty(), "a click closes it, and digs nothing")
+	_simple_dungeon(["skeleton"])
+	await _tap(KEY_ENTER)
+	await _scene("Town")
+	_expect(not get_tree().current_scene._news.visible, "nothing has happened by the first morning")
+
+	# A new boss, something sacrificed, and a cottage with room for people.
+	Game.laura_home = true
+	Game.offered.ruby = 1
+	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
+	Game.town.build("cottage", TownLayout.CAMPFIRE + Vector2i(1, 1))
+	Game.town.works[0].left = 1
+	Game.sleep()
+	await _scene("Dream", true)
+	card = get_tree().current_scene._news
+	_expect(_words(card)[0] == "New for your dungeon" and "Hollow King" in _words(card) and "Uncut ruby" in _words(card) and not "Skeleton" in _words(card), "later nights say only what is new")
+	await _tap(KEY_ENTER)
+	_expect(card.waiting, "it can't be closed by a key pressed as the night begins")
+	await _seconds(0.8)
+	await _tap(KEY_ENTER)
+	_expect(not card.waiting and not Game.is_changing(), "a key closes it, and does nothing else")
+	Game.save_game()
+	Game.continue_game()
+	await _scene("Dream", true)
+	_expect(not get_tree().current_scene._news.visible, "it isn't told twice")
+	Game.town.people[0].name = "Luke"
+	Game.news[0].words = Townsfolk.introduction(Game.town.people[0])
+	await _tap(KEY_ENTER)
+	await _scene("Town")
+	card = get_tree().current_scene._news
+	_expect(card.visible and not card.waiting and _words(card).slice(0, 3) == ["Morning news", "A new townsperson has arrived", "Luke, apprentice builder"], "the morning says who has come, even after the game was closed for the night")
+	_expect("The builders have finished" in _words(card) and "Cottage" in _words(card), "and what was built")
+	await _hold(KEY_D, true)
+	var x: float = get_tree().current_scene.hero.position.x
+	await _seconds(0.5)
+	await _hold(KEY_D, false)
+	_expect(get_tree().current_scene.hero.position.x > x + 0.5, "he can walk meanwhile")
+	await _seconds(20)
+	_expect(not card.visible, "and it goes by itself")
+
+
+func _words(card: NewsCard) -> Array:
+	return card.find_children("*", "Label", true, false).map(func(l: Label): return l.text)
+
+
 func _lord() -> void:
 	Game._reset()
 	var fire := TownLayout.CAMPFIRE
@@ -2014,12 +2069,15 @@ func _send(key: Key, down: bool, shift := false) -> void:
 	Input.parse_input_event(e)
 
 
-func _scene(scene_name: String) -> void:
+## Closes the card that says what is new in the dream, unless it is to be read.
+func _scene(scene_name: String, read_news := false) -> void:
 	for i in 1800:
 		await get_tree().process_frame
 		var s := get_tree().current_scene
 		if s != null and s.name == scene_name and not Game.is_changing():
 			await _frames(3)
+			if s.name == "Dream" and not read_news:
+				s._news.close()
 			return
 	_expect(false, "reached %s" % scene_name)
 

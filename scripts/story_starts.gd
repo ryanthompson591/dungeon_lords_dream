@@ -114,6 +114,7 @@ static func begin(number: int) -> void:
 	Game.town.laura_saved = Game.laura_home
 	Game.town.settle(Game.town.places().size())
 	Game.town.unlock()
+	Game.announced = Game.known_to_dungeon()
 	Game.town_message = "%s. %s" % [last.name, last.does]
 	randomize()
 

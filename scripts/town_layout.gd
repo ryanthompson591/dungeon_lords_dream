@@ -78,8 +78,8 @@ var learned := {} # Lesson in TownTech.ALL -> true
 var unlocked := {"cottage": true, "house": true} # Kinds of building that can be built. They never lock again.
 var laura_saved := false # The hero has carried Laura home, which unlocks the inn.
 var lord_visited := false # The lord has come and gone, which lets the guild unlock.
-var finished: Array = [] # Keys of what the builders finished last night, for the town to announce. Not saved.
-var arrived: Array = [] # Whoever moved in last night, for the town to announce. Not saved.
+var finished: Array = [] # Keys of what the builders finished last night, for the morning news. Not saved.
+var arrived: Array = [] # Whoever moved in last night, for the morning news. Not saved.
 var refund := 0 # Money owed for what no longer fits on the map after loading an older save.
 var _next_id := 1
 
@@ -295,6 +295,12 @@ static func at_level(kind: String, level: int, what: String, otherwise = null) -
 	for step: Dictionary in BUILDINGS[kind].get("levels", []).slice(0, maxi(level - 1, 0)):
 		found = step.get(what, found)
 	return found
+
+
+## A building's name, with the level it has or is being raised to if that is above the first.
+func called(key: String) -> String:
+	var level := level_of(key) + int(not work_on(key).is_empty())
+	return BUILDINGS[kind_of(key)].name + ("" if level < 2 else " (level %d)" % level)
 
 
 ## The work going on at a building, or {}.
