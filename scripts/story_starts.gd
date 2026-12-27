@@ -103,6 +103,8 @@ static func begin(number: int) -> void:
 	for id: String in Game.allies:
 		Game.allies[id] = {"weapon": last.get("pieces", 0), "armor": last.get("pieces", 0), "vigor": last.training, "power": last.training, "haste": last.training}
 	_equip(gear, sharpened, last.potions)
+	Game.beat_own_boss = Game.town.lord_visited # Both begin with the start that has a boss of his own beaten.
+	Game.met_edric = Game.beat_own_boss
 	Game.saw_fire = Game.burning_town_is_beaten()
 	Game.laura_home = Game.saw_fire
 	Game.town.laura_saved = Game.laura_home

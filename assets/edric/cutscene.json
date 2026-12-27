@@ -1,0 +1,229 @@
+{
+  "id": "edric",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#0e0d16",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 1864,
+          "height": 504,
+          "suggested_hold_ms": 5650,
+          "description": "Dusk and snow: ragged survivors cross the bridge toward the thatcher's new town",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "The people who had laughed at him came asking for shelter.",
+              "image": "text/panel_01_text_1.png",
+              "x": 46,
+              "y": 46,
+              "width": 440,
+              "height": 93
+            }
+          ]
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 28,
+          "y": 546,
+          "width": 1004,
+          "height": 506,
+          "suggested_hold_ms": 8100,
+          "description": "The apprentice, head bowed, asks for shelter",
+          "texts": [
+            {
+              "speaker": "edric",
+              "style": "speech",
+              "text": "We lost everything, and I know we don't deserve to ask. But can we stay in your village?",
+              "image": "text/panel_02_text_1.png",
+              "x": 84,
+              "y": 564,
+              "width": 450,
+              "height": 184
+            }
+          ]
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 1046,
+          "y": 546,
+          "width": 846,
+          "height": 506,
+          "suggested_hold_ms": 3000,
+          "description": "Memory: the same apprentice laughing and pointing at the thatcher",
+          "texts": [
+            {
+              "speaker": "edric",
+              "style": "shout",
+              "text": "LOSER!",
+              "image": "text/panel_03_text_1.png",
+              "x": 1071,
+              "y": 548,
+              "width": 242,
+              "height": 132
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_2",
+      "background": "#0e0d16",
+      "panels": [
+        {
+          "id": "panel_04",
+          "image": "panels/panel_04.png",
+          "x": 28,
+          "y": 28,
+          "width": 904,
+          "height": 504,
+          "suggested_hold_ms": 4250,
+          "description": "The ghost woman whispers in the thatcher's ear",
+          "texts": [
+            {
+              "speaker": "winged_woman",
+              "style": "spirit",
+              "text": "They laughed at you. Let them freeze.",
+              "image": "text/panel_04_text_1.png",
+              "x": 555,
+              "y": 227,
+              "width": 362,
+              "height": 181
+            }
+          ],
+          "music": "dream"
+        },
+        {
+          "id": "panel_05",
+          "image": "panels/panel_05.png",
+          "x": 28,
+          "y": 546,
+          "width": 904,
+          "height": 506,
+          "suggested_hold_ms": 3000,
+          "description": "Close-up: he fights with himself, firelight on one side, violet light on the other",
+          "texts": []
+        },
+        {
+          "id": "panel_06",
+          "image": "panels/panel_06.png",
+          "x": 946,
+          "y": 28,
+          "width": 946,
+          "height": 1024,
+          "suggested_hold_ms": 3200,
+          "description": "He gives the weeping apprentice a bowl of stew by the fire",
+          "texts": [
+            {
+              "speaker": "thatcher",
+              "style": "speech",
+              "text": "Sit. Eat. You're home.",
+              "image": "text/panel_06_text_1.png",
+              "x": 983,
+              "y": 94,
+              "width": 254,
+              "height": 170
+            }
+          ],
+          "music": "town"
+        }
+      ]
+    },
+    {
+      "id": "page_3",
+      "background": "#0e0d16",
+      "panels": [
+        {
+          "id": "panel_07",
+          "image": "panels/panel_07.png",
+          "x": 28,
+          "y": 28,
+          "width": 924,
+          "height": 504,
+          "suggested_hold_ms": 6700,
+          "description": "Morning: Edric at his new anvil offers to work",
+          "texts": [
+            {
+              "speaker": "edric",
+              "style": "speech",
+              "text": "My name is Edric. Let me earn my place. All I need is iron.",
+              "image": "text/panel_07_text_1.png",
+              "x": 257,
+              "y": 63,
+              "width": 349,
+              "height": 118
+            }
+          ]
+        },
+        {
+          "id": "panel_08",
+          "image": "panels/panel_08.png",
+          "x": 28,
+          "y": 546,
+          "width": 924,
+          "height": 506,
+          "suggested_hold_ms": 3200,
+          "description": "The thatcher finds iron ore deep in the crypt",
+          "texts": [
+            {
+              "speaker": "thatcher",
+              "style": "speech",
+              "text": "There's iron, all right.",
+              "image": "text/panel_08_text_1.png",
+              "x": 383,
+              "y": 562,
+              "width": 267,
+              "height": 118
+            }
+          ],
+          "music": "dream"
+        },
+        {
+          "id": "panel_09",
+          "image": "panels/panel_09.png",
+          "x": 966,
+          "y": 28,
+          "width": 926,
+          "height": 1024,
+          "suggested_hold_ms": 5300,
+          "description": "The Bone Captain stands on the ore, sabre pointed at us, skeleton soldiers behind him",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "But it already had an owner.",
+              "image": "text/panel_09_text_1.png",
+              "x": 984,
+              "y": 46,
+              "width": 205,
+              "height": 93
+            },
+            {
+              "speaker": "bone_captain",
+              "style": "speech",
+              "text": "Come and take it.",
+              "image": "text/panel_09_text_2.png",
+              "x": 1506,
+              "y": 77,
+              "width": 313,
+              "height": 116
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
