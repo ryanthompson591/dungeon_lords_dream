@@ -1,0 +1,111 @@
+class_name StoryStarts
+## Ready-made games that begin partway through the story. Each step adds to all the steps before it.
+##   money: in copper.   dig: tunnels, and place: what stands in them, both counted from the cave mouth.
+##   roads and build: counted from the campfire.   skills: everything bought so far.
+## The rules test checks that a player could have built each of them.
+
+const ALL: Array[Dictionary] = [
+	{"name": "A small town", "does": "A cottage, a house and a first sword.",
+		"day": 4, "level": 3, "money": 1200, "reverie": 20, "slain": 14, "potions": 1,
+		"gear": ["sword"], "skills": {"roll": 1},
+		"dig": [Rect2i(0, -12, 1, 11), Rect2i(-7, -7, 16, 1), Rect2i(-7, -14, 1, 7), Rect2i(8, -11, 1, 4), Rect2i(-3, -14, 7, 3)],
+		"place": {Vector2i(0, -5): "skeleton", Vector2i(-4, -7): "skeleton", Vector2i(4, -7): "skeleton", Vector2i(8, -9): "mage", Vector2i(-7, -10): "boneling", Vector2i(0, -13): "warrior",
+			Vector2i(-7, -14): "chest", Vector2i(8, -11): "chest", Vector2i(0, -14): "chest"},
+		"roads": [Rect2i(-4, 1, 8, 1), Rect2i(-4, 2, 1, 2)],
+		"build": {"cottage": Vector2i(-6, 2), "house": Vector2i(1, -1)}},
+	{"name": "The path south opens", "does": "Ready to walk to the burning town.",
+		"day": 7, "level": 5, "money": 1800, "reverie": 25, "slain": 34, "potions": 3,
+		"gear": ["round_shield", "leather", "lucky_coin"], "sharpened": {"sword": 1}, "skills": {"roll": 1, "whirl": 1, "block": 1},
+		"place": {Vector2i(-2, -13): "ghoul", Vector2i(2, -13): "guard", Vector2i(0, -10): "door"},
+		"roads": [Rect2i(-4, 2, 1, 7)],
+		"build": {"cottage": Vector2i(-3, 4), "blacksmith": Vector2i(2, 2), "tavern": Vector2i(-3, 2)},
+		"learned": ["paving", "signposts"]},
+	{"name": "Laura is home", "does": "The burning town is beaten. Build an inn, and place a boss.",
+		"day": 11, "level": 8, "money": 2600, "reverie": 90, "slain": 70, "potions": 3, "beaten": ["cinderbone"],
+		"gear": ["axe", "knight_shield", "chain"], "sharpened": {"axe": 1}, "skills": {"roll": 2, "whirl": 2, "block": 2},
+		"dig": [Rect2i(0, -20, 1, 6), Rect2i(-3, -23, 7, 3)],
+		"place": {Vector2i(0, -17): "gravecaller", Vector2i(-2, -22): "warrior", Vector2i(3, -23): "chest"},
+		"build": {"cottage": Vector2i(-3, 6), "church": Vector2i(-3, -1)},
+		"learned": ["forge"]},
+	{"name": "The guild is open", "does": "The lord has come and gone. Recruit a first ally.",
+		"day": 15, "level": 10, "money": 4000, "reverie": 60, "slain": 105, "potions": 3, "beaten": ["captain"], "lord": true,
+		"gear": ["vigor_ring"], "sharpened": {"axe": 2, "chain": 1}, "skills": {"roll": 3, "whirl": 3, "block": 2},
+		"place": {Vector2i(0, -22): "captain"},
+		"roads": [Rect2i(4, 1, 6, 1)],
+		"build": {"inn": Vector2i(-6, 5), "guild": Vector2i(5, -1)},
+		"learned": ["masonry", "market"]},
+	{"name": "All four spells", "does": "One ally, and the falling star.",
+		"day": 24, "level": 18, "money": 7000, "reverie": 110, "slain": 210, "potions": 3, "beaten": ["archmage"],
+		"gear": ["greatsword", "swift_boots", "dream_shard"], "sharpened": {"axe": 3, "chain": 2, "knight_shield": 1},
+		"skills": {"roll": 3, "whirl": 3, "block": 3, "bolt": 2, "frost": 2, "mend": 1}, "allies": ["sister_anwen"], "training": 2,
+		"dig": [Rect2i(-18, -14, 11, 1), Rect2i(-21, -15, 3, 3)],
+		"place": {Vector2i(-20, -14): "archmage", Vector2i(-14, -14): "guard", Vector2i(-11, -14): "mage", Vector2i(-21, -15): "chest"},
+		"build": {"cottage": Vector2i(7, 2)},
+		"learned": ["militia", "brewing"]},
+	{"name": "Two allies", "does": "The best gear, and every boss to fight.",
+		"day": 40, "level": 30, "money": 15000, "reverie": 160, "slain": 430, "potions": 3, "beaten": ["king"],
+		"gear": ["greataxe", "spiked_shield", "plate"], "sharpened": {"greataxe": 2, "axe": 4, "plate": 2, "spiked_shield": 1},
+		"skills": {"roll": 3, "whirl": 3, "block": 3, "bolt": 2, "frost": 2, "mend": 2, "star": 2}, "allies": ["maelis"], "training": 5, "pieces": 2,
+		"dig": [Rect2i(9, -11, 11, 1), Rect2i(20, -12, 3, 3)],
+		"place": {Vector2i(21, -11): "king", Vector2i(-2, -13): "cinderbone", Vector2i(12, -11): "gravecaller", Vector2i(16, -11): "warrior", Vector2i(22, -12): "chest"},
+		"learned": ["shrine", "lofts"]},
+	{"name": "Three allies", "does": "Level 50, with a full company.",
+		"day": 65, "level": 50, "money": 30000, "reverie": 250, "slain": 800, "potions": 3,
+		"sharpened": {"greataxe": 4, "plate": 4, "spiked_shield": 3},
+		"skills": {"roll": 3, "whirl": 3, "block": 3, "bolt": 2, "frost": 2, "mend": 2, "star": 2}, "allies": ["wren"], "training": 8, "pieces": 3},
+]
+
+
+## Fills Game with one of them, on a morning in town.
+static func begin(number: int) -> void:
+	seed(number + 1) # The same people each time.
+	Game._reset()
+	var mouth := DungeonLayout.ENTRANCE.get_center()
+	var fire := TownLayout.CAMPFIRE
+	for step: Dictionary in ALL.slice(0, number + 1):
+		for area: Rect2i in step.get("dig", []):
+			for tile in tiles(area):
+				if not Game.layout.is_floor(mouth + tile):
+					Game.layout.dig(mouth + tile)
+		for tile: Vector2i in step.get("place", {}):
+			Game.layout.place(step.place[tile], mouth + tile)
+		for area: Rect2i in step.get("roads", []):
+			for tile in tiles(area):
+				Game.town.roads[fire + tile] = true
+		for kind: String in step.get("build", {}):
+			Game.town.build(kind, fire + step.build[kind])
+		for lesson: String in step.get("learned", []):
+			Game.town.learned[lesson] = true
+		for id: String in step.get("gear", []):
+			Game.gear.append(id)
+		Game.sharpened.merge(step.get("sharpened", {}), true)
+		Game.bosses_beaten.append_array(step.get("beaten", []))
+		Game.town.lord_visited = Game.town.lord_visited or step.has("lord")
+		for id: String in step.get("allies", []):
+			Game.allies[id] = {}
+			Game.company.append(id)
+	var last := ALL[number]
+	for what: String in ["day", "level", "money", "reverie", "slain", "potions"]:
+		Game.set(what, last[what])
+	Game.skills = last.skills.duplicate()
+	for id: String in Game.allies:
+		Game.allies[id] = {"weapon": last.get("pieces", 0), "armor": last.get("pieces", 0), "vigor": last.training, "power": last.training, "haste": last.training}
+	for slot: String in Items.SLOTS: # The newest of each kind, but he keeps a hand free for his shield.
+		for id: String in Game.gear:
+			if Items.ALL[id].slot == slot and not Items.ALL[id].get("two_handed", false):
+				Game.equipped[slot] = id
+	Game.saw_fire = Game.burning_town_is_beaten()
+	Game.laura_home = Game.saw_fire
+	Game.town.laura_saved = Game.laura_home
+	Game.town.settle(Game.town.places().size())
+	Game.town.unlock()
+	Game.town_message = "%s. %s" % [last.name, last.does]
+	randomize()
+
+
+static func tiles(area: Rect2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in area.size.y:
+		for x in area.size.x:
+			out.append(area.position + Vector2i(x, y))
+	return out
