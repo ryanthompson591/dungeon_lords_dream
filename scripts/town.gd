@@ -32,6 +32,7 @@ var _built: Node3D
 var _panel := BuildPanel.new()
 var _screen := TownScreen.new()
 var _banner := UnlockBanner.new()
+var _news := NewsCard.new()
 var _corner := HBoxContainer.new() # Buttons for building and the town screen.
 var _crowd := TownCrowd.new()
 var _hero_speed := 0.0
@@ -75,12 +76,7 @@ func _ready() -> void:
 	_show_money()
 	if Game.town.roads.is_empty() and Game.town.buildings.is_empty():
 		Game.town_message += "\nThere is only a campfire here. Press B to build, or sleep by the fire."
-	if not Game.town.finished.is_empty():
-		Game.town_message += "\nThe builders have finished: %s." % ", ".join(Game.town.finished.map(_called))
-		Game.town.finished = []
-	if not Game.town.arrived.is_empty():
-		Game.town_message += "\n" + _welcome(Game.town.arrived)
-		Game.town.arrived = []
+	_tell_news()
 	if _open_path() and Game.inside == "" and not Game.from_south:
 		Game.town_message += "\n" + BATTLE
 	if Game.town_message != "":
@@ -228,6 +224,7 @@ func start_building() -> void:
 	land.show_grid(true)
 	_panel.visible = true
 	_corner.visible = false
+	_news.close()
 	_crowd.names_shown = false
 	choose_tool(tool)
 
@@ -249,12 +246,13 @@ func stop_building() -> void:
 	var left: int = before + newcomers.size() - Game.town.people.size()
 	var news := PackedStringArray()
 	if not newcomers.is_empty():
-		news.append(_welcome(newcomers))
+		_welcome(newcomers)
+		_crowd.refresh(Game.town)
 	if left > 0:
 		news.append("%d %s left, with nowhere to live." % [left, "person" if left == 1 else "people"])
 	if Game.town.works.size() > _works_before:
 		var last: String = Game.town.works[-1].key
-		news.append("%s will be ready in %s. Work is done while you sleep." % [_called(last), TownLayout.days(Game.town.days_left(last))])
+		news.append("%s will be ready in %s. Work is done while you sleep." % [Game.town.called(last), TownLayout.days(Game.town.days_left(last))])
 	var was_open := _path_open
 	if _open_path() and not was_open:
 		news.append(BATTLE)
@@ -273,14 +271,26 @@ func _unlock() -> void:
 		_banner.announce(new)
 
 
-## A building's name, with the level it has or is being raised to if that is above the first.
-func _called(key: String) -> String:
-	var level: int = Game.town.level_of(key) + int(not Game.town.work_on(key).is_empty())
-	return TownLayout.BUILDINGS[TownLayout.kind_of(key)].name + ("" if level < 2 else " (level %d)" % level)
+## The night's news, at the left of the screen.
+func _tell_news() -> void:
+	var lines := []
+	for n: Dictionary in Game.news:
+		lines.append(NewsCard.line(_picture_of.bind(n), n.title, n.words))
+	Game.news = []
+	if not lines.is_empty():
+		_news.tell("Morning news", lines)
 
 
-func _welcome(people: Array) -> String:
-	return "New in town: " + ", ".join(people.map(func(p: Dictionary): return "%s the %s" % [p.name, Townsfolk.JOBS[p.job].one]))
+func _picture_of(n: Dictionary) -> Control:
+	if n.picture == "building":
+		return ModelIcon.of_building(n.id, NewsCard.PICTURE)
+	var who: Array = Game.town.people.filter(func(p: Dictionary): return p.id == int(n.id))
+	return Control.new() if who.is_empty() else ModelIcon.of_person(who[0], NewsCard.PICTURE)
+
+
+## Those who move in while he is up, because their building has opened.
+func _welcome(people: Array) -> void:
+	_news.tell("New in town", people.map(func(p: Dictionary): return NewsCard.line(ModelIcon.of_person.bind(p, NewsCard.PICTURE), "A new townsperson has arrived", Townsfolk.introduction(p))))
 
 
 func _build_input(event: InputEvent) -> void:
@@ -513,12 +523,12 @@ func _show_town() -> void:
 			if work.new: # It rises out of the ground as the work gets done.
 				piece.position.y -= info.tall * lerpf(0.8, 0.25, 1.0 - float(work.left) / work.of)
 			_scaffold(at, info.tall * (0.6 if work.new else 0.85))
-			_sign("%s\nready in %s" % [_called(kind), TownLayout.days(Game.town.days_left(kind))], at + Vector3(0, info.tall * size + 0.5, 0), Color("ffd98a"))
+			_sign("%s\nready in %s" % [Game.town.called(kind), TownLayout.days(Game.town.days_left(kind))], at + Vector3(0, info.tall * size + 0.5, 0), Color("ffd98a"))
 			continue
 		var working: bool = Game.town.is_working(kind)
 		if working and info.has("many"):
 			continue # A sign on every cottage would be a crowd of signs.
-		_sign(_called(kind) if working else info.name + "\nneeds a road to the fire", at + Vector3(0, info.tall * size + 0.5, 0), Ui.PARCHMENT if working else Color("ffb3a8"))
+		_sign(Game.town.called(kind) if working else info.name + "\nneeds a road to the fire", at + Vector3(0, info.tall * size + 0.5, 0), Ui.PARCHMENT if working else Color("ffb3a8"))
 	for tile: Vector2i in Game.town.decorations:
 		_built.add_child(Decoration.make(Game.town, tile, land, hero))
 
@@ -581,6 +591,7 @@ func _build_ui() -> void:
 	_screen.learned.connect(func(_tech: String) -> void:
 		land.show_town(Game.town)
 		_show_money())
+	ui.add_child(_news)
 	ui.add_child(_banner)
 	ui.add_child(_screen)
 

@@ -34,6 +34,9 @@ Laura sleeps in the hero's bed at first. Once `Game.laura_up` is set, she stands
 With Laura home, an open inn and a boss in the dungeon, a lord comes the next time the hero wakes. After his visit the
 adventurers guild can be built.
 
+Each night the dream first says what is new for the dungeon: monsters, bosses, and items that can now turn up in its chests.
+In the morning the town tells who has moved in, what the builders have finished, and what the store and the bank did.
+
 ## Saved games
 
 The game in play saves itself, and **Continue** goes on with it. Save to one of 8 slots from the pause menu, in town or in
@@ -112,6 +115,8 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
   adventurers, and needs a picture in `assets/items`: see `tools/art/treasures.py` and `tools/art/item_icons.gd`.
 - `scripts/stash.gd`: how stacks of items move. `scripts/stash_panel.gd` is the screen for it, and `chest_panel.gd`, `altar_panel.gd` and
   `store_panel.gd` are its variations. `scripts/general_store.gd`: how often adventurers sell, and what.
+- `scripts/news_card.gd`: the card that tells what is new. `Game.is_unlocked` decides what can be placed, and the dream announces
+  whatever that newly allows. Call `Game._tell` during the night to add a line to the morning news.
 - `scripts/skills.gd`: every skill and spell, the level each comes at, and its numbers. `scripts/hero.gd` plays them out.
 - `scripts/adventurers.gd`: the named adventurers, their stories, advice and gifts.
 - `scripts/allies.gd`: how many allies he may take, what each kind does, and what their training and gear cost and add. `scripts/ally.gd`
@@ -146,7 +151,7 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, things, bosses, duels, newfoes, land, people, indoors, skills, gifted, allies, ally_fights
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, gifted, allies, ally_fights
 ```
 
 ## Art

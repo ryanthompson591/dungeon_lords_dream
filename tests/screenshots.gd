@@ -1,6 +1,6 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
-## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, lord, edric, title, load, save, pause, start, intro, dream, dream_monsters, dream_bosses, dream_bosses_open, dream_special, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, sites, raising, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
+## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, lord, edric, title, load, save, pause, start, intro, dream, dream_monsters, dream_bosses, dream_bosses_open, dream_special, news, news_later, morning, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, sites, raising, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
 ## and the inside of each building: blacksmith, forge, making, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight.
 ## essence, found, looting, altar, pack, iron_armor (worn), shop and vault show things being moved, and altar_room where the altar stands
 
@@ -96,9 +96,29 @@ func _run(out: String, screen: String) -> void:
 			Game.laura_up = screen == "laura_up"
 		Game.inside = {"laura": "house", "laura_up": "house", "laura_close": "house", "forge": "blacksmith", "making": "blacksmith", "talk": "tavern", "keeper": "tavern", "roster": "guild", "shop": "store", "vault": "treasury", "savings": "bank"}.get(screen, screen)
 		screen = {"forge": "forge", "making": "making", "talk": "talk", "keeper": "keeper", "laura_close": "laura_close", "roster": "roster", "shop": "shop", "vault": "vault", "savings": "savings"}.get(screen, "interior")
-	var scene: String = {"making": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "dream_bosses_open": "dream", "dream_special": "dream", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "essence": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
+	var scene: String = {"making": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "news": "dream", "news_later": "dream", "morning": "town", "dream_bosses": "dream", "dream_bosses_open": "dream", "dream_special": "dream", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "essence": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
+	if scene == "dream" and not screen.begins_with("news"):
+		Game.announced = Game.known_to_dungeon()
+	if screen == "news":
+		Game.offered = {}
+	if screen == "news_later":
+		Game.offered = {}
+		Game.new_to_dungeon()
+		Game.laura_home = true
+		Game.offered = {"sword": 1, "leather": 1}
 	if screen == "start":
 		StoryStarts.begin(3)
+	if screen == "morning":
+		StoryStarts.begin(1)
+		Game.town_message = "Morning. The cave to the north is deeper than it was last night."
+		Game.banked = 5000
+		Game.town.buildings.bank = TownLayout.CAMPFIRE + Vector2i(3, -1)
+		Game.town.arrived = Game.town.people.filter(func(p: Dictionary): return p.job in ["builder", "villager"]).slice(0, 2)
+		for p: Dictionary in Game.town.arrived:
+			Game._tell("person", p.id, "A new townsperson has arrived", Townsfolk.introduction(p))
+		Game._tell("building", "tavern", "The builders have finished", "Tavern")
+		Game._tell("building", "store", "New at the general store", "Merek sold the store a pewter goblet.")
+		Game._tell("building", "bank", "Interest from the bank", "1 silver added to your savings")
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
 	await _frames(8)
 	var s = get_tree().current_scene
@@ -395,6 +415,8 @@ func _run(out: String, screen: String) -> void:
 		"path_end":
 			await _stand(TownLand.PATH_END + Vector3(0, 0, -1.5))
 			await _seconds(0.5)
+		"news", "news_later", "morning":
+			await _seconds(1.5)
 		"camp":
 			await _stand(Vector3(0, 0, -4))
 	if screen in ["path_start", "path", "path_end", "town", "sites", "bridge", "cave", "hill", "decor"]:

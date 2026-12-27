@@ -24,6 +24,7 @@ var _panel := DreamPanel.new()
 var _info := Ui.label("", 21)
 var _hint := Ui.label("", 24, Color("ffb3a8"))
 var _wake: Button
+var _news := NewsCard.new()
 
 @onready var _view: DungeonView = $DungeonView
 @onready var _camera: Camera3D = $Camera
@@ -41,6 +42,7 @@ func _ready() -> void:
 	_aim_camera()
 	Music.play("dream")
 	Music.sting("asleep")
+	_announce()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -186,6 +188,34 @@ func wake() -> void:
 func _complain(why: String) -> void:
 	_hint.text = why
 	Sfx.play("deny")
+
+
+## Tells what can be placed, or turn up in the chests, that couldn't before.
+func _announce() -> void:
+	var first := Game.announced.is_empty()
+	var lines := []
+	for id: String in Game.new_to_dungeon():
+		if Items.exists(id):
+			lines.append(NewsCard.line(_item_picture.bind(id), Items.info(id).name, "Can turn up in your chests now."))
+		else:
+			lines.append(NewsCard.line(_panel._picture.bind(id), _panel.name_of(id), _about(id)))
+	if not lines.is_empty():
+		_news.ask("Your dungeon can hold" if first else "New for your dungeon", lines)
+
+
+func _item_picture(id: String) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.texture = Items.picture(id)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.custom_minimum_size = Vector2.ONE * NewsCard.PICTURE
+	return picture
+
+
+func _about(kind: String) -> String:
+	match kind:
+		DungeonLayout.CHEST: return "Every kill adds coins to it."
+		DungeonLayout.DOOR: return "Only the hero can open it."
+	return ("Boss. " if DungeonLayout.is_boss(kind) else "") + DungeonLayout.MONSTERS[kind].does
 
 
 # --- Looking around ----------------------------------------------------------
@@ -334,3 +364,4 @@ func _build_ui() -> void:
 	_panel.chosen.connect(choose_tool)
 	ui.add_child(_panel)
 	Ui.pin(_panel, Control.PRESET_CENTER_BOTTOM, 10)
+	ui.add_child(_news)

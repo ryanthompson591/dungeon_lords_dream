@@ -70,6 +70,8 @@ var today := FRESH_DAY.duplicate(true)
 
 var phase := "dream" # The scene to resume: dream, crawl or town.
 var town_message := "" # Shown once on arriving in town.
+var news: Array = [] # What the night brought, for the town to tell in the morning. See _tell().
+var announced: Array = [] # What the dream has told the player can be placed or turn up in the dungeon.
 var inside := "" # The building the hero is in, or has just come out of.
 var from_cave := false # True when he has just walked out of the dungeon.
 var from_south := false # The same for the burning town.
@@ -409,6 +411,23 @@ func _bare(slot: String) -> void:
 	pack.slots[spare] = {}
 
 
+## Whether this kind of monster, a chest or a door can be placed in the dungeon.
+func is_unlocked(kind: String) -> bool:
+	return not DungeonLayout.is_locked(kind, laura_home)
+
+
+## Everything that can be placed in the dungeon now, and then every item that can turn up in its chests.
+func known_to_dungeon() -> Array:
+	return (DungeonLayout.MONSTERS.keys() + [DungeonLayout.CHEST, DungeonLayout.DOOR]).filter(is_unlocked) + offered.keys().map(func(id): return String(id))
+
+
+## What the dungeon has learned since this was last asked, for the dream to announce.
+func new_to_dungeon() -> Array:
+	var new := known_to_dungeon().filter(func(id: String): return not id in announced)
+	announced.append_array(new)
+	return new
+
+
 ## Gives everything on the altar to the dungeon. From now on it can turn up there.
 func sacrifice(altar: Stash) -> void:
 	for it in altar.slots:
@@ -492,6 +511,8 @@ func _reset() -> void:
 	allies = {}
 	company = []
 	town_message = ""
+	news = []
+	announced = []
 	hero_died = false
 	inside = ""
 	from_cave = false
@@ -624,16 +645,26 @@ func sleep() -> void:
 	day += 1
 	today = FRESH_DAY.duplicate(true)
 	town_message = ""
+	news = []
 	var earned := interest()
 	banked += earned
-	if earned > 0:
-		town_message += "\nThe bank added %s to your savings." % Money.text(earned)
 	money += town.new_day()
+	for p: Dictionary in town.arrived:
+		_tell("person", p.id, "A new townsperson has arrived", Townsfolk.introduction(p))
+	for key: String in town.finished:
+		_tell("building", TownLayout.kind_of(key), "The builders have finished", town.called(key))
 	var sales := GeneralStore.open_day(town, shelves, level, _rng)
 	if not sales.is_empty():
-		town_message += "\n" + ("\n".join(sales) if sales.size() <= 2 else "%d adventurers sold things to the store." % sales.size())
+		_tell("building", "store", "New at the general store", "\n".join(sales) if sales.size() <= 2 else "%d adventurers sold things there." % sales.size())
+	if earned > 0:
+		_tell("building", "bank", "Interest from the bank", "%s added to your savings" % Money.text(earned))
 	reverie += nightly_reverie()
 	_enter("dream", "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE])
+
+
+## Adds a line to the morning news. The picture is of a building of some kind, or of the person with an id.
+func _tell(picture: String, id: Variant, title: String, words: String) -> void:
+	news.append({"picture": picture, "id": id, "title": title, "words": words})
 
 
 # --- The burning town, down the path to the south ----------------------------
@@ -753,7 +784,7 @@ func save_game() -> bool:
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
 		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home, "laura_up": laura_up,
 		"beat_own_boss": beat_own_boss, "met_edric": met_edric,
-		"allies": allies, "company": company,
+		"allies": allies, "company": company, "news": news, "announced": announced,
 	}))
 
 
@@ -814,6 +845,8 @@ func load_game(path := save_path) -> bool:
 	town.laura_saved = laura_home
 	today.merge(data.get("today", {}), true)
 	layout = DungeonLayout.from_data(data.dungeon)
+	news = data.get("news", [])
+	announced = data.get("announced", known_to_dungeon()) # Whoever plays an older save knows what they have.
 	return true
 
 
