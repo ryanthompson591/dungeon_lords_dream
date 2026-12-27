@@ -30,6 +30,8 @@ const BUILDINGS := {
 		"does": "Meet adventurers, and buy healing potions."},
 	"inn": {"name": "Inn", "cost": 1000, "tall": 7.0, "people": {"adventurer": 2},
 		"does": "Travellers pay 1 silver a day."},
+	"bank": {"name": "Bank", "cost": 900, "tall": 5.6, "people": {"banker": 1},
+		"does": "Keeps your money, and adds 2% each night."},
 	"church": {"name": "Church", "cost": 1500, "tall": 9.2, "people": {"priest": 1},
 		"does": "Once a day, death lets you go."},
 	"guild": {"name": "Adventurers guild", "cost": 2000, "tall": 7.0, "people": {"adventurer": 4},

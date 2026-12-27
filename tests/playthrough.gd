@@ -696,9 +696,9 @@ func _button(at: Vector2, button: MouseButton, down: bool) -> void:
 func _indoors() -> void:
 	Game._reset()
 	var fire := TownLayout.CAMPFIRE
-	for x in range(-8, 5):
+	for x in range(-8, 7):
 		Game.town.roads[fire + Vector2i(x, 1)] = true
-	var kinds := ["blacksmith", "tavern", "house", "inn", "church", "guild"]
+	var kinds := ["blacksmith", "tavern", "house", "inn", "church", "guild", "bank"]
 	for i in kinds.size():
 		Game.town.build(kinds[i], fire + Vector2i(i * 2 - 8, 2))
 	Game.town.build("cottage", fire + Vector2i(1, -1))
@@ -727,12 +727,23 @@ func _indoors() -> void:
 			await _trade(inside)
 		elif kind == "tavern":
 			await _chat(inside)
+		elif kind == "bank":
+			await _save_money(inside)
 		inside.hero.position = inside.room.door()
 		await _frames(2)
 		await _tap(KEY_E)
 		await _scene("Town")
 		town = get_tree().current_scene
 		_expect(town._spot() == kind and town.hero.state == Hero.State.MOVE, "and out by the same door")
+	var with_savings := get_tree().current_scene
+	var had: int = Game.money + Game.banked + Game.town.paid.bank
+	_expect(Game.banked > 0, "his savings wait in the bank")
+	with_savings.start_building()
+	with_savings.choose_tool("erase")
+	with_savings.cursor = Game.town.buildings.bank
+	with_savings.use_tool()
+	with_savings.stop_building()
+	_expect(Game.money == had and Game.banked == 0, "clearing the bank gives his savings back")
 	_expect(not Game.laura_home, "Laura is not home before the burning town is beaten")
 	Game.laura_home = true
 	get_tree().current_scene.hero.position = get_tree().current_scene._doorstep("house")
@@ -923,6 +934,25 @@ func _trade(inside: Node) -> void:
 	_expect(Game.gear == ["dagger", "chain"] and Game.equipped.weapon == "dagger" and Game.money == 1500, "two presses do")
 	await _tap(KEY_ESCAPE)
 	_expect(not inside._smithy.visible and not get_tree().paused and inside.hero.state == Hero.State.MOVE, "Esc ends the trade without pausing")
+
+
+## Uses the bank with the keyboard and the mouse.
+func _save_money(inside: Node) -> void:
+	Game.money = 2345
+	inside.hero.position = inside.room.things.staff
+	await _frames(2)
+	await _tap(KEY_E)
+	await _tap(KEY_ENTER)
+	_expect(inside._bank.visible, "the banker opens the bank")
+	for called: String in ["put_1000", "put_1000", "put_100", "take_10"]:
+		await _click(inside._bank.find_child(called, true, false).get_global_rect().get_center())
+	_expect(Game.money == 255 and Game.banked == 2090, "money goes in and out by the coin")
+	_expect(inside._bank.find_child("put_1000", true, false).disabled, "he can't put in more than he carries")
+	await _click(inside._bank.find_child("take_all", true, false).get_global_rect().get_center())
+	_expect(Game.money == 2345 and Game.banked == 0, "and he can take it all out")
+	await _click(inside._bank.find_child("put_1000", true, false).get_global_rect().get_center())
+	await _click(inside._bank.find_child("Done", true, false).get_global_rect().get_center())
+	_expect(not inside._bank.visible and inside.hero.state == Hero.State.MOVE, "Done closes it")
 
 
 func _chat(inside: Node) -> void:

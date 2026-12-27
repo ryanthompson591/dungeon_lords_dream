@@ -30,6 +30,12 @@ const BY_JOB := {
 		"Someone broke a chair last night. Wasn't you, was it?",
 		"Come by later. It's warmer inside.",
 	],
+	"banker": [
+		"A copper saved is a copper I get to count.",
+		"I never dream. Too many figures.",
+		"It's all there. I checked twice before breakfast.",
+		"Heavy pockets make slow feet.",
+	],
 	"builder": [
 		"That wall's straight. It's the hill that leans.",
 		"Lay me a road and I'll give you a town.",
