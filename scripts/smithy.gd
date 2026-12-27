@@ -59,7 +59,7 @@ func _row(id: String) -> Control:
 	row.add_child(about)
 	var adds: float = Items.UPGRADES[slot].adds
 	var gain: String = {"weapon": "+%d damage" % adds, "shield": "+%d block" % adds, "armor": "+%d%% protection" % roundi(adds * 100)}[slot]
-	var up := _button("upgrade_" + id, "Fully upgraded" if done >= most else "Upgrade: %s\n%d gold" % [gain, Game.upgrade_cost(id)], _upgrade.bind(id), 250)
+	var up := _button("upgrade_" + id, ("Needs a level %d\nblacksmith" % (Game.town.best_level("blacksmith") + 1) if Game.town.best_level("blacksmith") < TownLayout.most_levels("blacksmith") else "Fully upgraded") if done >= most else "Upgrade: %s\n%d gold" % [gain, Game.upgrade_cost(id)], _upgrade.bind(id), 250)
 	up.disabled = done >= most or Game.gold < Game.upgrade_cost(id)
 	row.add_child(up)
 	var sell := _button("sell_" + id, "Not for sale" if not Game.can_sell(id) else ("Press again to sell" if _sure == id else "Sell\n%d gold" % Game.sale_price(id)), _sell.bind(id), 200)

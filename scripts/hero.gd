@@ -103,7 +103,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("dodge"):
 		_dodge_buffer = INPUT_BUFFER
 	elif event.is_action_pressed("potion"):
-		_drink()
+		var heals := Potions.for_wounds(max_hitpoints - hitpoints) if hitpoints < max_hitpoints else ""
+		_drink(heals if heals != "" or mana_used == 0 else "mana_potion")
+	elif event.is_action_pressed("mana_potion"):
+		_drink("mana_potion" if mana_used > 0 else "")
 	elif event.is_action_pressed("whirl"):
 		_whirl_buffer = INPUT_BUFFER
 	elif event.is_action_pressed("next_spell"):
@@ -343,13 +346,16 @@ func _swing_time(step: Dictionary) -> float:
 	return step.time * Game.item("weapon").time
 
 
-func _drink() -> void:
-	if not can_fight or not state in [State.MOVE, State.HURT, State.BLOCK] or Game.potions <= 0 or hitpoints >= max_hitpoints:
+func _drink(id: String) -> void:
+	if id == "" or not can_fight or not state in [State.MOVE, State.HURT, State.BLOCK] or not Game.take_potion(id):
 		return
-	Game.potions -= 1
-	heal(Game.potion_heals())
+	if Potions.is_healing(id):
+		heal(Potions.strength(id))
+	else:
+		mana_used = maxi(mana_used - Potions.strength(id), 0)
+		mana_changed.emit()
 	Sfx.play("potion")
-	Fx.burst(get_parent(), global_position + Vector3.UP, Color("5fe08a"), 18)
+	Fx.burst(get_parent(), global_position + Vector3.UP, Potions.ALL[id].color, 18)
 	drank_potion.emit()
 
 

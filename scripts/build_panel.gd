@@ -8,7 +8,7 @@ signal done
 const ICON := 74
 const BUILDINGS := "Buildings"
 const DECORATIONS := "Decorations"
-const ALWAYS: Array[String] = ["road", "erase"] # On both tabs.
+const ALWAYS: Array[String] = ["road", "upgrade", "erase"] # On both tabs.
 
 var buttons := {} # Tool -> Button
 
@@ -58,6 +58,7 @@ func _ready() -> void:
 		_card(bar, kind, TownLayout.BUILDINGS[kind].name.replace("Adventurers guild", "Guild"), ModelIcon.of_building(kind, ICON))
 	for kind: String in TownLayout.DECORATIONS:
 		_card(bar, kind, TownLayout.DECORATIONS[kind].name, ModelIcon.of_building(kind, ICON))
+	_card(bar, "upgrade", "Upgrade", _upgrade_icon())
 	_card(bar, "erase", "Clear", _clear_icon())
 	bar.add_child(_more)
 	var finish := Ui.button("Done\n(B)", done.emit)
@@ -129,12 +130,18 @@ func refresh(town: TownLayout, gold: int) -> void:
 			price = TownLayout.ROAD_COST
 		elif TownLayout.DECORATIONS.has(tool):
 			price = TownLayout.DECORATIONS[tool].cost
-		elif tool != "erase":
+		elif TownLayout.BUILDINGS.has(tool):
 			price = town.cost_of(tool)
 			built = town.buildings.has(tool) and not TownLayout.BUILDINGS[tool].has("many")
-		_prices[tool].text = "Built" if built else ("Refund" if tool == "erase" else "%d gold" % price)
+		var done := "Built" if not built or town.level_of(tool) > 0 else TownLayout.days(town.days_left(tool))
+		_prices[tool].text = done if built else ("Level up" if tool == "upgrade" else ("Refund" if tool == "erase" else "%d gold" % price))
 		_prices[tool].add_theme_color_override("font_color", Color("8fd08a") if built else (Ui.GOLD if gold >= price else Color("ff8f80")))
 		buttons[tool].get_child(0).modulate = Color(1, 1, 1, 0.5) if built or gold < price else Color.WHITE
+
+
+## Changes the tip without choosing something else.
+func say(tip: String) -> void:
+	_tip.text = tip
 
 
 func choose(tool: String, tip: String) -> void:
@@ -162,6 +169,14 @@ func _road_icon() -> Control:
 		_textured(c, ring, grass)
 		var road := PackedVector2Array([Vector2(0.36, 0.05), Vector2(0.58, 0.05), Vector2(0.5, 0.35), Vector2(0.72, 0.6), Vector2(0.78, 0.86), Vector2(0.3, 0.9), Vector2(0.36, 0.65), Vector2(0.22, 0.38)])
 		_textured(c, Transform2D().scaled(Vector2.ONE * ICON) * road, dirt))
+
+
+func _upgrade_icon() -> Control:
+	return _drawn(func(c: Control) -> void:
+		var arrow := PackedVector2Array([Vector2(0.5, 0.1), Vector2(0.86, 0.48), Vector2(0.64, 0.48), Vector2(0.64, 0.88), Vector2(0.36, 0.88), Vector2(0.36, 0.48), Vector2(0.14, 0.48)])
+		arrow = Transform2D().scaled(Vector2.ONE * ICON) * arrow
+		c.draw_colored_polygon(arrow, Color("7fbf6a"))
+		c.draw_polyline(arrow + PackedVector2Array([arrow[0], arrow[1]]), Ui.INK, 4.0, true))
 
 
 func _clear_icon() -> Control:

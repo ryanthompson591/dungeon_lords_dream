@@ -201,7 +201,7 @@ func _talk_to(person: Dictionary) -> void:
 		"priest": _say(person, "Your dead walk below, and still you go down to them. If the dark takes you once, I will ask it to give you back." if Game.deaths == 0 else "The dark has had you %s now. While these doors are open, it must let go of you once each day." % _times(Game.deaths), [])
 		"adventurer": _talk_to_adventurer(person)
 		_:
-			var lines: Array = SMALL_TALK.get(person.job, SMALL_TALK.villager)
+			var lines: Array = SMALL_TALK.get(Townsfolk.trade(person.job), SMALL_TALK.villager)
 			_say(person, lines[(person.id + Game.day) % lines.size()], [])
 
 
@@ -226,8 +226,10 @@ func _talk_to_keeper(person: Dictionary, words := "") -> void:
 	if words == "":
 		words = "Sit anywhere that isn't on fire. What will it be?" if _guests().is_empty() else "Busy tonight. Buy one of them a drink and they'll tell you things. What will it be?"
 	var answers := []
-	if Game.potions < Game.MOST_POTIONS:
-		answers.append(["Buy a potion (%d gold)" % Game.POTION_COST, _buy_potion.bind(person)])
+	for id: String in Potions.ALL:
+		var left := Game.potions_for_sale(id)
+		if left > 0:
+			answers.append(["%s, %d left (%d gold)" % [Potions.ALL[id].name, left, Potions.ALL[id].cost], _buy_potion.bind(person, id)])
 	answers.append(["Who is here?", func(): _talk_to_keeper(person, _who_is_here())])
 	_say(person, words, answers)
 
@@ -240,13 +242,16 @@ func _who_is_here() -> String:
 	return "Tonight? " + "; ".join(names) + "."
 
 
-func _buy_potion(person: Dictionary) -> void:
-	if not _pay(Game.POTION_COST):
-		_talk_to_keeper(person, "That's %d gold, and you have %d. I don't do credit. Look around you." % [Game.POTION_COST, Game.gold])
+func _buy_potion(person: Dictionary, id: String) -> void:
+	var cost: int = Potions.ALL[id].cost
+	if Game.buy_potion(id):
+		Sfx.play("coin")
+		_show_gold()
+		var words := "There. %s, and tastes of boots. You're carrying %d." % [Potions.describe(id), Game.potion_count(id)]
+		_talk_to_keeper(person, words + ("" if Game.potions_for_sale(id) > 0 else " That was the last until tomorrow."))
 		return
-	Game.potions += 1
-	Game.save_game()
-	_talk_to_keeper(person, "There. It heals %d, and tastes of boots. You're carrying %d of %d." % [Game.potion_heals(), Game.potions, Game.MOST_POTIONS])
+	Sfx.play("deny")
+	_talk_to_keeper(person, "That's %d gold, and you have %d. I don't do credit. Look around you." % [cost, Game.gold] if Game.gold < cost else "You can't carry another of those. Drink one first.")
 
 
 func _pay(cost: int) -> bool:
@@ -307,10 +312,9 @@ func _hear(person: Dictionary) -> void:
 
 func _take_gift(from: String, gift) -> String:
 	Sfx.play("coin")
-	if gift is String and gift == "potion" and Game.potions < Game.MOST_POTIONS:
-		Game.potions += 1
+	if gift is String and gift == "potion" and Game.add_potion():
 		return "(%s gives you a potion.)" % from
-	var amount: int = gift if gift is int else Game.POTION_COST
+	var amount: int = gift if gift is int else Potions.ALL.potion.cost
 	Game.gold += amount
 	_show_gold()
 	return "(%s gives you %d gold.)" % [from, amount]

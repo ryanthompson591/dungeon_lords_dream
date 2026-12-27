@@ -75,7 +75,7 @@ static func line(person: Dictionary, doing := "") -> String:
 	if AT.has(doing):
 		return AT[doing].pick_random()
 	# Mostly what fits their job, so that they don't all sound alike.
-	var lines: Array = BY_JOB.get(person.job, ANYONE)
+	var lines: Array = BY_JOB.get(Townsfolk.trade(person.job), ANYONE)
 	var who := Adventurers.of(person)
 	if not who.is_empty():
 		lines = lines + [who.greeting, who.advice]

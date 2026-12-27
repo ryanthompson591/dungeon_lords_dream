@@ -27,11 +27,11 @@ const ALL := {
 }
 
 ## What the blacksmith can do for each kind of gear: how much one upgrade adds, the price of the first (the
-## second costs twice that, and so on) and how many it can take.
+## second costs twice that, and so on). How many it can take depends on the blacksmith: see Game.most_upgrades.
 const UPGRADES := {
-	"weapon": {"adds": 5, "cost": 40, "most": 3},
-	"shield": {"adds": 1, "cost": 70, "most": 2},
-	"armor": {"adds": 0.04, "cost": 50, "most": 3},
+	"weapon": {"adds": 5, "cost": 40},
+	"shield": {"adds": 1, "cost": 70},
+	"armor": {"adds": 0.04, "cost": 50},
 }
 const PRICES: Array[int] = [0, 20, 45, 90] # What the blacksmith pays, by tier.
 

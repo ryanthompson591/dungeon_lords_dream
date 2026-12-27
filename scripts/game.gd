@@ -18,9 +18,6 @@ const HITPOINTS_PER_LEVEL := 10
 const HOUSE_HITPOINTS := 25
 const MILITIA_HITPOINTS := 20
 const DAMAGE_PER_LEVEL := 1
-const POTION_COST := 15
-const MOST_POTIONS := 3
-const POTION_HEALS := 40
 const BREWING_HEALS := 25
 const SHRINE_REVERIE := 10
 const SAVE_VERSION := 4
@@ -40,7 +37,7 @@ var gear: Array = [Items.STARTING_WEAPON] # Item ids the hero owns.
 var equipped := {"weapon": Items.STARTING_WEAPON, "shield": "", "armor": "", "charm": ""}
 var sharpened := {} # Item id -> times upgraded by the blacksmith.
 var skills := {} # Skill -> points spent on it. See skills.gd.
-var potions := 0
+var potions := {} # Kind of potion -> how many he carries. See potions.gd.
 var slain := 0
 var bosses_beaten: Array = [] # Kinds of boss beaten at least once.
 var deaths := 0
@@ -54,8 +51,8 @@ var potions_this_run := 0
 
 ## What has happened in the dungeon since the hero last slept. He can come and go, and it stays as he left it.
 ## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. doors: tiles of open doors. wounds: hitpoints lost.
-## ally_wounds: the same for each ally.
-const FRESH_DAY := {"slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "ally_wounds": {}, "visits": 0, "fell": false}
+## sold: potions the tavern has sold. ally_wounds: the same for each ally.
+const FRESH_DAY := {"slain": {}, "opened": [], "doors": [], "chest_gold": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "sold": {}, "ally_wounds": {}, "visits": 0, "fell": false}
 var today := FRESH_DAY.duplicate(true)
 
 var phase := "dream" # The scene to resume: dream, crawl or town.
@@ -151,8 +148,41 @@ func nightly_reverie() -> int:
 		+ town.people_with("adventurer").size() + (SHRINE_REVERIE if town.knows("shrine") else 0)
 
 
-func potion_heals() -> int:
-	return POTION_HEALS + (BREWING_HEALS if town.knows("brewing") else 0)
+func potion_count(id := "potion") -> int:
+	return int(potions.get(id, 0))
+
+
+## False if he can't carry another.
+func add_potion(id := "potion") -> bool:
+	if potion_count(id) >= Potions.ALL[id].most:
+		return false
+	potions[id] = potion_count(id) + 1
+	return true
+
+
+## False if he has none.
+func take_potion(id := "potion") -> bool:
+	if potion_count(id) == 0:
+		return false
+	potions[id] -= 1
+	return true
+
+
+## How many of a potion the tavern still has today.
+func potions_for_sale(id: String) -> int:
+	var tavern := town.best_level("tavern")
+	var stock: Dictionary = TownLayout.at_level("tavern", tavern, "sells") if tavern > 0 else {}
+	return maxi(int(stock.get(id, 0)) - int(today.sold.get(id, 0)), 0)
+
+
+## Buys one from the tavern. False if it has none left, or he lacks the gold or the room.
+func buy_potion(id: String) -> bool:
+	if potions_for_sale(id) == 0 or gold < Potions.ALL[id].cost or not add_potion(id):
+		return false
+	gold -= Potions.ALL[id].cost
+	today.sold[id] = int(today.sold.get(id, 0)) + 1
+	save_game()
+	return true
 
 
 func weapon_damage() -> int:
@@ -175,8 +205,14 @@ func _upgrade_bonus(slot: String) -> float:
 
 # --- The blacksmith's trade --------------------------------------------------
 
+## Depends on the blacksmith's level. Shields take fewer.
 func most_upgrades(id: String) -> int:
-	return Items.UPGRADES[Items.ALL[id].slot].most + (1 if town.knows("forge") else 0)
+	return smith_upgrades(id, town.best_level("blacksmith")) + (1 if town.knows("forge") else 0)
+
+
+func smith_upgrades(id: String, smith_level: int) -> int:
+	var most: int = TownLayout.at_level("blacksmith", smith_level, "upgrades")
+	return mini(most, maxi(smith_level, 1)) if Items.ALL[id].slot == "shield" else most
 
 
 func upgrade_cost(id: String) -> int:
@@ -243,9 +279,8 @@ func gain_item(id: String) -> void:
 
 
 func gain_potion() -> bool:
-	if potions >= MOST_POTIONS:
+	if not add_potion():
 		return false
-	potions += 1
 	potions_this_run += 1
 	return true
 
@@ -253,7 +288,8 @@ func gain_potion() -> bool:
 func _lose_finds() -> void:
 	for id: String in found_this_run:
 		_part_with(id)
-	potions = maxi(potions - potions_this_run, 0)
+	for i in potions_this_run:
+		take_potion()
 
 
 func _start_run() -> void:
@@ -275,7 +311,7 @@ func _reset() -> void:
 	equipped = {"weapon": Items.STARTING_WEAPON, "shield": "", "armor": "", "charm": ""}
 	sharpened = {}
 	skills = {}
-	potions = 0
+	potions = {}
 	slain = 0
 	bosses_beaten = []
 	deaths = 0
@@ -374,7 +410,7 @@ func sleep() -> void:
 # --- The burning town, down the path to the south ----------------------------
 
 func south_path_is_open() -> bool:
-	return burning_town_is_beaten() or (town.buildings.has("house") and level >= SOUTH_PATH_LEVEL)
+	return burning_town_is_beaten() or (town.level_of("house") > 0 and level >= SOUTH_PATH_LEVEL)
 
 
 func burning_town_is_beaten() -> bool:
@@ -519,7 +555,11 @@ func load_game() -> bool:
 		sharpened[id] = int(data.sharpened[id])
 	for id: String in data.get("skills", {}): # Older saves have none, so their levels become points to spend.
 		skills[id] = int(data.skills[id])
-	potions = int(data.potions)
+	if data.potions is Dictionary:
+		for id: String in data.potions:
+			potions[id] = int(data.potions[id])
+	else:
+		potions["potion"] = int(data.potions) # There was once only one kind.
 	for id: String in data.get("friends", {}):
 		friends[id] = {"heard": int(data.friends[id].heard), "day": int(data.friends[id].day)}
 	slain = int(data.slain)

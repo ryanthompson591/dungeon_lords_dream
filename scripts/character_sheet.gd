@@ -92,7 +92,9 @@ func refresh() -> void:
 	var lines := ["Level %d" % Game.level, "Experience: %d of %d" % [Game.xp, Game.xp_needed()], "Hitpoints: %d" % Game.max_hitpoints(), "Mana: %d" % Game.max_mana(), "Damage: %d" % Game.weapon_damage(), "Reach: %.1f m" % weapon.reach]
 	lines.append("Shield blocks: %d a day" % Game.guard())
 	lines.append("Armor stops: %d%%" % roundi(Game.protection() * 100))
-	lines.append("Potions: %d of %d" % [Game.potions, Game.MOST_POTIONS])
+	for id: String in Potions.ALL:
+		if id == "potion" or Game.potion_count(id) > 0:
+			lines.append("%ss: %d" % [Potions.ALL[id].name, Game.potion_count(id)])
 	lines.append("")
 	lines.append("Day %d" % Game.day)
 	lines.append("Gold: %d" % Game.gold)

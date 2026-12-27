@@ -179,9 +179,9 @@ func _map_roads(town: TownLayout) -> void:
 			continue
 		for side: Vector2i in DungeonLayout.SIDES:
 			var building := town.building_at(tile + side)
-			if building != "":
+			if town.level_of(building) > 0:
 				_doors.get_or_add(building, []).append([tile, TownLayout.tile_center(tile) + Vector3(side.x, 0, side.y) * 2.5])
-			elif town.decorations.has(tile + side):
+			elif building == "" and town.decorations.has(tile + side):
 				_sights.append(tile)
 
 

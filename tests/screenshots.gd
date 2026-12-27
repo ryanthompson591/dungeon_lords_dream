@@ -35,7 +35,7 @@ func _run(out: String, screen: String) -> void:
 	Game.gain_item("round_shield")
 	Game.gain_item("sword")
 	Game.gain_item("lucky_coin")
-	Game.potions = 2
+	Game.potions = {"potion": 2, "major_potion": 1, "mana_potion": 1}
 	if screen in ["skills", "block", "whirl", "bolt", "frost", "star"]:
 		Game.level = 18
 		Game.skills = {"roll": 2, "block": 1, "whirl": 1, "bolt": 1}
@@ -56,6 +56,7 @@ func _run(out: String, screen: String) -> void:
 			Game.town.buildings[kind[0]] = fire + Vector2i(kind[1], kind[2])
 		for at: Vector2i in [Vector2i(-6, 2), Vector2i(-3, 4), Vector2i(-3, 6), Vector2i(15, 2)]:
 			Game.town.build("cottage", fire + at)
+		Game.town.finish_all()
 		for d: Array in [[-1, 2, "fountain"], [0, 2, "bench"], [3, 0, "bench"], [4, 0, "tree"], [4, 2, "sign"], [-5, 1, "tree"], [7, 2, "bench"], [8, 0, "tree"]]:
 			Game.town.decorations[fire + Vector2i(d[0], d[1])] = d[2]
 		Game.town.learned = {"paving": true, "signposts": true}
@@ -262,6 +263,7 @@ func _run(out: String, screen: String) -> void:
 			for x in range(1, 5):
 				Game.town.roads[TownLayout.CAMPFIRE + Vector2i(x, 0)] = true
 			Game.town.build("cottage", TownLayout.CAMPFIRE + Vector2i(2, -2))
+			Game.town.finish_all()
 			Game.town.settle(2)
 			s._show_town()
 			await _stand(Vector3(3, 0, 4))

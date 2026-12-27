@@ -139,7 +139,7 @@ func _loop() -> void:
 		if Game.hero_died:
 			_expect(Game.gold == had, "death keeps banked gold")
 			await _seconds(2.6)
-		if Game.gold >= 104 and not Game.town.is_working("house"):
+		if Game.gold >= 104 and not Game.town.has_any("house"):
 			await _build_house()
 		await _walk(Vector3(1.8, 0, -1.8))
 		await _tap(KEY_E)
@@ -173,7 +173,8 @@ func _build_house() -> void:
 	_expect(not Game.town.is_working("house"), "the house does nothing without a road")
 	await _place(KEY_1, TownLayout.CAMPFIRE + Vector2i(2, 0))
 	await _place(KEY_1, TownLayout.CAMPFIRE + Vector2i(1, 0))
-	_expect(Game.town.is_working("house") and Game.gold == before - 102, "house and two road tiles cost 102")
+	_expect(Game.gold == before - 102, "house and two road tiles cost 102")
+	_expect(not Game.town.is_working("house") and Game.town.days_left("house") == 3, "and it will take three days")
 	await _tap(KEY_B)
 	await _frames(5)
 
@@ -502,7 +503,9 @@ func _mouse() -> void:
 	_expect(Game.town.roads.size() == 5 and Game.gold == 495, "a quick drag lays road without gaps, at 1 gold a tile")
 	await _click(town._panel.buttons["blacksmith"].get_global_rect().get_center())
 	await _click(_on_town(Vector2i(3, 1)))
-	_expect(Game.town.is_working("blacksmith"), "clicking builds on the road")
+	_expect(Game.town.works.size() == 1, "clicking builds on the road")
+	Game.town.finish_all()
+	town._show_town()
 	await _tap(KEY_B)
 	await _walk(Vector3(3.5, 0, 0) * 3.0)
 	var damage := Game.weapon_damage()
@@ -529,8 +532,8 @@ func _people() -> void:
 	var town = get_tree().current_scene
 	Game.town.unlocked["blacksmith"] = true
 	await _tap(KEY_B)
-	_expect(town._panel.tools() == ["road", "house", "cottage", "blacksmith", "erase"], "the panel shows only what is unlocked")
-	_expect(town._panel.tools().map(func(t: String): return town._panel._keys[t].text) == ["1", "2", "3", "4", "5"], "numbered in order")
+	_expect(town._panel.tools() == ["road", "house", "cottage", "blacksmith", "upgrade", "erase"], "the panel shows only what is unlocked")
+	_expect(town._panel.tools().map(func(t: String): return town._panel._keys[t].text) == ["1", "2", "3", "4", "5", "6"], "numbered in order")
 	await _seconds(1.5)
 	await _drag(_on_town(Vector2i(1, 0)), _on_town(Vector2i(6, 0)), 5)
 	await _click(town._panel.buttons["blacksmith"].get_global_rect().get_center())
@@ -541,7 +544,22 @@ func _people() -> void:
 	_expect(Game.town.buildings.size() == 3 and Game.gold == 1000 - 6 - 120 - 120, "picture cards build, and cottages can be repeated")
 	_expect(Game.town.people.is_empty(), "nobody moves in while building")
 	await _click(town._panel.find_children("*", "Button", true, false)[-1].get_global_rect().get_center())
-	_expect(not town.building and Game.town.people_with("smith").size() == 1 and town._crowd.size() == 1, "the smith moves in when building ends")
+	_expect(not town.building and Game.town.people.is_empty() and Game.town.works.size() == 3, "all three are building sites")
+	Game.town.finish_all()
+	town.start_building()
+	town._changed()
+	await _seconds(0.5)
+	await _click(town._panel.buttons["upgrade"].get_global_rect().get_center())
+	var paid := Game.gold
+	await _click(_on_town(Vector2i(2, -2)))
+	_expect(Game.gold == paid - 80 and Game.town.work_on("cottage").left == 3 and Game.town.is_working("cottage"), "the upgrade tool raises a cottage a level")
+	await _click(_on_town(Vector2i(2, -2)), MOUSE_BUTTON_RIGHT)
+	town.choose_tool("cottage")
+	await _click(_on_town(Vector2i(2, -2)))
+	Game.town.finish_all()
+	town._changed()
+	town.stop_building()
+	_expect(Game.town.people_with("smith").size() == 1 and town._crowd.size() == 1, "the smith moves in when building ends")
 	Game.town.new_day()
 	Game.town.new_day()
 	Game.town.new_day()
@@ -556,7 +574,7 @@ func _people() -> void:
 	town.stop_building()
 	town.start_building()
 	await _click(town._panel.tabs["Decorations"].get_global_rect().get_center())
-	_expect(town._panel.tools() == ["road", "fountain", "tree", "sign", "bench", "erase"] and town.tool == "fountain", "decorations have their own tab")
+	_expect(town._panel.tools() == ["road", "fountain", "tree", "sign", "bench", "upgrade", "erase"] and town.tool == "fountain", "decorations have their own tab")
 	var before := Game.gold
 	var spots := {"fountain": Vector2i(4, 1), "tree": Vector2i(1, 1), "sign": Vector2i(7, 0), "bench": Vector2i(4, -1)}
 	await _seconds(0.3)
@@ -703,6 +721,7 @@ func _indoors() -> void:
 		Game.town.build(kinds[i], fire + Vector2i(i * 2 - 8, 2))
 	Game.town.build("cottage", fire + Vector2i(1, -1))
 	Game.town.build("cottage", fire + Vector2i(3, -1))
+	Game.town.finish_all()
 	Game.town.settle(99)
 	Game.gain_item("sword")
 	Game.gain_item("chain")
@@ -756,6 +775,7 @@ func _town_with_guild() -> void:
 	var kinds := ["tavern", "inn", "guild"]
 	for i in kinds.size():
 		Game.town.build(kinds[i], fire + Vector2i(i * 2 - 8, 2))
+	Game.town.finish_all()
 	Game.town.settle(99)
 
 
@@ -935,7 +955,7 @@ func _chat(inside: Node) -> void:
 	var before := Game.gold
 	for i in 3: # A story for free, then two over drinks.
 		await _tap(KEY_ENTER)
-	_expect(Game.friends[id].heard == 3 and Game.gold + Game.potions * 15 >= before - 10, "hears the whole story and gets a gift")
+	_expect(Game.friends[id].heard == 3 and Game.gold + Game.potion_count() * 15 >= before - 10, "hears the whole story and gets a gift")
 	await _tap(KEY_ESCAPE)
 	_expect(not inside._talk.visible and inside.hero.state == Hero.State.MOVE, "Esc ends the talk")
 
@@ -988,7 +1008,10 @@ func _burning() -> void:
 	_expect(home._spot() == "" , "and nothing to take where it would end")
 	home.hero.position = Vector3(3.5, 0, 3.5)
 	await _build_house()
-	_expect(home._path_open and "sounds of battle to the south" in home._hud._message.text, "building the house opens it, and he hears the battle")
+	_expect(not home._path_open, "a house that is being built doesn't open it")
+	Game.town.finish_all()
+	home = await _arrive_in_town()
+	_expect(home._path_open and "sounds of battle to the south" in home._hud._message.text, "the finished house does, and he hears the battle")
 	Game.level = 4
 	home = await _arrive_in_town()
 	_expect(not home._path_open and not "battle" in home._hud._message.text, "no path at level 4")
@@ -1144,6 +1167,7 @@ func _lord() -> void:
 			Game.layout.dig(_at(x, y))
 	Game.layout.things[_at(15, 13)] = "skeleton"
 	Game.town.build("inn", fire + Vector2i(2, 1))
+	Game.town.finish_all()
 	Game.laura_home = true
 	Game.layout.things[_at(15, 10)] = "captain"
 	await _arrive_in_town()
@@ -1160,6 +1184,7 @@ func _lord() -> void:
 	Game.laura_home = true
 	# A guild that already stands keeps working, and he comes all the same.
 	Game.town.build("guild", fire + Vector2i(4, 1))
+	Game.town.finish_all()
 	Game.town.roads[fire + Vector2i(4, 0)] = true
 	Game.phase = "dream"
 	Game.save_game()
@@ -1194,8 +1219,9 @@ func _burning_fights() -> void:
 				await _frames(1)
 			Game._reset()
 			Game.level = who[0]
-			Game.potions = 2
+			Game.potions = {"potion": 2}
 			Game.town.build("house", TownLayout.CAMPFIRE + Vector2i(2, 0))
+			Game.town.finish_all()
 			Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
 			for id: String in [who[1], who[2]]:
 				if id != "":
@@ -1506,7 +1532,7 @@ func _bosses() -> void:
 		for i in rounds:
 			Game._reset()
 			Game.level = fight[2]
-			Game.potions = 0
+			Game.potions = {}
 			Game.gain_item(fight[1])
 			for y in range(2, 17):
 				for x in (range(12, 19) if y < 10 else [15]):

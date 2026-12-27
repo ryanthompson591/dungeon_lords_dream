@@ -55,6 +55,8 @@ static func missing(id: String, town: TownLayout) -> String:
 		if not is_building(step.after):
 			return "Learn %s first." % name_of(step.after).to_lower()
 		var place := name_of(step.after).to_lower().trim_prefix("your ")
+		if town.has_any(step.after) and not town.buildings.keys().any(func(k: String): return TownLayout.kind_of(k) == step.after and town.level_of(k) > 0):
+			return "Your %s is still being built." % place
 		return ("Join your %s to the campfire by road first." if town.has_any(step.after) else "Build the %s first.") % place
 	if step.has("waits_for") and not town.get(step.waits_for):
 		return step.story
