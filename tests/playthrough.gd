@@ -19,6 +19,8 @@ extends Node
 ## ally_fights: the same fights with and without allies, and who did the damage
 ## burning: open the path south, take it to the burning town, leave, die there, and beat its boss to unlock it
 ## lord: wake with an inn, a boss and Laura home, see the lord, and get the guild
+## valley: go to the dungeon and the valley with their keys, win the iron mines and the Bone King's Hoard, and unlock what they bring
+## valley_fights: fight through both with heroes of different levels
 ## burning_fights: fight through the burning town with heroes of different levels
 ## duels:  fight many skeletons skilfully and by mashing, and report how each goes
 ## skills: use every skill and spell with its key, and the skills page
@@ -67,6 +69,8 @@ func _run(mode: String) -> void:
 		"burning": await _burning()
 		"lord": await _lord()
 		"edric": await _edric()
+		"valley": await _valley()
+		"valley_fights": await _valley_fights()
 		"burning_fights": await _burning_fights()
 		"indoors": await _indoors()
 		"allies": await _allies()
@@ -173,7 +177,7 @@ func _saves() -> void:
 		await _scene("Town")
 	_expect(int(Saves.read(Saves.path("morning", 1)).day) == Game.day and Saves.exists("morning", 5) and not Saves.exists("morning", 6), "the last 5 mornings are kept")
 	# The lord still comes when that morning is loaded.
-	Game.start_from(3)
+	Game.start_from(4)
 	await _scene("Town")
 	Game.town.lord_visited = false
 	Game.sleep()
@@ -672,7 +676,7 @@ func _mouse() -> void:
 	await _frames(2)
 	_expect(panel._name_tag.visible and panel._name.text.begins_with("Bosses"), "pointing at a category says its name")
 	await _click(panel.tabs["Bosses"].get_global_rect().get_center())
-	_expect(dream.tool == "captain" and "Beat the burning town" in panel._tip.text and panel._tip.modulate.a == 1.0, "a locked boss says how to unlock it")
+	_expect(dream.tool == "captain" and "Beat the Bone Captain in the valley" in panel._tip.text and panel._tip.modulate.a == 1.0, "a locked boss says how to unlock it")
 	_point(panel.buttons["king"].get_global_rect().get_center())
 	await _frames(2)
 	_expect(panel._name.text == "Hollow King  (locked)", "and its name says it is locked")
@@ -1351,7 +1355,7 @@ func _burning() -> void:
 	_expect("beaten back" in home._hud._message.text, "and he is told so")
 	await _to_burning_town()
 	_expect(get_tree().current_scene.hero.hitpoints == Game.max_hitpoints(), "he can try again at once, unhurt")
-	Game.return_from_burning_town()
+	Game.return_from_valley()
 	await _scene("Town")
 	# Beating the boss.
 	Game.sleep()
@@ -1381,7 +1385,7 @@ func _burning() -> void:
 	await _scene("Town")
 	_expect(Game.laura_home and Game.day == day + 1, "then she is home, and so is he")
 	home = get_tree().current_scene
-	_expect(Game.town.unlocked.has("inn") and home._banner.visible and "Boss monsters can be placed" in home._hud._message.text, "the inn unlocks, with an announcement, and so does the boss")
+	_expect(Game.town.unlocked.has("inn") and home._banner.visible and Game.quests_won == ["burning_town"], "the inn unlocks, with an announcement, and the quest is won")
 	Game.town.unlocked.erase("inn")
 	Game.town.laura_saved = false
 	Game.save_game() # As a save from before the inn waited for her.
@@ -1402,7 +1406,7 @@ func _burning() -> void:
 	await _cursor_to(_at(15, 10))
 	await _tap(KEY_SPACE)
 	_expect("cinderbone" in Game.layout.things.values(), "now it can be placed")
-	_expect(["captain", "archmage", "king"].all(func(k: String): return not DungeonLayout.is_locked(k, Game.laura_home)), "and so can every other boss")
+	_expect(Game.is_unlocked("boneling") and not Game.is_unlocked("captain") and not Game.is_unlocked("warrior"), "and so can the bonelings from there, but nothing he hasn't met")
 	Game.enter_dungeon()
 	await _scene("Crawl")
 	_expect(get_tree().get_nodes_in_group("enemies").any(func(m): return m is Cinderbone), "it waits in his own dungeon")
@@ -1419,7 +1423,9 @@ func _burning() -> void:
 	home.use_tool()
 	home.stop_building()
 	Game.town.finish_all()
-	_expect(Game.town.has_open("inn"), "he builds the inn")
+	_expect(Game.town.has_open("inn") and not Game.lord_is_coming(), "he builds the inn, but the lord waits for the other quests")
+	Game.quests_won.append_array(["iron_mines", "bone_hoard"])
+	Game.heard_of_gold = true
 	Game.sleep()
 	await _scene("Dream")
 	get_tree().current_scene.wake()
@@ -1448,10 +1454,11 @@ func _lord() -> void:
 	await _arrive_in_town()
 	_expect(not Game.town.lord_visited and not Game.town.unlocked.has("guild"), "nor without a boss")
 	Game.layout.things[_at(15, 10)] = "captain"
-	Game.laura_home = false
+	Game.quests_won = ["burning_town", "iron_mines"]
+	Game.heard_of_gold = true
 	await _arrive_in_town()
-	_expect(not Game.town.lord_visited, "nor before Laura is home")
-	Game.laura_home = true
+	_expect(not Game.town.lord_visited, "nor before the town has its gold back")
+	Game.quests_won.append("bone_hoard")
 	# A guild that already stands keeps working, and he comes all the same.
 	Game.town.build("guild", fire + Vector2i(4, 1))
 	Game.town.finish_all()
@@ -1466,7 +1473,7 @@ func _lord() -> void:
 	await _watch(14)
 	await _scene("Town")
 	var town = get_tree().current_scene
-	_expect(Game.town.unlocked.has("guild") and town._banner.visible, "then the guild unlocks, with an announcement")
+	_expect(Game.town.unlocked.has("guild") and town._banner.visible and Game.is_unlocked("warrior") and Game.is_unlocked("king"), "then the guild unlocks, with an announcement, and so do more monsters")
 	Game.continue_game()
 	await _scene("Town")
 	await _arrive_in_town()
@@ -1523,6 +1530,161 @@ func _edric() -> void:
 	await _scene("Edric")
 	await _tap(KEY_ESCAPE)
 	await _scene("Town")
+
+
+## Beats the boss of the quest he is on, and waits for the scene that follows.
+func _slay_boss(then: String) -> void:
+	var level = get_tree().current_scene
+	for m: Monster in get_tree().get_nodes_in_group("enemies"):
+		if m is Boss:
+			level.hero.position = m.position + Vector3(0, 0, 3)
+			await _seconds(0.3)
+			m.take_hit(level.hero.position + Vector3(0, 0, 0), 9999, 1.0)
+			break
+	await _scene(then)
+
+
+func _valley() -> void:
+	Game.start_from(0)
+	await _scene("Town")
+	_expect(Game.unlocked == ["skeleton", "mage", "chest", "door"], "early on there are only skeletons, mages, chests and doors")
+	await _tap(KEY_V)
+	var town = get_tree().current_scene
+	_expect(not town._valley.visible and town.hero.state == Hero.State.MOVE and "nothing in the valley" in town._hud._message.text, "V does nothing before the valley is known")
+	await _hold_for(KEY_D, 0.5)
+	_expect(get_tree().current_scene == town and not Game.is_changing(), "D still walks")
+	await _tap(KEY_G)
+	await _scene("Crawl")
+	Game.today.fell = true
+	Game.return_with_money(0)
+	await _scene("Town")
+	town = get_tree().current_scene
+	await _tap(KEY_G)
+	_expect(not Game.is_changing() and "beaten you once" in town._hud._message.text, "G goes straight to the dungeon, unless it has beaten him today")
+	Game.town.finish_all()
+	Game.level = 9
+	Game.saw_fire = true
+	await _arrive_in_town()
+	town = get_tree().current_scene
+	await _tap(KEY_V)
+	_expect(town._valley.visible and town.hero.state == Hero.State.LOCKED and town.find_child("go_burning_town", true, false) != null and town.find_child("go_iron_mines", true, false) == null, "once he has seen the fire, V offers the burning town and nothing else")
+	await _tap(KEY_V)
+	_expect(not town._valley.visible and town.hero.state == Hero.State.MOVE, "and closes it again")
+	await _tap(KEY_V)
+	await _tap(KEY_ENTER)
+	await _scene("BurningTown")
+	Game.return_from_valley()
+	await _scene("Town")
+	# The iron mines, after Edric.
+	Game.start_from(3)
+	await _scene("Town")
+	town = get_tree().current_scene
+	_expect(Valley.open_quests() == ["iron_mines"] and not Game.is_unlocked("captain"), "Edric opens the iron mines")
+	town.hero.position = TownLand.PATH_END + Vector3(0, 0, -2)
+	await _frames(3)
+	await _tap(KEY_E)
+	_expect(town._valley.visible, "the path south leads to the same choice")
+	await _tap(KEY_ENTER)
+	await _scene("IronMines")
+	var mines = get_tree().current_scene
+	_expect(mines.layout.cut_off_tiles().is_empty() and mines.layout.cramped_bosses().is_empty(), "everything in the mines can be reached")
+	var ore := Game.ore
+	mines.hero.guard_used = 99
+	mines.hero.blessed = false # The church would save him once.
+	mines.hero.take_hit(Vector3.ZERO, 9999)
+	await _scene("Town")
+	_expect("beaten back" in get_tree().current_scene._hud._message.text and Game.quests_won == ["burning_town"] and Game.why_not_enter() == "", "dying there only brings him back")
+	Game.go_to_valley("iron_mines")
+	await _scene("IronMines")
+	await _walk(DungeonView.exit_point() + Vector3(0, 0, -1.6))
+	await _tap(KEY_E)
+	await _scene("Town")
+	Game.go_to_valley("iron_mines")
+	await _scene("IronMines")
+	await _slay_boss("Town")
+	_expect(Game.is_unlocked("captain") and Game.ore == ore + 10 and Game.today.slain.is_empty() and Game.absorbed.count("captain") == 0, "beating the Bone Captain brings him, and iron")
+	_expect(Game.load_game() and Game.is_unlocked("captain") and Game.quests_won == ["burning_town", "iron_mines"], "and it is saved")
+	_expect(Valley.open_quests().is_empty(), "then the valley is quiet")
+	Game.sleep()
+	await _scene("Dream")
+	get_tree().current_scene.wake()
+	await _scene("Gold")
+	_expect(Game.load_game() and Game.gold_is_missing(), "a game left during the cutscene still has it to come")
+	await _watch(9)
+	await _scene("Town")
+	_expect(Valley.open_quests() == ["bone_hoard"] and not Game.gold_is_missing(), "the stolen gold opens the Bone King's Hoard, once")
+	Game.go_to_valley("bone_hoard")
+	await _scene("BoneHoard")
+	var hoard = get_tree().current_scene
+	_expect(hoard.layout.cut_off_tiles().is_empty() and hoard.layout.cramped_bosses().is_empty(), "everything in the hoard can be reached")
+	var king: BoneKing = get_tree().get_nodes_in_group("enemies").filter(func(m): return m is Boss)[0]
+	var health: int = king.health
+	king.state = Monster.State.CHASE
+	king.take_hit(king.global_position + king._facing * 3, 100, 1.0)
+	king.take_hit(king.global_position - king._facing * 3, 100, 1.0)
+	_expect(king.health == health - 150, "the Bone King's shield halves blows from the front")
+	var money := Game.money
+	await _slay_boss("Town")
+	_expect(["bone_king", "guard", "ghoul"].all(Game.is_unlocked) and Game.money == money + Money.GOLD, "beating the Bone King brings him, his guards and ghouls, and gold")
+	town = get_tree().current_scene
+	await _tap(KEY_V)
+	_expect(town._valley.visible and town._valley.find_children("go_*", "Button", true, false).all(func(b): return b.disabled), "what is won can't be fought again")
+	await _tap(KEY_ESCAPE)
+	_expect(not town._valley.visible and not get_tree().paused, "Esc closes the choice")
+	# The Bone King in a dungeon of his own.
+	for y in range(8, 17):
+		for x in range(14, 17):
+			Game.layout.tunnels[_at(x, y)] = true
+	Game.layout.things = {_at(15, 10): "bone_king"}
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	_expect(get_tree().get_nodes_in_group("enemies").any(func(m): return m is BoneKing), "and he waits where he is placed")
+
+
+func _hold_for(key: Key, seconds: float) -> void:
+	_hold(key, true)
+	await _seconds(seconds)
+	_hold(key, false)
+
+
+## How far heroes who dodge get: [quest, level, weapon, armor, shield].
+func _valley_fights() -> void:
+	for who: Array in [["iron_mines", 7, "axe", "chain", "round_shield"], ["iron_mines", 9, "axe", "chain", "knight_shield"], ["bone_hoard", 8, "axe", "chain", "knight_shield"], ["bone_hoard", 10, "axe", "chain", "knight_shield"], ["bone_hoard", 14, "greataxe", "plate", ""]]:
+		var only := OS.get_cmdline_user_args().slice(1)
+		if not only.is_empty() and not who[0] in only:
+			continue
+		var wins := 0
+		var met := 0
+		var left := 0
+		var rounds := 6
+		for i in rounds:
+			while Game.is_changing():
+				await _frames(1)
+			Game._reset()
+			Game.level = who[1]
+			Game.pack.add("potion", 2)
+			Game.town.build("house", TownLayout.CAMPFIRE + Vector2i(2, 0))
+			Game.town.finish_all()
+			Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
+			for id: String in who.slice(2):
+				if id != "":
+					Game.gain_item(id)
+			Game.go_to_valley(who[0])
+			await _scene({"iron_mines": "IronMines", "bone_hoard": "BoneHoard"}[who[0]])
+			seed(i)
+			var level = get_tree().current_scene
+			var goal := QuestMap.corner(who[0]) + Vector2i(12, 3)
+			var hero: Hero = level.hero
+			await _travel(goal + Vector2i(0, 4), true)
+			if is_instance_valid(level) and hero.hitpoints > 0:
+				met += 1
+				await _travel(goal, true)
+			var health: int = hero.hitpoints if is_instance_valid(hero) else 1
+			if health > 0 and Valley.QUESTS[who[0]].boss in Game.bosses_beaten:
+				wins += 1
+				left += health
+			await _scene("Town")
+		print("  %s, level %d, %s: reached the boss %d of %d, won %d, %d of %d hitpoints left" % [who[0], who[1], who[2], met, rounds, wins, left / maxi(wins, 1), Game.max_hitpoints()])
 
 
 ## How far heroes who dodge get: [level, weapon, armor].
@@ -1832,7 +1994,7 @@ func _skills() -> void:
 	await _leave()
 	_expect(int(Game.today.mana_used) == Game.max_mana() - Skills.MANA_PER_BLOW, "spent mana is remembered until he sleeps")
 	# The skills page.
-	await _tap(KEY_V)
+	await _tap(KEY_P)
 	_expect(Game.sheet.visible and Game.sheet._page == "Skills", "V opens the skills page")
 	var points := Game.skill_points()
 	var row: Button = Game.sheet._skills.find_children("*", "Button", true, false)[0]

@@ -1,7 +1,8 @@
 extends Node3D
 ## Day. It begins as a campfire in a clearing; everything else is up to the player. The cave to the north
 ## leads into the dungeon, as often as he likes until he sleeps. Later a path opens to the burning town in the south.
-## Press B to build: the view rises and money turns into roads and buildings.
+## Press B to build: the view rises and money turns into roads and buildings. G goes straight to the dungeon, and V to
+## the quests of the valley.
 
 const CAVE := TownLand.CAVE
 const PATH_END := TownLand.PATH_END
@@ -31,6 +32,7 @@ var _works_before := 0 # How much was being built when building began.
 var _built: Node3D
 var _panel := BuildPanel.new()
 var _screen := TownScreen.new()
+var _valley := ValleyPanel.new()
 var _banner := UnlockBanner.new()
 var _corner := HBoxContainer.new() # Buttons for building and the town screen.
 var _crowd := TownCrowd.new()
@@ -95,14 +97,14 @@ func _process(_delta: float) -> void:
 	land.keep_in_sight(_overhead.position if building else hero.position)
 	var paved: bool = Game.town.knows("paving") and Game.town.is_road(TownLayout.tile_at(hero.position))
 	hero.speed = _hero_speed * (PAVED_SPEED if paved else 1.0)
-	_hud.set_prompt("" if _busy or building else _prompt())
+	_hud.set_prompt("" if _busy or building or _valley.visible else _prompt())
 	_pass_path()
 
 
 # --- Walking around ----------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Game.is_changing() or _busy:
+	if Game.is_changing() or _busy or _valley.visible:
 		return
 	if building:
 		_build_input(event)
@@ -110,8 +112,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		start_building()
 	elif event.is_action_pressed("town_screen"):
 		_screen.open()
+	elif event.is_action_pressed("enter_dungeon"):
+		_interact("cave")
+	elif event.is_action_pressed("valley"):
+		_go_to_valley()
 	elif event.is_action_pressed("interact"):
 		_interact(_spot())
+
+
+## Opens the choice of where to go, once he knows the way.
+func _go_to_valley() -> void:
+	if not Game.valley_is_open():
+		_refuse("Take the path south first." if _path_open else "You know of nothing in the valley yet.")
+		return
+	hero.lock()
+	_valley.open()
 
 
 func _interact(spot: String) -> void:
@@ -129,6 +144,9 @@ func _interact(spot: String) -> void:
 			hero.lock()
 			Game.enter_dungeon()
 		"path":
+			if Game.laura_home:
+				_go_to_valley()
+				return
 			_busy = true
 			hero.lock()
 			Game.go_to_burning_town()
@@ -143,7 +161,7 @@ func _interact(spot: String) -> void:
 func _spot() -> String:
 	if _near(Vector3.ZERO, 3.2):
 		return "fire"
-	if _path_open and not Game.laura_home and _near(PATH_END, 4.0):
+	if _path_open and (not Game.laura_home or not Valley.open_quests().is_empty()) and _near(PATH_END, 4.0):
 		return "path"
 	var closest := ""
 	var gap := REACH
@@ -163,6 +181,7 @@ func _prompt() -> String:
 		"": return "B   Build"
 		"fire": return "E   Sleep%s      B   Build" % (" in your own bed" if Game.town.is_working("house") else " by the fire")
 		"cave": return "E   Enter the dungeon with %d of %d hitpoints" % [Game.hitpoints_now(), Game.max_hitpoints()]
+		"path" when Game.laura_home: return "E   Go to the valley"
 		"path": return "E   Take the path south with %d of %d hitpoints" % [Game.hitpoints_now(), Game.max_hitpoints()]
 	return "E   Enter %s      B   Build" % ("your house" if spot == "house" else "the " + TownLayout.BUILDINGS[TownLayout.kind_of(spot)].name.to_lower())
 
@@ -189,10 +208,10 @@ func _open_path() -> bool:
 	return _path_open and not Game.burning_town_is_beaten()
 
 
-## Once he has brought Laura home from the burning town, he turns back at the end of the path.
+## Once he has brought Laura home from the burning town, he turns back at the end of the path if no quest waits.
 func _pass_path() -> void:
 	var here := _path_open and not building and _near(PATH_END, 4.0)
-	if here and not _at_path and Game.laura_home:
+	if here and not _at_path and Game.laura_home and Valley.open_quests().is_empty():
 		_hud.say("You don't feel like revisiting your old town.")
 	_at_path = here
 
@@ -571,8 +590,11 @@ func _build_ui() -> void:
 	_panel.visible = false
 	ui.add_child(_panel)
 	_corner.add_theme_constant_override("separation", 8)
-	for entry: Array in [["Build (B)", start_building], ["Town (T)", _screen.open]]:
-		var b := Ui.button(entry[0], entry[1])
+	var entries := [["Build", "build", start_building], ["Dungeon", "enter_dungeon", _interact.bind("cave")], ["Town", "town_screen", _screen.open]]
+	if Game.valley_is_open():
+		entries.insert(2, ["Valley", "valley", _go_to_valley])
+	for entry: Array in entries:
+		var b := Ui.button("%s (%s)" % [entry[0], Ui.key(entry[1])], entry[2])
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size.x = 110
 		b.add_theme_font_size_override("font_size", 19)
@@ -583,6 +605,8 @@ func _build_ui() -> void:
 		_show_money())
 	ui.add_child(_banner)
 	ui.add_child(_screen)
+	add_child(_valley)
+	_valley.closed.connect(hero.unlock)
 
 
 # --- Scenery -----------------------------------------------------------------

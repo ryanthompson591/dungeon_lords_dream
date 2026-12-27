@@ -28,6 +28,8 @@ fog_depth_end = 60.0
 
 [node name="BurningTown" type="Node3D"]
 script = ExtResource("1")
+quest = "burning_town"
+greeting = "The town is burning. Fight your way to the square."
 
 [node name="World" type="WorldEnvironment" parent="."]
 environment = SubResource("env")

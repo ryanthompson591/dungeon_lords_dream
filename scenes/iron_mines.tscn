@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/quest_level.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/quest_view.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/follow_camera.gd" id="4"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.015, 0.01, 0.014, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.46, 0.46, 0.55, 1)
+ambient_light_energy = 0.5
+tonemap_mode = 2
+tonemap_exposure = 1.1
+tonemap_white = 6.0
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+glow_hdr_threshold = 1.0
+
+[node name="IronMines" type="Node3D"]
+script = ExtResource("1")
+quest = "iron_mines"
+greeting = "The old iron mines. The Bone Captain waits at the end of them."
+
+[node name="World" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-1.1, 0.4, 0)
+light_color = Color(0.45, 0.55, 0.9, 1)
+light_energy = 0.1
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 70.0
+
+[node name="DungeonView" type="Node3D" parent="."]
+script = ExtResource("2")
+quest = "iron_mines"
+
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("3")
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+script = ExtResource("4")

@@ -29,6 +29,7 @@ const MONSTERS := {
 	"gravecaller": {"name": "Gravecaller", "color": Color("50e0a0"), "cost": 11, "danger": 3, "coins": 400, "xp": 28, "reverie": 1, "model": "monster_gravecaller", "essence": ["vigor_ring"], "does": "Raises fallen monsters."},
 	"captain": {"name": "Bone Captain", "color": Color("ff5040"), "cost": 40, "danger": 8, "coins": 1500, "xp": 90, "reverie": 5, "boss": true, "model": "monster_captain", "scale": 2.8, "essence": ["greatsword"], "does": "Charges, and calls skeletons."},
 	"cinderbone": {"name": "Cinderbone", "color": Color("ff8a20"), "cost": 55, "danger": 10, "coins": 2000, "xp": 120, "reverie": 7, "boss": true, "model": "monster_cinderbone", "scale": 2.8, "essence": ["chain", "spiked_shield"], "does": "Charges, and the ground burns behind it."},
+	"bone_king": {"name": "Bone King", "color": Color("ffb830"), "cost": 60, "danger": 11, "coins": 2300, "xp": 140, "reverie": 8, "boss": true, "model": "monster_guard", "scale": 2.8, "essence": ["crown"], "does": "Half safe behind its shield. Calls skeletons, and throws bolts all around."},
 	"archmage": {"name": "Archmage", "color": Color("c050ff"), "cost": 70, "danger": 12, "coins": 2700, "xp": 160, "reverie": 9, "boss": true, "model": "monster_archmage", "scale": 2.8, "essence": ["dream_shard"], "does": "Fans of bolts, and never stands still."},
 	"king": {"name": "Hollow King", "color": Color("ffd040"), "cost": 120, "danger": 20, "coins": 5000, "xp": 300, "reverie": 15, "boss": true, "model": "monster_king", "scale": 2.8, "essence": ["greataxe", "plate"], "does": "Everything the others do, and the floor bursts."},
 }
@@ -48,11 +49,6 @@ static func cost_of(kind: String) -> int:
 
 static func is_boss(kind: String) -> bool:
 	return MONSTERS.get(kind, {}).get("boss", false)
-
-
-## Bosses can't be placed until Laura is home from the burning town.
-static func is_locked(kind: String, laura_home: bool) -> bool:
-	return is_boss(kind) and not laura_home
 
 
 ## How deep a tile is, from 1 at the cave mouth, given its steps from there.

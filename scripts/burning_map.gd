@@ -18,16 +18,16 @@ const MAP := [
 	'""""""",,,...,,,"""""""',
 	'"""C#H#,C#...H#,C#H#"""',
 	'"""####,##.m.##,####"""',
-	'"C#...r....d......w..H#',
+	'"C#...m....s......b..H#',
 	'"##...s..............##',
 	'"H#..C#H#,I#,H#C#,..C#"',
 	'"##..####,##,####,..##"',
-	'"T#........u........C#"',
-	'"##....s........g...##"',
-	'"C#g.H#C#,B#,C#H#,..I#"',
-	'"##..####,##,####,.u##"',
+	'"T#........s........C#"',
+	'"##....s........b...##"',
+	'"C#b.H#C#,B#,C#H#,..I#"',
+	'"##..####,##,####,.s##"',
 	'"H#.................C#"',
-	'"##.b......s......w.##"',
+	'"##.b......s......s.##"',
 	'",C#H#C#H#...C#H#T#,,""',
 	'",########...######,,""',
 	'"""""",,C#...H#,,""""""',
@@ -42,7 +42,7 @@ const ARRIVAL := Vector2i(10, 27) # The top left tile of the bottom three rows, 
 const WIDTH := 23
 
 const BUILDINGS := {"C": "cottage", "H": "house", "I": "inn", "T": "tavern", "K": "church", "B": "blacksmith", "G": "guild"}
-const DWELLERS := {"s": "skeleton", "m": "mage", "w": "warrior", "b": "boneling", "u": "burster", "g": "ghoul", "d": "guard", "r": "gravecaller", "X": "cinderbone"}
+const DWELLERS := {"s": "skeleton", "m": "mage", "b": "boneling", "X": "cinderbone"}
 
 var buildings := {} # The top left tile of each -> which building.
 var trees: Array[Vector2i] = []

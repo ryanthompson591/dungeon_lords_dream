@@ -20,6 +20,7 @@ func _ready() -> void:
 	_check_money()
 	_check_bank()
 	_check_saving()
+	_check_unlocked()
 	_check_starts()
 	print("RULES: ", "PASS" if _failed == 0 else "%d FAILED" % _failed)
 	get_tree().quit(mini(_failed, 1))
@@ -669,6 +670,42 @@ func _check_saving() -> void:
 	Saves.remove_all()
 
 
+## What he can dream of, in new games and in saves from before the quests of the valley.
+func _check_unlocked() -> void:
+	Game.save_path = "user://rules_test.json"
+	Game._reset()
+	check(Game.unlocked == ["skeleton", "mage", "chest"], "a new game has only skeletons, mages and chests")
+	var brought := Valley.START + Valley.SECOND_NIGHT + Valley.AFTER_LORD
+	for id: String in Valley.QUESTS:
+		brought += Valley.QUESTS[id].unlocks
+		check(Valley.QUESTS[id].boss in Valley.QUESTS[id].unlocks and ResourceLoader.exists(Valley.QUESTS[id].scene), "%s has a place and brings its boss" % id)
+		if id != "burning_town":
+			var map := QuestMap.new(id)
+			check(map.cut_off_tiles().is_empty() and map.cramped_bosses().is_empty() and Valley.QUESTS[id].boss in map.things.values(), "and its boss can be reached")
+			check(map.things.values().all(func(kind: String): return kind in brought), "and it holds nothing he can't have by then")
+	check((DungeonLayout.MONSTERS.keys() + [DungeonLayout.CHEST, DungeonLayout.DOOR]).all(func(kind: String): return brought.count(kind) == 1), "everything comes to him once")
+	for kind: String in brought:
+		if not kind in Valley.START:
+			check(Valley.how_to_unlock(kind) != "", "%s: %s" % [kind, Valley.how_to_unlock(kind)])
+	Game.layout.tunnels[at(15, 16)] = true
+	Game.layout.things[at(15, 16)] = "ghoul"
+	Game.day = 6
+	Game.save_game()
+	var older := Saves.read(Game.save_path)
+	for new: String in ["unlocked", "quests_won", "heard_of_gold"]:
+		older.erase(new)
+	older.absorbed = ["burster"]
+	older.bosses_beaten = ["cinderbone", "king"]
+	_write(JSON.stringify(older))
+	check(Game.load_game() and ["door", "ghoul", "burster", "king"].all(Game.is_unlocked) and not Game.is_unlocked("captain") and not Game.is_unlocked("cinderbone") and Game.quests_won.is_empty(), "an older save keeps what stands in its dungeon or was beaten there")
+	older.laura_home = true
+	older.town.lord_visited = true
+	_write(JSON.stringify(older))
+	check(Game.load_game() and Game.is_unlocked("cinderbone") and Game.is_unlocked("warrior") and Game.quests_won == ["burning_town"], "and what its story has brought so far")
+	Saves.remove_all()
+	Game._reset()
+
+
 ## Everything in a ready-made start must be something a player could have made.
 func _check_starts() -> void:
 	Game.save_path = "user://rules_test.json"
@@ -679,6 +716,7 @@ func _check_starts() -> void:
 		dug.tunnels = Game.layout.tunnels
 		for tile: Vector2i in Game.layout.things:
 			wrong.append(dug.why_not_place(Game.layout.things[tile], tile, 9999))
+			wrong.append("" if Game.is_unlocked(Game.layout.things[tile]) else "%s is locked" % Game.layout.things[tile])
 			dug.place(Game.layout.things[tile], tile)
 		wrong.append_array(dug.cut_off_tiles() + dug.cramped_bosses() + dug.loose_doors())
 		var town := TownLayout.new()

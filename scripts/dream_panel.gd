@@ -22,7 +22,7 @@ var open_category := ""
 
 var _last := {} # Category -> the tool last chosen from it
 var _prices := {} # Tool -> Label
-var _locks := {} # Boss -> the padlock on it
+var _locks := {} # Tool -> the padlock on it
 var _tip := Ui.label("", 20, Color("c9c4e8"))
 var _name_tag := PanelContainer.new()
 var _name := Ui.label("", 20)
@@ -90,7 +90,7 @@ func _add_tool(row: Container, tool: String, number: int) -> void:
 	price.grow_vertical = GROW_DIRECTION_BEGIN
 	b.add_child(price)
 	_prices[tool] = price
-	if DungeonLayout.is_boss(tool):
+	if not tool in [DIG, ERASE]:
 		_locks[tool] = DreamIcon.of("lock", 26)
 		_locks[tool].position = Vector2.ONE * (BUTTON - 31)
 		b.add_child(_locks[tool])
@@ -129,10 +129,10 @@ func name_of(tool: String) -> String:
 	return DungeonLayout.MONSTERS[tool].name
 
 
-## Marks what can't be paid for, and greys out the bosses while they are locked.
-func refresh(reverie: int, laura_home: bool) -> void:
+## Marks what can't be paid for, and greys out what he can't dream of yet.
+func refresh(reverie: int) -> void:
 	for tool: String in buttons:
-		var locked := DungeonLayout.is_locked(tool, laura_home)
+		var locked := _locks.has(tool) and not Game.is_unlocked(tool)
 		if _locks.has(tool):
 			_locks[tool].visible = locked
 			buttons[tool].get_child(0).modulate = Color(0.55, 0.55, 0.6, 0.6) if locked else Color.WHITE

@@ -98,7 +98,7 @@ func _process(_delta: float) -> void:
 
 func _show_points() -> void:
 	var n := Game.skill_points()
-	_points.text = "" if not Skills.can_learn_any(Game.level, Game.skills) else "%d skill point%s to spend  (V)" % [n, "" if n == 1 else "s"]
+	_points.text = "" if not Skills.can_learn_any(Game.level, Game.skills) else "%d skill point%s to spend  (%s)" % [n, "" if n == 1 else "s", Ui.key("skills")]
 
 
 ## An empty name hides the boss's bar.

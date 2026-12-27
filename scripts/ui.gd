@@ -15,7 +15,16 @@ Whirling cut: F or gamepad B
 Spells: 1 to 4, or gamepad RB (RT switches)
 Interact: E or gamepad Y     Leave a cleared dungeon: L
 Potion: Q or gamepad LB     Mana potion: R
-Character: C or gamepad Back     Skills: V"""
+Character: C or gamepad Back     Skills: P
+In town: build B, dungeon G, valley V"""
+
+
+## The keyboard key for an action, to name in a prompt. The keys themselves are set in project.godot.
+static func key(action: String) -> String:
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey:
+			return OS.get_keycode_string(e.physical_keycode)
+	return ""
 
 
 static func label(text: String, size := 22, color := PARCHMENT, fancy := false) -> Label:

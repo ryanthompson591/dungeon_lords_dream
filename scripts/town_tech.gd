@@ -18,7 +18,7 @@ const ALL := {
 	"store": {"after": "", "people": 3, "at": Vector2i(0, 2)},
 	"bank": {"after": "cottage", "people": 4, "at": Vector2i(1, 2)},
 	"inn": {"after": "", "people": 0, "waits_for": "laura_saved", "story": "Needs the burning town beaten. The path south opens at level 5, once you have a house.", "at": Vector2i(2, 2)},
-	"guild": {"after": "inn", "people": 0, "waits_for": "lord_visited", "story": "Needs a boss in your dungeon, and the burning town beaten. Then sleep.", "at": Vector2i(3, 2)},
+	"guild": {"after": "inn", "people": 0, "waits_for": "lord_visited", "story": "Needs the Bone King's Hoard won, an open inn and a boss in your dungeon. Then sleep.", "at": Vector2i(3, 2)},
 	"blacksmith": {"after": "cottage", "people": 3, "at": Vector2i(1, 3)},
 	"forge": {"name": "Hotter forge", "after": "blacksmith", "cost": 900, "people": 4, "at": Vector2i(2, 3), "does": "The blacksmith can improve gear one level further."},
 	"militia": {"name": "Training yard", "after": "forge", "cost": 1800, "people": 8, "at": Vector2i(3, 3), "does": "+20 hitpoints."},

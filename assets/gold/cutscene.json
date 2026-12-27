@@ -1,0 +1,250 @@
+{
+  "id": "seat_facing_door",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#140e0b",
+      "image_no_text": "pages_no_text/page_1.png",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 1864,
+          "height": 484,
+          "suggested_hold_ms": 5300,
+          "description": "The tavern at night: a stranger sits alone in the corner, facing the door",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "The new tavern's first guest always sat facing the door.",
+              "image": "text/panel_01_text_1.png",
+              "x": 1516,
+              "y": 46,
+              "width": 358,
+              "height": 93
+            }
+          ]
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 28,
+          "y": 526,
+          "width": 1004,
+          "height": 526,
+          "suggested_hold_ms": 4600,
+          "description": "Pim slides a coin purse across the table",
+          "texts": [
+            {
+              "speaker": "pim",
+              "style": "speech",
+              "text": "Check your purse. It's all there. I counted.",
+              "image": "text/panel_02_text_1.png",
+              "x": 726,
+              "y": 536,
+              "width": 303,
+              "height": 128
+            }
+          ]
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 1046,
+          "y": 526,
+          "width": 846,
+          "height": 526,
+          "suggested_hold_ms": 2850,
+          "description": "The thatcher realizes it is his own purse",
+          "texts": [
+            {
+              "speaker": "thatcher",
+              "style": "speech",
+              "text": "That's MY purse!",
+              "image": "text/panel_03_text_1.png",
+              "x": 1065,
+              "y": 549,
+              "width": 335,
+              "height": 115
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_2",
+      "background": "#140e0b",
+      "image_no_text": "pages_no_text/page_2.png",
+      "panels": [
+        {
+          "id": "panel_04",
+          "image": "panels/panel_04.png",
+          "x": 28,
+          "y": 28,
+          "width": 704,
+          "height": 504,
+          "suggested_hold_ms": 3550,
+          "description": "Laura bursts in from the snow",
+          "texts": [
+            {
+              "speaker": "laura",
+              "style": "speech",
+              "text": "The town's gold! It's gone!",
+              "image": "text/panel_04_text_1.png",
+              "x": 422,
+              "y": 38,
+              "width": 287,
+              "height": 114
+            }
+          ]
+        },
+        {
+          "id": "panel_05",
+          "image": "panels/panel_05.png",
+          "x": 746,
+          "y": 28,
+          "width": 1146,
+          "height": 504,
+          "suggested_hold_ms": 4950,
+          "description": "Edric grabs Pim by the scarf",
+          "texts": [
+            {
+              "speaker": "edric",
+              "style": "speech",
+              "text": "Thief!",
+              "image": "text/panel_05_text_1.png",
+              "x": 781,
+              "y": 51,
+              "width": 217,
+              "height": 109
+            },
+            {
+              "speaker": "pim",
+              "style": "speech",
+              "text": "Not me! I only rob people I dislike!",
+              "image": "text/panel_05_text_2.png",
+              "x": 1610,
+              "y": 45,
+              "width": 264,
+              "height": 129
+            }
+          ]
+        },
+        {
+          "id": "panel_06",
+          "image": "panels/panel_06.png",
+          "x": 28,
+          "y": 546,
+          "width": 904,
+          "height": 506,
+          "suggested_hold_ms": 3900,
+          "description": "Pim studies clawed footprints beside an empty chest",
+          "texts": [
+            {
+              "speaker": "pim",
+              "style": "speech",
+              "text": "Ghouls. They took it down below.",
+              "image": "text/panel_06_text_1.png",
+              "x": 290,
+              "y": 551,
+              "width": 282,
+              "height": 149
+            }
+          ]
+        },
+        {
+          "id": "panel_07",
+          "image": "panels/panel_07.png",
+          "x": 946,
+          "y": 546,
+          "width": 946,
+          "height": 506,
+          "suggested_hold_ms": 4950,
+          "description": "Pim stares at an empty chair, where we can see the ghost woman sitting",
+          "texts": [
+            {
+              "speaker": "pim",
+              "style": "speech",
+              "text": "Who's your friend in the empty chair?",
+              "image": "text/panel_07_text_1.png",
+              "x": 1006,
+              "y": 559,
+              "width": 314,
+              "height": 143
+            },
+            {
+              "speaker": "thatcher",
+              "style": "speech",
+              "text": "What friend?",
+              "image": "text/panel_07_text_2.png",
+              "x": 950,
+              "y": 971,
+              "width": 221,
+              "height": 70
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_3",
+      "background": "#140e0b",
+      "image_no_text": "pages_no_text/page_3.png",
+      "panels": [
+        {
+          "id": "panel_08",
+          "image": "panels/panel_08.png",
+          "x": 28,
+          "y": 28,
+          "width": 764,
+          "height": 1024,
+          "suggested_hold_ms": 6350,
+          "description": "Pim and the thatcher shake hands",
+          "texts": [
+            {
+              "speaker": "pim",
+              "style": "speech",
+              "text": "Bring it back, and I'll build you a vault even I can't rob.",
+              "image": "text/panel_08_text_1.png",
+              "x": 452,
+              "y": 36,
+              "width": 296,
+              "height": 144
+            }
+          ]
+        },
+        {
+          "id": "panel_09",
+          "image": "panels/panel_09.png",
+          "x": 806,
+          "y": 28,
+          "width": 1086,
+          "height": 1024,
+          "suggested_hold_ms": 3550,
+          "description": "Deep in the crypt, ghouls hoard the gold behind a Bone Guard",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "Far below, something was counting.",
+              "image": "text/panel_09_text_1.png",
+              "x": 824,
+              "y": 46,
+              "width": 449,
+              "height": 60
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

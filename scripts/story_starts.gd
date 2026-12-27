@@ -2,6 +2,7 @@ class_name StoryStarts
 ## Ready-made games that begin partway through the story. Each step adds to all the steps before it.
 ##   money: in copper.   dig: tunnels, and place: what stands in them, both counted from the cave mouth.
 ##   roads and build: counted from the campfire.   skills: everything bought so far.
+##   won: quests of the valley. own_boss: he has beaten a boss in his own dungeon.
 ##   levels: what buildings have been raised to.
 ## The rules test checks that a player could have built each of them.
 
@@ -10,29 +11,33 @@ const ALL: Array[Dictionary] = [
 		"day": 4, "level": 3, "money": 1200, "reverie": 20, "slain": 14, "potions": 1,
 		"gear": ["sword"], "skills": {"roll": 1},
 		"dig": [Rect2i(0, -12, 1, 11), Rect2i(-7, -7, 16, 1), Rect2i(-7, -14, 1, 7), Rect2i(8, -11, 1, 4), Rect2i(-3, -14, 7, 3)],
-		"place": {Vector2i(0, -5): "skeleton", Vector2i(-4, -7): "skeleton", Vector2i(4, -7): "skeleton", Vector2i(8, -9): "mage", Vector2i(-7, -10): "boneling", Vector2i(0, -13): "warrior",
+		"place": {Vector2i(0, -5): "skeleton", Vector2i(-4, -7): "skeleton", Vector2i(4, -7): "skeleton", Vector2i(8, -9): "mage", Vector2i(-7, -10): "skeleton", Vector2i(0, -13): "mage",
 			Vector2i(-7, -14): "chest", Vector2i(8, -11): "chest", Vector2i(0, -14): "chest"},
 		"roads": [Rect2i(-4, 1, 8, 1), Rect2i(-4, 2, 1, 2)],
 		"build": {"cottage": Vector2i(-6, 2), "house": Vector2i(1, -1)}},
 	{"name": "The path south opens", "does": "Ready to walk to the burning town.",
 		"day": 7, "level": 5, "money": 1800, "reverie": 25, "slain": 34, "potions": 3,
 		"gear": ["round_shield", "leather", "lucky_coin"], "sharpened": {"sword": 1}, "skills": {"roll": 1, "whirl": 1, "block": 1},
-		"place": {Vector2i(-2, -13): "ghoul", Vector2i(2, -13): "guard", Vector2i(0, -10): "door"},
+		"place": {Vector2i(-2, -13): "mage", Vector2i(2, -13): "skeleton", Vector2i(0, -10): "door"},
 		"roads": [Rect2i(-4, 2, 1, 7)],
 		"build": {"cottage": Vector2i(-3, 4), "blacksmith": Vector2i(2, 2), "tavern": Vector2i(-3, 2), "store": Vector2i(-1, 2)},
 		"learned": ["paving", "signposts"]},
 	{"name": "Laura is home", "does": "The burning town is beaten. Build an inn, and place a boss.",
-		"day": 11, "level": 8, "money": 2600, "reverie": 90, "slain": 70, "potions": 3, "beaten": ["cinderbone"],
+		"day": 11, "level": 8, "money": 2600, "reverie": 90, "slain": 70, "potions": 3, "beaten": ["cinderbone"], "won": ["burning_town"],
 		"gear": ["axe", "knight_shield", "chain"], "sharpened": {"axe": 1}, "skills": {"roll": 2, "whirl": 2, "block": 2},
 		"dig": [Rect2i(0, -20, 1, 6), Rect2i(-3, -23, 7, 3)],
-		"place": {Vector2i(0, -17): "gravecaller", Vector2i(-2, -22): "warrior", Vector2i(3, -23): "chest"},
+		"place": {Vector2i(0, -17): "boneling", Vector2i(-2, -22): "mage", Vector2i(3, -23): "chest"},
 		"build": {"cottage": Vector2i(-3, 6), "church": Vector2i(-3, -1), "bank": Vector2i(3, -1), "treasury": Vector2i(-6, 7)},
 		"levels": {"cottage": 2},
 		"learned": ["forge"]},
+	{"name": "The iron mines", "does": "Edric has come, and the valley has a quest for you.",
+		"day": 13, "level": 9, "money": 3200, "reverie": 60, "slain": 85, "potions": 3, "own_boss": true,
+		"skills": {"roll": 3, "whirl": 2, "block": 2},
+		"place": {Vector2i(0, -22): "cinderbone"}},
 	{"name": "The guild is open", "does": "The lord has come and gone. Recruit a first ally.",
-		"day": 15, "level": 10, "money": 4000, "ore": 5, "reverie": 60, "slain": 105, "potions": 3, "beaten": ["captain"], "lord": true,
+		"day": 15, "level": 10, "money": 4000, "ore": 5, "reverie": 60, "slain": 105, "potions": 3, "beaten": ["captain", "bone_king"], "won": ["iron_mines", "bone_hoard"], "lord": true,
 		"gear": ["vigor_ring"], "sharpened": {"axe": 2, "chain": 1}, "skills": {"roll": 3, "whirl": 3, "block": 2},
-		"place": {Vector2i(0, -22): "captain"},
+		"place": {Vector2i(0, -22): "captain", Vector2i(-2, -13): "ghoul", Vector2i(2, -13): "guard"},
 		"roads": [Rect2i(4, 1, 6, 1)],
 		"build": {"inn": Vector2i(-6, 5), "guild": Vector2i(5, -1)},
 		"levels": {"tavern": 2, "blacksmith": 2},
@@ -92,6 +97,11 @@ static func begin(number: int) -> void:
 			gear.append(id)
 		sharpened.merge(step.get("sharpened", {}), true)
 		Game.bosses_beaten.append_array(step.get("beaten", []))
+		for quest: String in step.get("won", []):
+			Game.quests_won.append(quest)
+			Game.unlock(Valley.QUESTS[quest].unlocks)
+		Game.unlock(Valley.SECOND_NIGHT)
+		Game.beat_own_boss = Game.beat_own_boss or step.has("own_boss")
 		Game.town.lord_visited = Game.town.lord_visited or step.has("lord")
 		for id: String in step.get("allies", []):
 			Game.allies[id] = {}
@@ -107,8 +117,10 @@ static func begin(number: int) -> void:
 	for id: String in Game.allies:
 		Game.allies[id] = {"weapon": last.get("pieces", 0), "armor": last.get("pieces", 0), "vigor": last.training, "power": last.training, "haste": last.training}
 	_equip(gear, sharpened, last.potions)
-	Game.beat_own_boss = Game.town.lord_visited # Both begin with the start that has a boss of his own beaten.
 	Game.met_edric = Game.beat_own_boss
+	Game.heard_of_gold = "bone_hoard" in Game.quests_won
+	if Game.town.lord_visited:
+		Game.unlock(Valley.AFTER_LORD)
 	Game.saw_fire = Game.burning_town_is_beaten()
 	Game.laura_home = Game.saw_fire
 	Game.town.laura_saved = Game.laura_home

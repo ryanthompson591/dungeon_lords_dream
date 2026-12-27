@@ -17,6 +17,7 @@ const MONSTER_SCENES := {
 	"archmage": preload("res://scenes/monsters/archmage.tscn"),
 	"king": preload("res://scenes/monsters/king.tscn"),
 	"cinderbone": preload("res://scenes/monsters/cinderbone.tscn"),
+	"bone_king": preload("res://scenes/monsters/bone_king.tscn"),
 }
 
 var layout: DungeonLayout = Game.layout
@@ -83,7 +84,7 @@ func _ready() -> void:
 	_hud.say(_greeting())
 
 
-# --- What another place to fight may do differently: see burning_town.gd ------
+# --- What another place to fight may do differently: see quest_level.gd -------
 
 func _greeting() -> String:
 	return "Kills fill the loot bar. The fuller it is, the better the next chest." if Game.today.visits <= 1 else "Everything is as you left it."
@@ -472,7 +473,7 @@ func _absorb(kind: String) -> String:
 func _level_up_words(before: int) -> String:
 	var words := "Level %d!" % Game.level
 	if Skills.can_learn_any(Game.level, Game.skills):
-		words += "  Press V to spend your skill point%s." % ("" if Game.skill_points() == 1 else "s")
+		words += "  Press %s to spend your skill point%s." % [Ui.key("skills"), "" if Game.skill_points() == 1 else "s"]
 	else:
 		words += "  More hitpoints and harder hits."
 	for id: String in Skills.new_spells(before, Game.level):
@@ -485,7 +486,7 @@ func _level_up_words(before: int) -> String:
 
 func _on_boss_beaten(boss: Boss) -> void:
 	Music.sting("level_up")
-	Game.beat_own_boss = Game.beat_own_boss or layout == Game.layout # Not in the burning town, which has its own.
+	Game.beat_own_boss = Game.beat_own_boss or layout == Game.layout # Not on a quest in the valley.
 	var words := "The %s falls!" % DungeonLayout.MONSTERS[boss.kind].name
 	if not boss.kind in Game.bosses_beaten:
 		Game.bosses_beaten.append(boss.kind)

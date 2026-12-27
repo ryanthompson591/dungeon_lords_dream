@@ -1,0 +1,51 @@
+class_name Valley
+## The quests of the valley, and what the hero learns to dream from each. The story decides when a quest opens; he
+## travels there from town. Add a quest here, give it a map in quest_map.gd and a scene, and it joins the list by itself.
+##   opens: a property of Game that is true once a cutscene has sent him there.
+##   unlocks: what his dungeon can hold once it is won.   pays, ore: what he brings home, in copper and in iron ore.
+##   depth: how strong its monsters are, as if they lay this deep in his dungeon. Past fair_level they grow with him.
+
+const START := ["skeleton", "mage", "chest"]
+const SECOND_NIGHT := ["door"]
+## The lord's own quest isn't in the game yet, nor are the Gravecaller's and the Hollow King's. Until they are, his
+## visit brings what all three will.
+const AFTER_LORD := ["warrior", "burster", "gravecaller", "archmage", "king"]
+
+const QUESTS := {
+	"burning_town": {"name": "The burning town", "boss": "cinderbone", "opens": "saw_fire", "unlocks": ["cinderbone", "boneling"],
+		"does": "Your old town is on fire, and Laura is in it.", "depth": 1, "fair_level": 5, "scene": "res://scenes/burning_town.tscn"},
+	"iron_mines": {"name": "Travel to the iron mines", "boss": "captain", "opens": "met_edric", "unlocks": ["captain"], "ore": 10,
+		"does": "The Bone Captain stands on the iron that Edric needs.", "depth": 2, "fair_level": 8, "scene": "res://scenes/iron_mines.tscn"},
+	"bone_hoard": {"name": "Challenge the Bone King's Hoard", "boss": "bone_king", "opens": "heard_of_gold", "unlocks": ["bone_king", "guard", "ghoul"], "pays": Money.GOLD,
+		"does": "Ghouls took the town's gold down below, to their king.", "depth": 2, "fair_level": 9, "scene": "res://scenes/bone_hoard.tscn"},
+}
+
+
+## The quests he can travel to now.
+static func open_quests() -> Array:
+	return QUESTS.keys().filter(func(id: String): return Game.get(QUESTS[id].opens) and not id in Game.quests_won)
+
+
+## What has to happen before something can be dreamed.
+static func how_to_unlock(kind: String) -> String:
+	if kind in SECOND_NIGHT:
+		return "It comes to you on the second night."
+	for id: String in QUESTS:
+		if kind in QUESTS[id].unlocks:
+			if id == "burning_town":
+				return "Beat the burning town first: the path south opens at level %d, once you have a house." % Game.SOUTH_PATH_LEVEL
+			return "Beat the %s in the valley first." % DungeonLayout.MONSTERS[QUESTS[id].boss].name
+	return "It comes after a lord has visited the town."
+
+
+## What the valley is waiting for while nothing there is open, or "".
+static func what_next() -> String:
+	if not open_quests().is_empty():
+		return ""
+	if not "burning_town" in Game.quests_won:
+		return "Take the path south first."
+	if not "iron_mines" in Game.quests_won:
+		return "The valley is quiet. Beat a boss in your own dungeon, and someone will bring news."
+	if not "bone_hoard" in Game.quests_won:
+		return "The valley is quiet. " + ("Sleep, and see what the morning brings." if Game.town.has_open("tavern") else "Open a tavern, and guests will bring news.")
+	return "The valley is quiet for now."

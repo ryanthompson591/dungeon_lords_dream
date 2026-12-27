@@ -89,6 +89,7 @@ func choose_tool(which: String) -> void:
 	tool = which
 	_panel.choose(tool)
 	match tool:
+		_ when _is_locked(): _panel.say(_locked_words())
 		DIG: _panel.say("Click or drag to dig. Dig side by side for wider halls.   Right-click: erase   Wheel: zoom   Middle-drag: move")
 		ERASE: _panel.say("Click or drag to erase. You get all the %s back." % Game.REVERIE)
 		DungeonLayout.CHEST: _panel.say("Chest. Kills fill every chest with coins. Opening one empties them all, so each is a chance to cash in.")
@@ -97,15 +98,16 @@ func choose_tool(which: String) -> void:
 	_paint()
 
 
+func _is_locked() -> bool:
+	return not tool in [DIG, ERASE] and not Game.is_unlocked(tool)
+
+
 func _locked_words() -> String:
-	return "%s is locked. Beat the burning town first: the path south opens at level 5, once you have a house." % DungeonLayout.MONSTERS[tool].name
+	return "%s is locked. %s" % [_panel.name_of(tool), Valley.how_to_unlock(tool)]
 
 
 ## What the chosen monster is worth, which depends on how deep the cursor is.
 func _show_monster_tip() -> void:
-	if DungeonLayout.is_locked(tool, Game.laura_home):
-		_panel.say(_locked_words())
-		return
 	var it: Dictionary = DungeonLayout.MONSTERS[tool]
 	var depth := DungeonLayout.depth_at(_steps.get(cursor, 0))
 	var worth := DungeonLayout.worth_at(depth)
@@ -129,7 +131,7 @@ func use_tool() -> void:
 
 
 func _why_not() -> String:
-	if DungeonLayout.is_locked(tool, Game.laura_home):
+	if _is_locked():
 		return _locked_words()
 	if tool == DIG:
 		return Game.layout.why_not_dig(cursor, Game.reverie)
@@ -239,13 +241,13 @@ func _refresh() -> void:
 
 func _show_counts() -> void:
 	var layout: DungeonLayout = Game.layout
-	_panel.refresh(Game.reverie, Game.laura_home)
+	_panel.refresh(Game.reverie)
 	_info.text = "%d %s     Tunnels %d     Monsters %d     Chests %d" % [Game.reverie, Game.REVERIE, layout.tunnels.size(), layout.monster_count(), layout.chest_count()]
 
 
 func _paint() -> void:
 	var marks := []
-	if DungeonLayout.MONSTERS.has(tool):
+	if DungeonLayout.MONSTERS.has(tool) and not _is_locked():
 		_show_monster_tip()
 	for t in Game.layout.cut_off_tiles() + Game.layout.cramped_bosses() + Game.layout.loose_doors():
 		marks.append([Rect2i(t, Vector2i.ONE), LOST])

@@ -55,6 +55,9 @@ var deaths := 0
 var saw_fire := false # He has seen the cutscene that leads to the burning town.
 var beat_own_boss := false # He has beaten a boss in his own dungeon. The burning town's doesn't count.
 var met_edric := false # The cutscene after that has played.
+var heard_of_gold := false # He has seen the cutscene about the town's stolen gold.
+var quests_won: Array = [] # Quests of the valley he has won. See valley.gd.
+var unlocked: Array = [] # What he can dream of: monsters, bosses, chests and doors, in the order they came to him.
 var laura_home := false # He has carried Laura home from it. True once the cutscene after Cinderbone is over.
 var friends := {} # Adventurer -> {"heard": how many of their stories, "day": when he last heard one}. See adventurers.gd.
 var allies := {} # Recruited adventurer -> how far each stat and piece of gear has come. See allies.gd.
@@ -484,6 +487,9 @@ func _reset() -> void:
 	deaths = 0
 	saw_fire = false
 	laura_home = false
+	heard_of_gold = false
+	quests_won = []
+	unlocked = Valley.START.duplicate()
 	beat_own_boss = false
 	met_edric = false
 	friends = {}
@@ -538,6 +544,9 @@ func wake_up() -> void:
 	if edric_is_coming():
 		save_game() # Still as the end of the dream, as for the lord.
 		change_scene("res://scenes/edric.tscn", "You wake.")
+	elif gold_is_missing():
+		save_game()
+		change_scene("res://scenes/gold.tscn", "You wake.")
 	elif lord_is_coming():
 		save_game() # Still as the end of the dream, so that loading it brings the lord.
 		change_scene("res://scenes/lord.tscn", "You wake.")
@@ -554,7 +563,18 @@ func edric_is_coming() -> bool:
 
 func welcome_edric() -> void:
 	met_edric = true
-	town_message += "\nSell iron ore to the blacksmith. With enough of it, they can make weapons and armor."
+	town_message += "\nThe iron mines are open to you. Press %s to go to the valley." % Ui.key("valley")
+	_enter("town", "")
+
+
+## The town's gold is stolen some night after the iron mines are won. The news comes from a guest at the tavern.
+func gold_is_missing() -> bool:
+	return "iron_mines" in quests_won and not heard_of_gold and town.has_open("tavern")
+
+
+func hear_of_hoard() -> void:
+	heard_of_gold = true
+	town_message += "\nThe Bone King's Hoard is open to you. Press %s to go to the valley." % Ui.key("valley")
 	_enter("town", "")
 
 
@@ -568,14 +588,15 @@ func _come_back(words: String) -> void:
 		_enter("town", words)
 
 
-## The lord comes once, on the morning after there is an open inn and a boss in the dungeon. Laura is with the hero in that
-## cutscene, so it also waits until she is home.
+## The lord comes once, on the morning after there is an open inn and a boss in the dungeon. In the story that is after
+## the town has its gold back.
 func lord_is_coming() -> bool:
-	return not town.lord_visited and laura_home and town.has_open("inn") and layout.things.values().any(DungeonLayout.is_boss)
+	return not town.lord_visited and "bone_hoard" in quests_won and town.has_open("inn") and layout.things.values().any(DungeonLayout.is_boss)
 
 
 func see_off_lord() -> void:
 	town.lord_visited = true
+	unlock(Valley.AFTER_LORD)
 	_enter("town", "")
 
 
@@ -619,6 +640,7 @@ func die_in_dungeon(lost: int) -> void:
 
 func sleep() -> void:
 	day += 1
+	unlock(Valley.SECOND_NIGHT)
 	today = FRESH_DAY.duplicate(true)
 	town_message = ""
 	var earned := interest()
@@ -631,6 +653,80 @@ func sleep() -> void:
 		town_message += "\n" + ("\n".join(sales) if sales.size() <= 2 else "%d adventurers sold things to the store." % sales.size())
 	reverie += nightly_reverie()
 	_enter("dream", "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE])
+
+
+# --- What he can dream of ----------------------------------------------------
+
+func is_unlocked(kind: String) -> bool:
+	return kind in unlocked
+
+
+func unlock(kinds: Array) -> void:
+	for kind: String in kinds:
+		if not kind in unlocked:
+			unlocked.append(kind)
+
+
+## Saves from before the quests could place nearly everything. What such a save has in its dungeon, or has beaten there,
+## it can still place. The rest comes with the quests.
+func _recall_unlocked(data: Dictionary) -> void:
+	if data.has("unlocked"):
+		unlocked = data.unlocked
+		quests_won = data.quests_won
+		heard_of_gold = data.heard_of_gold
+		return
+	if day > 1:
+		unlock(Valley.SECOND_NIGHT)
+	if data.get("laura_home", false):
+		quests_won.append("burning_town")
+		unlock(Valley.QUESTS.burning_town.unlocks)
+	if data.get("town", {}).get("lord_visited", false):
+		unlock(Valley.AFTER_LORD)
+	var known: Array = data.get("absorbed", []) + data.get("bosses_beaten", []).filter(func(kind: String): return kind != "cinderbone")
+	if int(data.version) >= 3: # Before that, dungeons were made of rooms.
+		known += data.dungeon.things.map(func(thing: Array): return thing[2])
+	unlock(known.filter(func(kind: String): return DungeonLayout.MONSTERS.has(kind) or kind in Valley.SECOND_NIGHT))
+
+
+# --- The valley --------------------------------------------------------------
+
+## The way there is known once he has seen the town burning.
+func valley_is_open() -> bool:
+	return saw_fire or burning_town_is_beaten()
+
+
+func go_to_valley(quest: String) -> void:
+	if quest == "burning_town":
+		go_to_burning_town()
+		return
+	_start_run()
+	save_game()
+	change_scene(Valley.QUESTS[quest].scene)
+
+
+## Brings him home with whatever it pays. From now on he can dream its boss, and those who served it.
+func win_quest(id: String) -> void:
+	var quest: Dictionary = Valley.QUESTS[id]
+	if not id in quests_won:
+		quests_won.append(id)
+		unlock(quest.unlocks)
+		money += quest.get("pays", 0)
+		ore += quest.get("ore", 0)
+		if quest.has("pays"):
+			town_message = "The town has its gold back, and your share is %s." % Money.text(quest.pays)
+		if quest.has("ore"):
+			town_message = "You bring %d iron ore home for the blacksmith." % quest.ore
+	return_from_valley()
+
+
+## He comes back as fit as he went, and can try again as often as he likes.
+func return_from_valley(beaten_back := false) -> void:
+	from_cave = false
+	from_south = true
+	hero_died = false
+	if beaten_back:
+		town_message = "You were beaten back. Try again when you are ready."
+	_enter("town", "")
 
 
 # --- The burning town, down the path to the south ----------------------------
@@ -669,18 +765,7 @@ func rescue_laura() -> void:
 func bring_laura_home() -> void:
 	laura_home = true
 	town.laura_saved = true
-	town_message = "Boss monsters can be placed in your dungeon now."
-	return_from_burning_town()
-
-
-## He comes back up the path as fit as he went down it, and can try again as often as he likes.
-func return_from_burning_town(beaten_back := false) -> void:
-	from_cave = false
-	from_south = true
-	hero_died = false
-	if beaten_back:
-		town_message = "You were beaten back. Take the path again when you are ready."
-	_enter("town", "")
+	win_quest("burning_town")
 
 
 func go_inside(building: String) -> void:
@@ -749,6 +834,7 @@ func save_game() -> bool:
 		"store_opened": store_opened, "ore": ore, "offered": offered, "absorbed": absorbed, "skills": skills,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
 		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home,
+		"unlocked": unlocked, "quests_won": quests_won, "heard_of_gold": heard_of_gold,
 		"beat_own_boss": beat_own_boss, "met_edric": met_edric,
 		"allies": allies, "company": company,
 	}))
@@ -760,6 +846,7 @@ func load_game(path := save_path) -> bool:
 		return false
 	_reset()
 	day = int(data.day)
+	_recall_unlocked(data)
 	if not data.has("money"):
 		_count_in_copper(data)
 	money = int(data.money)
