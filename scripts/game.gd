@@ -21,6 +21,8 @@ const DAMAGE_PER_LEVEL := 1
 const POTION_COST := 150
 const POTION_HEALS := 40
 const BREWING_HEALS := 25
+const INTEREST_PERCENT := 2 # What the bank adds each night to what he keeps there,
+const MOST_INTEREST := 5 * Money.SILVER # up to this much.
 const SHRINE_REVERIE := 10
 const SAVE_VERSION := 5
 const PACK_SLOTS := 27
@@ -34,6 +36,7 @@ var save_path := "user://save.json"
 
 var day := 1
 var money := 0 # What he carries, in copper. See money.gd.
+var banked := 0 # What he keeps in the bank. Only what he carries can be spent.
 var reverie := FIRST_NIGHT_REVERIE
 var level := 1
 var xp := 0 # Toward the next level.
@@ -353,11 +356,33 @@ func _start_run() -> void:
 	found_this_run = []
 
 
+# --- The bank ----------------------------------------------------------------
+
+func deposit(amount: int) -> void:
+	var moved := clampi(amount, 0, money)
+	money -= moved
+	banked += moved
+	save_game()
+
+
+func withdraw(amount: int) -> void:
+	var moved := clampi(amount, 0, banked)
+	banked -= moved
+	money += moved
+	save_game()
+
+
+## What the bank will add tonight.
+func interest() -> int:
+	return mini(banked * INTEREST_PERCENT / 100, MOST_INTEREST) if town.is_working("bank") else 0
+
+
 # --- The loop: dream -> town, in and out of the dungeon -> dream -------------------------------
 
 func _reset() -> void:
 	day = 1
 	money = 0
+	banked = 0
 	reverie = FIRST_NIGHT_REVERIE
 	level = 1
 	xp = 0
@@ -460,6 +485,10 @@ func die_in_dungeon(lost: int) -> void:
 func sleep() -> void:
 	day += 1
 	today = FRESH_DAY.duplicate(true)
+	var earned := interest()
+	banked += earned
+	if earned > 0:
+		town_message += "\nThe bank added %s to your savings." % Money.text(earned)
 	money += town.new_day()
 	var sales := GeneralStore.open_day(town, shelves, level, _rng)
 	town_message = "" if sales.is_empty() else "\n" + ("\n".join(sales) if sales.size() <= 2 else "%d adventurers sold things to the store." % sales.size())
@@ -577,7 +606,7 @@ func save_game() -> void:
 		push_warning("Could not save: %s" % error_string(FileAccess.get_open_error()))
 		return
 	file.store_string(JSON.stringify({
-		"version": SAVE_VERSION, "phase": phase, "day": day, "money": money, "reverie": reverie,
+		"version": SAVE_VERSION, "phase": phase, "day": day, "money": money, "banked": banked, "reverie": reverie,
 		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
 		"worn": worn, "pack": pack.to_data(), "treasury": treasury.to_data(), "shelves": shelves.to_data(),
 		"store_opened": store_opened, "offered": offered, "skills": skills,
@@ -601,6 +630,7 @@ func load_game() -> bool:
 	if not data.has("money"):
 		_count_in_copper(data)
 	money = int(data.money)
+	banked = int(data.get("banked", 0))
 	if int(data.version) < 2:
 		# The first version had a square-grid dungeon and a fixed house plot. Neither fits the
 		# new maps, so pay the house back and start both afresh.

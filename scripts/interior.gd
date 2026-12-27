@@ -19,6 +19,7 @@ var _smithy := Smithy.new()
 var _guild := GuildPanel.new()
 var _store := StorePanel.new()
 var _treasury := StashPanel.new()
+var _bank := BankPanel.new()
 var _busy := false
 
 @onready var _hud: Hud = $Hud
@@ -48,10 +49,13 @@ func _ready() -> void:
 		panel.closed.connect(_let_go)
 		panel.closed.connect(_show_money)
 		panel.closed.connect(Game.save_game)
+	add_child(_bank)
 	_talk.closed.connect(_let_go)
 	_smithy.closed.connect(_let_go)
 	_guild.closed.connect(_let_go)
 	_guild.closed.connect(_show_money)
+	_bank.closed.connect(_let_go)
+	_bank.closed.connect(_show_money)
 	_add_spot(room.door(), "Leave", _leave)
 	_fill()
 	_show_money()
@@ -128,8 +132,8 @@ func _fill() -> void:
 		_add_spot(room.things.bed, "Sleep until night", _sleep)
 	if room.things.has("chest"):
 		_add_spot(room.things.chest, "Look through your things", Game.sheet.open)
-	if room.things.has("vault"):
-		_add_spot(room.things.vault, "Open the treasury", _open_treasury)
+	if room.things.has("hoard"):
+		_add_spot(room.things.hoard, "Open the treasury", _open_treasury)
 	if room.things.has("shelves"):
 		_add_spot(room.things.shelves, "See what is for sale", _shop)
 	if room.things.has("book"):
@@ -138,6 +142,8 @@ func _fill() -> void:
 		_add_spot(room.things.board, "Read the notice board", _read_board)
 	if room.things.has("roster"):
 		_add_spot(room.things.roster, "Choose your allies", _choose_allies)
+	if room.things.has("vault"):
+		_add_spot(room.things.vault, "Look at the vault", _look_at_vault)
 	if room.things.has("candles"):
 		_add_spot(room.things.candles, "Light a candle", _light_candle)
 
@@ -156,7 +162,7 @@ func _guests() -> Array:
 
 
 func _who_runs_it() -> Dictionary:
-	var job: String = {"blacksmith": "smith", "tavern": "keeper", "church": "priest", "store": "shopkeeper"}[_kind]
+	var job: String = {"blacksmith": "smith", "tavern": "keeper", "church": "priest", "store": "shopkeeper", "bank": "banker"}[_kind]
 	var them: Array = Game.town.people_with(job)
 	return them[0] if not them.is_empty() else Townsfolk.create(0, job, Game.inside, [])
 
@@ -210,6 +216,7 @@ func _talk_to(person: Dictionary) -> void:
 		"smith": _talk_to_smith(person)
 		"keeper": _talk_to_keeper(person)
 		"shopkeeper": _say(person, "Everything here came out of somebody's bad day. Buy it, and make it somebody else's." if Game.offered.size() <= Items.FIRST_OFFERINGS.size() else "They say things you buy here turn up again under the hill. I don't ask. I count.", [["Buy or sell", _shop]])
+		"banker": _talk_to_banker(person)
 		"priest": _say(person, "Your dead walk below, and still you go down to them. If the dark takes you once, I will ask it to give you back." if Game.deaths == 0 else "The dark has had you %s now. While these doors are open, it must let go of you once each day." % _times(Game.deaths), [])
 		"adventurer": _talk_to_adventurer(person)
 		_:
@@ -247,6 +254,18 @@ func _open_treasury() -> void:
 	_hold()
 	Sfx.play("chest")
 	_treasury.open()
+
+
+func _talk_to_banker(person: Dictionary) -> void:
+	var words := "Coin in a pocket is only waiting to fall out. Leave some with me, and there will be a little more of it each morning."
+	if Game.banked > 0:
+		words = "Your savings stand at %s. I counted them myself, twice." % Money.text(Game.banked)
+	_say(person, words, [["Put in or take out money", _use_bank]])
+
+
+func _use_bank() -> void:
+	_talk.visible = false
+	_bank.open()
 
 
 func _talk_to_keeper(person: Dictionary, words := "") -> void:
@@ -363,6 +382,10 @@ func _read_board() -> void:
 	lines.append("Monsters slain: %d.  Bosses beaten: %d of %d" % [Game.slain, Game.bosses_beaten.size(), DungeonLayout.MONSTERS.keys().filter(DungeonLayout.is_boss).size()])
 	lines.append("The guild pays its members in dreams: +1 %s for each kill." % Game.REVERIE)
 	_hud.say("\n".join(lines), 6.0)
+
+
+func _look_at_vault() -> void:
+	_hud.say("Three locks, and only the banker has the keys. %s in there is yours." % Money.text(Game.banked) if Game.banked > 0 else "Three locks, and only the banker has the keys. Nothing in there is yours yet.", 5.0)
 
 
 func _choose_allies(id := "") -> void:

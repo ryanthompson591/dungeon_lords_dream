@@ -7,8 +7,9 @@ A small 3D action game made with [Godot 4.8](https://godotengine.org/download).
 1. **Dream:** dig tunnels outward from the cave mouth, tile by tile, and place monsters, chests and doors in them. Everything
    costs Reverie, and erasing gives it back.
 2. **Wake** in town. It starts as a campfire. Lay roads and put up buildings, each of which helps the hero.
-3. **Crawl:** walk into the cave and fight through that exact dungeon. Each kill adds coins to every chest. Opening one
-   takes it all and empties the rest until you kill something else. Chests sometimes hold gear or a potion too.
+3. **Crawl:** walk into the cave and fight through that exact dungeon. Each kill adds coins to every chest and fills the
+   loot bar. Opening a chest takes the coins and empties the bar until you kill something else. The fuller the bar, the
+   likelier a chest is to hold an item too, and the better it can be.
 4. **Come and go:** leave with what you found and go back in as often as you like. The dead stay dead and wounds stay with
    you until you sleep. Die, and you lose what you found on that trip and must sleep before trying again.
 5. **Sleep** and dream again, with enough new Reverie for about 15 tunnels, 2 monsters and a chest. Each level gained
@@ -60,6 +61,15 @@ Every open building can be entered (E at its door). The blacksmith upgrades weap
 The tavern has adventurers to meet, each with a story told a part a day, or sooner over a drink. You can sleep in your
 own house or at the inn. At the adventurers guild he recruits allies.
 
+## Items
+
+He carries things in a pack, as much as his strength allows. What he wears weighs nothing. Chests, the altar, the store and the
+treasury all work the same way: drag things between their slots and the pack. Shift-click sends a stack across, and right-click one.
+
+Only what has been sacrificed on the altar inside the cave mouth can turn up in chests, besides a sword, a round shield and
+padded leather. Adventurers who live in town sell things to the general store most days, where he can buy them to sacrifice.
+What he puts in the treasury is safe there, and weighs nothing on him.
+
 ## Allies
 
 From level 10 one ally can follow him into the dungeon and the burning town, two from level 30 and three from level 50. A healer
@@ -69,7 +79,11 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
 ## Where to change things
 
 - `scripts/money.gd`: copper, silver and gold. Every price is one number, counted in copper.
-- `scripts/items.gd`: every weapon, shield and charm. A new line here can turn up in chests.
+- `scripts/bank_panel.gd`: putting money in the bank and taking it out.
+- `scripts/items.gd`: every item, its weight and price, and what the loot bar does. A new gear or treasure line here can be sold by
+  adventurers, and needs a picture in `assets/items`: see `tools/art/treasures.py` and `tools/art/item_icons.gd`.
+- `scripts/stash.gd`: how stacks of items move. `scripts/stash_panel.gd` is the screen for it, and `chest_panel.gd`, `altar_panel.gd` and
+  `store_panel.gd` are its variations. `scripts/general_store.gd`: how often adventurers sell, and what.
 - `scripts/skills.gd`: every skill and spell, the level each comes at, and its numbers. `scripts/hero.gd` plays them out.
 - `scripts/adventurers.gd`: the named adventurers, their stories, advice and gifts.
 - `scripts/allies.gd`: how many allies he may take, what each kind does, and what their training and gear cost and add. `scripts/ally.gd`
@@ -100,7 +114,7 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, bosses, duels, newfoes, land, people, indoors, skills, gifted, allies, ally_fights
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, things, bosses, duels, newfoes, land, people, indoors, skills, gifted, allies, ally_fights
 ```
 
 ## Art

@@ -16,6 +16,7 @@ func _ready() -> void:
 	_check_skills()
 	_check_allies()
 	_check_money()
+	_check_bank()
 	_check_saving()
 	print("RULES: ", "PASS" if _failed == 0 else "%d FAILED" % _failed)
 	get_tree().quit(mini(_failed, 1))
@@ -237,7 +238,7 @@ func _check_unlocks() -> void:
 	t.build("tavern", fire + Vector2i(3, 1))
 	t.build("blacksmith", fire + Vector2i(5, 1))
 	t.settle(9)
-	check(t.unlock() == ["treasury"] and "burning town" in TownTech.missing("inn", t), "an open tavern and more residents unlock the treasury, and not the inn")
+	check(t.unlock() == ["treasury", "bank"] and "burning town" in TownTech.missing("inn", t), "an open tavern and more residents unlock the treasury and the bank, and not the inn")
 	t.laura_saved = true
 	check(TownLayout.from_data(t.to_data()).laura_saved and t.unlock() == ["inn"], "saving Laura does")
 	t.build("house", fire + Vector2i(7, 1))
@@ -439,7 +440,7 @@ func _check_store() -> void:
 	Game.town.buildings["store"] = TownLayout.CAMPFIRE + Vector2i(1, 1)
 	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
 	var news := GeneralStore.open_day(Game.town, Game.shelves, 1, rng)
-	check(news.size() == 1 and news[0].begins_with("Wren sold the store a") and not Game.shelves.is_empty(), "an adventurer who has just come sells something")
+	check(news.size() == 1 and news[0].begins_with("Wren sold the store ") and not Game.shelves.is_empty(), "an adventurer who has just come sells something")
 	Game.town.arrived = []
 	for i in 200:
 		GeneralStore.open_day(Game.town, Game.shelves, 20, rng)
@@ -450,6 +451,30 @@ func _check_store() -> void:
 	check(GeneralStore.buy(0) == "" and Game.money == 80 and Game.pack.count("candlestick") == 1 and Game.shelves.count("candlestick") == 1, "buying costs its price")
 	check(GeneralStore.buy(0) != "" and Game.money == 80, "and he needs the money")
 	check(GeneralStore.sell(Game.pack.find("candlestick"), 1) == "" and Game.money == 240 and Game.shelves.count("candlestick") == 2, "selling pays half")
+
+
+func _check_bank() -> void:
+	Game.save_path = "user://rules_test.json"
+	Game._reset()
+	Game.phase = "town"
+	Game.money = 12000
+	Game.deposit(10000)
+	check(Game.money == 2000 and Game.banked == 10000, "money goes into the bank")
+	check(Game.interest() == 0, "which adds nothing while no bank is open")
+	var fire := TownLayout.CAMPFIRE
+	Game.town.roads[fire + Vector2i(1, 0)] = true
+	Game.town.buildings["bank"] = fire + Vector2i(2, 0)
+	check(Game.interest() == 200, "an open one adds 2% a night")
+	Game._reset()
+	check(Game.load_game() and Game.banked == 10000, "savings survive saving")
+	Game.withdraw(99999)
+	check(Game.money == 12000 and Game.banked == 0, "he can't take out more than he has")
+	Game.deposit(99999)
+	check(Game.money == 0 and Game.banked == 12000, "or put in more than he carries")
+	Game.town.roads[fire + Vector2i(1, 0)] = true
+	Game.town.buildings["bank"] = fire + Vector2i(2, 0)
+	Game.banked = 1000000
+	check(Game.interest() == Game.MOST_INTEREST, "there is a most it adds")
 	Game._reset()
 
 

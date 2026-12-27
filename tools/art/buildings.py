@@ -757,6 +757,35 @@ def guild():
     ], 7.4
 
 
+def bank():
+    """Low, thick and barred, with a gold coin as big as a cartwheel over the door."""
+    hall = Stones((0, 1.60, -.30), (2.20, 1.70, 1.75), .40, .74, 151)
+    roof = Roof((0, 3.10, -.30), 1.90, 2.45, 2.15, 90, sag=.08, seed=152, moss=.35)
+    pillars = [Stones((s * 1.12, 1.35, 2.25), (.25, 1.35, .25), .45, .60, 153 + s, True, taper=.12, moss=.3) for s in (-1, 1)]
+    porch = lambda p: np.minimum(box(p - vec(0, 2.78, 1.95), (1.60, .15, .62), .04), box(p - vec(0, 2.98, 1.92), (1.72, .06, .70), .03)) + .02 * noise(p, 3, 156)
+    ends = lambda p: np.minimum.reduce([box(p - vec(s * 1.12, y, 2.25), (.34, .09, .32), .03) for s in (-1, 1) for y in (.16, 2.58)]) + .015 * noise(p, 4, 157)
+    steps = lambda p: np.minimum(box(p - vec(0, .02, 2.10), (1.65, .10, .72), .04), box(p - vec(0, .10, 1.95), (1.50, .10, .55), .04)) + .02 * noise(p, 3, 158)
+
+    def coin(p):
+        q = p - vec(0, 4.02, 1.62)
+        r = np.hypot(q[:, 0], q[:, 1])
+        d = np.maximum(r - .52, np.abs(q[:, 2]) - .07 - .035 * smoothstep(.40, .44, r))
+        return np.maximum(d, -np.maximum(np.abs(q[:, 0]), np.abs(q[:, 1])) + .13) * .85
+    return crooked(159, (0, .006), .05), [
+        hall.piece("716d66"), *[x.piece("8a857a") for x in pillars], roof.piece("3a4a58"),
+        gable((0, 3.10, -.30), 2.2, 1.70, 1.80, "8d8468"),
+        Piece(beams(((-2.1, 3.12, 1.54), (0, 4.78, 1.54)), ((2.1, 3.12, 1.54), (0, 4.78, 1.54)), ((-2.1, 3.16, 1.54), (2.1, 3.16, 1.54)), w=.10), DARK, wood),
+        Piece(porch, "8a857a", mossy(.3)), Piece(ends, "8a857a", mossy(.2)), Piece(steps, "716d66", mossy(.4)),
+        Piece(coin, "d0a03a", rusty_(.12), .38, .8),
+        *door((0, .05, 1.50), wide=.66, tall=2.25, color="3d2c22", stone=True),
+        *[w for s in (-1, 1) for w in window((s * 1.72, 1.62, 1.48), 0, .27, .48, bars=(3, 1), color=IRON)],
+        *[w for s in (-1, 1) for z in (-1.2, .3) for w in window((s * 2.23, 1.75, z), s * 90, .26, .36, bars=(3, 0), color=IRON)],
+        *[x for s in (-1, 1) for x in lantern((s * .78, 2.28, 2.20))],
+        *chimney((1.25, 2.9, -1.35), .34, 5.25, 160),
+        *crate((-2.35, 0, 2.15), .30, 12), *barrel((2.30, 0, 2.10), .30, .78),
+    ], 5.4
+
+
 def banner(at):
     x, y, z = at
 
@@ -1023,7 +1052,7 @@ BUILDINGS = {
     "house": (house, (3.0, 3.0), 11000, 2048, .042), "cottage": (cottage, (2.8, 2.8), 9000, 2048, .042), "blacksmith": (blacksmith, (3.1, 3.0), 12000, 2048, .044),
     "tavern": (tavern, (3.1, 3.1), 13000, 2048, .046), "inn": (inn, (3.2, 3.1), 13000, 2048, .046), "church": (church, (3.1, 3.0), 12000, 2048, .050),
     "store": (store, (3.1, 3.0), 12000, 2048, .044), "treasury": (treasury, (3.1, 3.1), 12000, 2048, .046), "altar": (altar, (1.1, .8), 4000, 1024, .014),
-    "guild": (guild, (3.3, 3.1), 13000, 2048, .048), "cave": (cave, (5.8, 6.2), 11000, 2048, .060), "campfire": (campfire, (1.3, 1.3), 1800, 512, .022),
+    "guild": (guild, (3.3, 3.1), 13000, 2048, .048), "bank": (bank, (3.1, 3.1), 12000, 2048, .046), "cave": (cave, (5.8, 6.2), 11000, 2048, .060), "campfire": (campfire, (1.3, 1.3), 1800, 512, .022),
     "fountain": (fountain, (1.3, 1.3), 5000, 1024, .022), "bench": (bench, (1.1, .6), 1800, 512, .014), "sign": (signpost, (1.2, .4), 1400, 512, .014),
 }
 

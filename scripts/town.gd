@@ -351,6 +351,8 @@ func _erase(complain := true) -> void:
 	var kind := town.building_at(cursor)
 	if kind != "":
 		Game.money += town.demolish(kind)
+		if kind == "bank": # His savings come back with it.
+			Game.withdraw(Game.banked)
 	elif town.roads.erase(cursor):
 		Game.money += TownLayout.ROAD_COST
 	elif town.decorations.has(cursor):

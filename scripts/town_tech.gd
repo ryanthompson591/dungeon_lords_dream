@@ -16,6 +16,7 @@ const ALL := {
 	"market": {"name": "Market day", "after": "signposts", "cost": 1400, "people": 6, "at": Vector2i(3, 1), "does": "Everyone pays twice the tax."},
 	"brewing": {"name": "Strong brews", "after": "market", "cost": 2400, "people": 12, "at": Vector2i(4, 1), "does": "Potions heal 25 more."},
 	"store": {"after": "", "people": 3, "at": Vector2i(0, 2)},
+	"bank": {"after": "cottage", "people": 4, "at": Vector2i(1, 2)},
 	"inn": {"after": "", "people": 0, "waits_for": "laura_saved", "story": "Needs the burning town beaten. The path south opens at level 5, once you have a house.", "at": Vector2i(2, 2)},
 	"guild": {"after": "inn", "people": 0, "waits_for": "lord_visited", "story": "Needs a boss in your dungeon, and the burning town beaten. Then sleep.", "at": Vector2i(3, 2)},
 	"blacksmith": {"after": "cottage", "people": 3, "at": Vector2i(1, 3)},
