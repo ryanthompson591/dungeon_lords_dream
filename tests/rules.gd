@@ -562,7 +562,7 @@ func _check_starts() -> void:
 		var town := TownLayout.new()
 		town.unlocked = Game.town.unlocked
 		for key: String in Game.town.buildings:
-			wrong.append(town.why_not_building(TownLayout.kind_of(key), Game.town.buildings[key], 9999))
+			wrong.append(town.why_not_building(TownLayout.kind_of(key), Game.town.buildings[key], 99990))
 			town.build(TownLayout.kind_of(key), Game.town.buildings[key])
 		for tile: Vector2i in Game.town.roads:
 			wrong.append(town.why_not_road(tile, 9999))

@@ -1,6 +1,6 @@
 class_name StoryStarts
 ## Ready-made games that begin partway through the story. Each step adds to all the steps before it.
-##   dig: tunnels, and place: what stands in them, both counted from the cave mouth.
+##   money: in copper.   dig: tunnels, and place: what stands in them, both counted from the cave mouth.
 ##   roads and build: counted from the campfire.   skills: everything bought so far.
 ##   levels: what buildings have been raised to.
 ## The rules test checks that a player could have built each of them.
