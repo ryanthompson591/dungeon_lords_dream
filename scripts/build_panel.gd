@@ -18,7 +18,7 @@ var _tab := BUILDINGS
 var _prices := {}
 var _keys := {}
 var _town: TownLayout
-var _gold := 0
+var _money := 0
 var _more := Ui.label("More unlock\nas the town\ngrows", 16, Color("a99fc8"))
 var _hint := Ui.label("", 22, Color("ffb3a8"))
 var _tip := Ui.label("", 20)
@@ -109,14 +109,14 @@ func _is_known(tool: String) -> bool:
 ## Opens a tab and picks up the first thing on it.
 func _open_tab(tab: String) -> void:
 	_tab = tab
-	refresh(_town, _gold)
+	refresh(_town, _money)
 	chosen.emit(tools()[1])
 
 
 ## Shows what is unlocked, updates prices, and dims whatever can't be bought now.
-func refresh(town: TownLayout, gold: int) -> void:
+func refresh(town: TownLayout, money: int) -> void:
 	_town = town
-	_gold = gold
+	_money = money
 	Ui.show_choice(tabs, _tab)
 	_more.visible = _tab == BUILDINGS and town.unlocked.size() < TownLayout.BUILDINGS.size()
 	for tool: String in buttons:
@@ -132,9 +132,9 @@ func refresh(town: TownLayout, gold: int) -> void:
 		elif tool != "erase":
 			price = town.cost_of(tool)
 			built = town.buildings.has(tool) and not TownLayout.BUILDINGS[tool].has("many")
-		_prices[tool].text = "Built" if built else ("Refund" if tool == "erase" else "%d gold" % price)
-		_prices[tool].add_theme_color_override("font_color", Color("8fd08a") if built else (Ui.GOLD if gold >= price else Color("ff8f80")))
-		buttons[tool].get_child(0).modulate = Color(1, 1, 1, 0.5) if built or gold < price else Color.WHITE
+		_prices[tool].text = "Built" if built else ("Refund" if tool == "erase" else Money.short(price))
+		_prices[tool].add_theme_color_override("font_color", Color("8fd08a") if built else (Ui.GOLD if money >= price else Color("ff8f80")))
+		buttons[tool].get_child(0).modulate = Color(1, 1, 1, 0.5) if built or money < price else Color.WHITE
 
 
 func choose(tool: String, tip: String) -> void:

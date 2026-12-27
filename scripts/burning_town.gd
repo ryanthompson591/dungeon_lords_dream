@@ -22,7 +22,7 @@ func _ready() -> void:
 	_camera.snap()
 	_camera.aim()
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
-		m.worth.chest_gold = 0
+		m.worth.coins = 0
 		m.worth.danger = 0
 		if not m is Boss:
 			m.worth.reverie = 0

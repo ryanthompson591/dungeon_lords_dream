@@ -7,7 +7,7 @@ A small 3D action game made with [Godot 4.8](https://godotengine.org/download).
 1. **Dream:** dig tunnels outward from the cave mouth, tile by tile, and place monsters, chests and doors in them. Everything
    costs Reverie, and erasing gives it back.
 2. **Wake** in town. It starts as a campfire. Lay roads and put up buildings, each of which helps the hero.
-3. **Crawl:** walk into the cave and fight through that exact dungeon. Each kill adds gold to every chest. Opening one
+3. **Crawl:** walk into the cave and fight through that exact dungeon. Each kill adds coins to every chest. Opening one
    takes it all and empties the rest until you kill something else. Chests sometimes hold gear or a potion too.
 4. **Come and go:** leave with what you found and go back in as often as you like. The dead stay dead and wounds stay with
    you until you sleep. Die, and you lose what you found on that trip and must sleep before trying again.
@@ -68,6 +68,7 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
 
 ## Where to change things
 
+- `scripts/money.gd`: copper, silver and gold. Every price is one number, counted in copper.
 - `scripts/items.gd`: every weapon, shield and charm. A new line here can turn up in chests.
 - `scripts/skills.gd`: every skill and spell, the level each comes at, and its numbers. `scripts/hero.gd` plays them out.
 - `scripts/adventurers.gd`: the named adventurers, their stories, advice and gifts.

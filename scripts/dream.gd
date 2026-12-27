@@ -93,7 +93,7 @@ func choose_tool(which: String) -> void:
 	match tool:
 		DIG: _tip.text = "Click or drag to dig. Dig side by side for wider halls.   Right-click: erase   Wheel: zoom   Middle-drag: move"
 		ERASE: _tip.text = "Click or drag to erase. You get all the %s back." % Game.REVERIE
-		DungeonLayout.CHEST: _tip.text = "Kills fill every chest with gold. Opening one empties them all, so each is a chance to cash in."
+		DungeonLayout.CHEST: _tip.text = "Kills fill every chest with coins. Opening one empties them all, so each is a chance to cash in."
 		DungeonLayout.DOOR: _tip.text = "Only the hero can open a door. Monsters behind it wait until he does, and then it stays open."
 		_: _show_monster_tip()
 	_paint()
@@ -114,7 +114,7 @@ func _show_monster_tip() -> void:
 	var where := "Depth %d: " % depth if _steps.has(cursor) else ""
 	var pack: int = it.get("pack", 1)
 	var need := "  Needs a 3 by 3 hall." if DungeonLayout.is_boss(tool) else ""
-	_tip.text = "%s%s. %s  Adds %d gold to the chests, %d experience.%s" % [where, it.name, it.does, roundi(it.chest_gold * worth) * pack, roundi(it.xp * worth) * pack, need]
+	_tip.text = "%s%s. %s  Adds %s to the chests, %d experience.%s" % [where, it.name, it.does, Money.text(roundi(it.coins * worth) * pack), roundi(it.xp * worth) * pack, need]
 
 
 func use_tool() -> void:

@@ -20,7 +20,7 @@ const ALL := {
 	"leather": {"name": "Padded leather", "slot": "armor", "tier": 1, "protection": 0.12, "outfit": "leather"},
 	"chain": {"name": "Chainmail", "slot": "armor", "tier": 2, "protection": 0.22, "outfit": "chain"},
 	"plate": {"name": "Knight's plate", "slot": "armor", "tier": 3, "protection": 0.32, "outfit": "plate"},
-	"lucky_coin": {"name": "Lucky coin", "slot": "charm", "tier": 1, "gold_bonus": 0.25, "text": "Take 25% more gold from chests"},
+	"lucky_coin": {"name": "Lucky coin", "slot": "charm", "tier": 1, "gold_bonus": 0.25, "text": "Take 25% more coins from chests"},
 	"swift_boots": {"name": "Swift boots", "slot": "charm", "tier": 1, "speed_bonus": 0.15, "text": "Move 15% faster"},
 	"vigor_ring": {"name": "Ring of vigor", "slot": "charm", "tier": 2, "hitpoints": 25, "text": "+25 hitpoints"},
 	"dream_shard": {"name": "Dream shard", "slot": "charm", "tier": 2, "chest_reverie": 2, "text": "+2 Reverie from each chest"},
@@ -29,11 +29,11 @@ const ALL := {
 ## What the blacksmith can do for each kind of gear: how much one upgrade adds, the price of the first (the
 ## second costs twice that, and so on) and how many it can take.
 const UPGRADES := {
-	"weapon": {"adds": 5, "cost": 40, "most": 3},
-	"shield": {"adds": 1, "cost": 70, "most": 2},
-	"armor": {"adds": 0.04, "cost": 50, "most": 3},
+	"weapon": {"adds": 5, "cost": 400, "most": 3},
+	"shield": {"adds": 1, "cost": 700, "most": 2},
+	"armor": {"adds": 0.04, "cost": 500, "most": 3},
 }
-const PRICES: Array[int] = [0, 20, 45, 90] # What the blacksmith pays, by tier.
+const PRICES: Array[int] = [0, 200, 450, 900] # What the blacksmith pays, by tier.
 
 const TIER_2_DANGER := 5
 const TIER_3_DANGER := 12
@@ -53,7 +53,7 @@ static func describe(id: String, upgrades := 0) -> String:
 	return it.text
 
 
-## What a chest holds besides gold: an item id, "potion" or "". The danger slain since a chest was
+## What a chest holds besides coins: an item id, "potion" or "". The danger slain since a chest was
 ## last opened raises the odds and quality, so holding out for one big chest pays off.
 static func roll(owned: Array, danger_slain: int, rng: RandomNumberGenerator) -> String:
 	var first_find := owned.size() <= 1

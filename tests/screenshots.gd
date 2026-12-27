@@ -31,7 +31,7 @@ func _run(out: String, screen: String) -> void:
 		Game.layout.place(screen, Vector2i(15, 5) + off)
 	Game.level = 2
 	Game.xp = 25
-	Game.gold = 340
+	Game.money = 13460
 	Game.gain_item("round_shield")
 	Game.gain_item("sword")
 	Game.gain_item("lucky_coin")
@@ -120,7 +120,7 @@ func _run(out: String, screen: String) -> void:
 			await get_tree().create_timer(1.9).timeout
 		"chest":
 			await _stand(s.chests[0].node.position + Vector3(0, 0, 1.7))
-			s.chest_gold = 74
+			s.chest_coins = 740
 			s._open(s.chests[0])
 			await get_tree().create_timer(0.7).timeout
 		"cleared":

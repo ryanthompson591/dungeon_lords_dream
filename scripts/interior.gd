@@ -1,7 +1,7 @@
 extends Node3D
 ## Inside a building in town. Game.inside says which. The door leads back out.
 
-const DRINK_COST := 5
+const DRINK_COST := 50
 const REACH := 1.9
 const SMALL_TALK := {
 	"villager": ["The children count the lights in your windows at night. They say it scares the cave.", "We came for the land and stayed for the quiet. It is mostly quiet.", "Tax day again? I'm joking. Mostly."],
@@ -44,10 +44,10 @@ func _ready() -> void:
 	_talk.closed.connect(_let_go)
 	_smithy.closed.connect(_let_go)
 	_guild.closed.connect(_let_go)
-	_guild.closed.connect(_show_gold)
+	_guild.closed.connect(_show_money)
 	_add_spot(room.door(), "Leave", _leave)
 	_fill()
-	_show_gold()
+	_show_money()
 	_hud.say(TownLayout.BUILDINGS[_kind].name, 1.5)
 	Music.play("town")
 
@@ -100,8 +100,8 @@ func _let_go() -> void:
 	hero.unlock()
 
 
-func _show_gold() -> void:
-	_hud.set_gold("Day %d\n%d gold" % [Game.day, Game.gold])
+func _show_money() -> void:
+	_hud.show_money(Game.money, "", "Day %d" % Game.day)
 
 
 # --- Who and what is here ----------------------------------------------------
@@ -218,8 +218,8 @@ func _talk_to_smith(person: Dictionary) -> void:
 func _trade() -> void:
 	_talk.visible = false
 	_smithy.open()
-	if not _smithy.closed.is_connected(_show_gold):
-		_smithy.closed.connect(_show_gold)
+	if not _smithy.closed.is_connected(_show_money):
+		_smithy.closed.connect(_show_money)
 
 
 func _talk_to_keeper(person: Dictionary, words := "") -> void:
@@ -227,7 +227,7 @@ func _talk_to_keeper(person: Dictionary, words := "") -> void:
 		words = "Sit anywhere that isn't on fire. What will it be?" if _guests().is_empty() else "Busy tonight. Buy one of them a drink and they'll tell you things. What will it be?"
 	var answers := []
 	if Game.potions < Game.MOST_POTIONS:
-		answers.append(["Buy a potion (%d gold)" % Game.POTION_COST, _buy_potion.bind(person)])
+		answers.append(["Buy a potion (%s)" % Money.text(Game.POTION_COST), _buy_potion.bind(person)])
 	answers.append(["Who is here?", func(): _talk_to_keeper(person, _who_is_here())])
 	_say(person, words, answers)
 
@@ -242,7 +242,7 @@ func _who_is_here() -> String:
 
 func _buy_potion(person: Dictionary) -> void:
 	if not _pay(Game.POTION_COST):
-		_talk_to_keeper(person, "That's %d gold, and you have %d. I don't do credit. Look around you." % [Game.POTION_COST, Game.gold])
+		_talk_to_keeper(person, "That's %s, and you have %s. I don't do credit. Look around you." % [Money.text(Game.POTION_COST), Money.text(Game.money)])
 		return
 	Game.potions += 1
 	Game.save_game()
@@ -250,12 +250,12 @@ func _buy_potion(person: Dictionary) -> void:
 
 
 func _pay(cost: int) -> bool:
-	if Game.gold < cost:
+	if Game.money < cost:
 		Sfx.play("deny")
 		return false
-	Game.gold -= cost
+	Game.money -= cost
 	Sfx.play("coin")
-	_show_gold()
+	_show_money()
 	return true
 
 
@@ -278,7 +278,7 @@ func _talk_to_adventurer(person: Dictionary, words := "") -> void:
 		if known.day < Game.day:
 			answers.append(["Tell me your story" if known.heard == 0 else "Go on with your story", _hear.bind(person)])
 		else:
-			answers.append(["Buy a drink, hear more (%d gold)" % DRINK_COST, _buy_drink.bind(person)])
+			answers.append(["Buy a drink, hear more (%s)" % Money.text(DRINK_COST), _buy_drink.bind(person)])
 	answers.append(["Any advice?", func(): _talk_to_adventurer(person, who.advice)])
 	answers.append(["What do you carry?", func(): _talk_to_adventurer(person, "%s. %s." % [Items.ALL[who.gear].name, Items.describe(who.gear)])])
 	if _kind == "guild" and who.has("ally"):
@@ -311,9 +311,9 @@ func _take_gift(from: String, gift) -> String:
 		Game.potions += 1
 		return "(%s gives you a potion.)" % from
 	var amount: int = gift if gift is int else Game.POTION_COST
-	Game.gold += amount
-	_show_gold()
-	return "(%s gives you %d gold.)" % [from, amount]
+	Game.money += amount
+	_show_money()
+	return "(%s gives you %s.)" % [from, Money.text(amount)]
 
 
 # --- Things to use -----------------------------------------------------------

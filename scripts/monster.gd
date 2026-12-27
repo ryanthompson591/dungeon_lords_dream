@@ -42,7 +42,7 @@ const DAMAGE_PER_DEPTH := 0.12
 var key := "" # The dungeon tile it was placed on, for remembering that it is dead.
 var risen := false # Called up during a fight: worth nothing, and can't be raised again.
 ## What killing it is worth, set by the crawl. Summoned monsters are worth nothing.
-var worth := {"chest_gold": 0, "xp": 0, "danger": 0, "reverie": 0}
+var worth := {"chest_coins": 0, "xp": 0, "danger": 0, "reverie": 0}
 var paths := {} # Tile -> next tile toward the hero, shared by the whole crawl.
 var steps := {} # Tile -> how many tiles from the hero.
 var state := State.DORMANT

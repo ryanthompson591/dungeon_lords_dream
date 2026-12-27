@@ -33,7 +33,7 @@ func open() -> void:
 
 ## Draws the list again, keeping the same button selected where it can.
 func refresh(keep := "") -> void:
-	_gold.text = "%d gold" % Game.gold
+	_purse.amount = Game.money
 	_clear(_rows)
 	for slot in SLOTS:
 		var owned := Game.gear.filter(func(id: String): return Items.ALL[id].slot == slot)
@@ -59,10 +59,10 @@ func _row(id: String) -> Control:
 	row.add_child(about)
 	var adds: float = Items.UPGRADES[slot].adds
 	var gain: String = {"weapon": "+%d damage" % adds, "shield": "+%d block" % adds, "armor": "+%d%% protection" % roundi(adds * 100)}[slot]
-	var up := _button("upgrade_" + id, "Fully upgraded" if done >= most else "Upgrade: %s\n%d gold" % [gain, Game.upgrade_cost(id)], _upgrade.bind(id), 250)
-	up.disabled = done >= most or Game.gold < Game.upgrade_cost(id)
+	var up := _button("upgrade_" + id, "Fully upgraded" if done >= most else "Upgrade: %s\n%s" % [gain, Money.text(Game.upgrade_cost(id))], _upgrade.bind(id), 250)
+	up.disabled = done >= most or Game.money < Game.upgrade_cost(id)
 	row.add_child(up)
-	var sell := _button("sell_" + id, "Not for sale" if not Game.can_sell(id) else ("Press again to sell" if _sure == id else "Sell\n%d gold" % Game.sale_price(id)), _sell.bind(id), 200)
+	var sell := _button("sell_" + id, "Not for sale" if not Game.can_sell(id) else ("Press again to sell" if _sure == id else "Sell\n%s" % Money.text(Game.sale_price(id))), _sell.bind(id), 200)
 	sell.disabled = not Game.can_sell(id)
 	row.add_child(sell)
 	return row
@@ -79,10 +79,10 @@ func _upgrade(id: String) -> void:
 func _sell(id: String) -> void:
 	if _sure != id:
 		_sure = id
-		_said.text = "Sell the %s for %d gold?" % [Items.ALL[id].name.to_lower(), Game.sale_price(id)]
+		_said.text = "Sell the %s for %s?" % [Items.ALL[id].name.to_lower(), Money.text(Game.sale_price(id))]
 	else:
 		_sure = ""
-		_said.text = "Sold for %d gold." % Game.sale_price(id)
+		_said.text = "Sold for %s." % Money.text(Game.sale_price(id))
 		Game.sell(id)
 		Sfx.play("coin")
 	refresh("sell_" + id)
