@@ -24,7 +24,7 @@ const BECOMES := {"journeyman": "master"} # What someone rises to when their hom
 const STAFF: Array[String] = ["smith", "keeper", "shopkeeper", "banker", "priest"]
 const NAMES: Array[String] = [
 	"Alder", "Anselm", "Bertha", "Cedany", "Corwin", "Dagny", "Edda", "Edric", "Elsbeth", "Fenn", "Gisla", "Godwin",
-	"Hale", "Ingram", "Jory", "Kester", "Leofric", "Linnet", "Mabel", "Marrow", "Merek", "Nessa", "Odo",
+	"Hale", "Ingram", "Jory", "Kester", "Leofric", "Linnet", "Luke", "Mabel", "Marrow", "Merek", "Nessa", "Odo",
 	"Petra", "Rowan", "Sable", "Sunniva", "Tamsin", "Thorn", "Ulla", "Wat", "Wilmot", "Ysolt",
 ]
 const SCALE := 1.18
@@ -35,6 +35,11 @@ const SITTING := Vector3(0, -0.88, 0.80)
 ## The job whose words and place on the town screen someone shares.
 static func trade(job: String) -> String:
 	return JOBS[job].get("counts_as", job)
+
+
+## Such as "Luke, apprentice builder".
+static func introduction(person: Dictionary) -> String:
+	return "%s, %s" % [person.name, JOBS[person.job].one]
 
 
 static func create(id: int, job: String, home: String, people: Array) -> Dictionary:

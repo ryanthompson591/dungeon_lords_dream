@@ -114,7 +114,7 @@ static func begin(number: int) -> void:
 		if DungeonLayout.MONSTERS.has(kind) and (not DungeonLayout.is_boss(kind) or kind in Game.bosses_beaten):
 			for id: String in DungeonLayout.MONSTERS[kind].drops: # As if he had sacrificed one of each.
 				Game.offered[id] = 1
-	if Game.town.lord_visited:
+	if Game.beat_own_boss:
 		Game.learn_iron()
 	Game.skills = last.skills.duplicate()
 	for id: String in Game.allies:
@@ -130,6 +130,7 @@ static func begin(number: int) -> void:
 	Game.laura_up = Game.town.lord_visited
 	Game.town.settle(Game.town.places().size())
 	Game.town.unlock()
+	Game.announced = Game.known_to_dungeon()
 	Game.town_message = "%s. %s" % [last.name, last.does]
 	randomize()
 
