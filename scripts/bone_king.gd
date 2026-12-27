@@ -28,7 +28,7 @@ func take_hit(from: Vector3, amount: int, push: float) -> void:
 
 static func _crown() -> Node3D:
 	const POINTS := 7
-	const WIDE := 0.3
+	const WIDE := 0.21
 	var crown := Node3D.new()
 	var gold := StandardMaterial3D.new()
 	gold.albedo_color = Ui.GOLD
@@ -45,10 +45,10 @@ static func _crown() -> Node3D:
 	for i in POINTS:
 		var point := MeshInstance3D.new()
 		point.mesh = PrismMesh.new()
-		point.mesh.size = Vector3(0.16, 0.24, 0.04)
+		point.mesh.size = Vector3(0.12, 0.18, 0.03)
 		point.material_override = gold
-		point.position = Vector3(0, 0.12, WIDE).rotated(Vector3.UP, TAU * i / POINTS)
+		point.position = Vector3(0, 0.09, WIDE).rotated(Vector3.UP, TAU * i / POINTS)
 		point.rotation.y = TAU * i / POINTS
 		crown.add_child(point)
-	crown.position.y = 0.42
+	crown.position.y = 0.36
 	return crown

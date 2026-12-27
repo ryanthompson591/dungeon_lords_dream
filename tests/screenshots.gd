@@ -216,12 +216,12 @@ func _run(out: String, screen: String) -> void:
 			s._go_to_valley()
 			await _seconds(0.5)
 		"mines", "hoard":
-			await _stand(DungeonView.tile_center(QuestMap.corner(s.quest) + (Vector2i(12, 8) if screen == "mines" else Vector2i(10, 19))))
+			await _stand(DungeonView.tile_center(QuestMap.corner(s.quest) + (Vector2i(4, 14) if screen == "mines" else Vector2i(10, 19))))
 			await _seconds(1.5)
 		"mines_boss", "hoard_boss":
 			s.hero.max_hitpoints = 9999
 			s.hero.hitpoints = 9999
-			await _stand(DungeonView.tile_center(QuestMap.corner(s.quest) + Vector2i(12, 2)) + Vector3(-3.5, 0, 4))
+			await _stand(DungeonView.tile_center(QuestMap.corner(s.quest) + Vector2i(12, 3)) + Vector3(-5, 0, 1.5))
 			await _seconds(1.9)
 		"tunnel":
 			await _stand(DungeonView.tile_center(Vector2i(15, 15) + off))

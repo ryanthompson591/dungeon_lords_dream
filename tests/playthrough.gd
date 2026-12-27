@@ -1801,7 +1801,7 @@ func _valley_fights() -> void:
 			var goal := QuestMap.corner(who[0]) + Vector2i(12, 3)
 			var hero: Hero = level.hero
 			await _travel(goal + Vector2i(0, 4), true)
-			if is_instance_valid(level) and hero.hitpoints > 0:
+			if is_instance_valid(level) and get_tree().current_scene == level and hero.hitpoints > 0:
 				met += 1
 				await _travel(goal, true)
 			var health: int = hero.hitpoints if is_instance_valid(hero) else 1

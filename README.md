@@ -25,13 +25,24 @@ Monsters get stronger, and worth more, the further they are from the cave mouth.
 Once the hero has a house and is level 5, a path opens from the campfire to the south edge of the town. It leads to the
 burning town: a level of its own with a boss, Cinderbone, in its square. If he dies or
 leaves, he comes back up the path as fit as he went, and can try again as often as he likes, but every monster is back.
-Bosses can be placed in the dungeon only once it is beaten there. Beating it brings Laura home and unlocks the inn, and the hero won't go back.
+Beating it brings Laura home and unlocks the inn, and the hero won't go back.
+
+At first the dungeon can only hold skeletons, mages and chests, and doors from the second night. The rest comes with the story:
+
+| | Opens | Brings |
+|---|---|---|
+| The burning town | with the path south | Cinderbone, bonelings |
+| The iron mines | when Edric arrives | Bone Captain, and iron ore |
+| The Bone King's Hoard | when the town's gold is stolen, a morning after the mines are won, with a tavern open | Bone King, Bone Guard, ghoul, and 1 gold |
+| The lord's visit | after the hoard is won | warrior and burster, and for now gravecaller, Archmage and Hollow King |
+
+V in town chooses between the quests that are open. They work like the burning town.
 
 The first time the hero comes back from beating a boss in his own dungeon, Edric the smith arrives in a cutscene.
 
 Laura sleeps in the hero's bed at first. Once `Game.laura_up` is set, she stands in the house, walks in the town and can be talked to.
 
-With Laura home, an open inn and a boss in the dungeon, a lord comes the next time the hero wakes. After his visit the
+With the hoard won, an open inn and a boss in the dungeon, a lord comes the next time the hero wakes. After his visit the
 adventurers guild can be built.
 
 Each night the dream first says what is new for the dungeon: monsters, bosses, and items that can now turn up in its chests.
@@ -56,7 +67,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | Block (hold) | Right click or L | LT |
 | Whirling cut | F | B |
 | Spells | 1 to 4 | RB casts, RT chooses |
-| Skills and spells | V | Back, then RB |
+| Skills and spells | P | Back, then RB |
 | Interact | E | Y |
 | Leave once the dungeon is cleared | L | Walk out |
 | Pause | Esc | Start |
@@ -64,6 +75,8 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | Drink a mana potion | R | LB when not hurt |
 | Character sheet | C or Tab | Back |
 | Town: build | B | RB |
+| Town: go to the dungeon | G | Walk there |
+| Town: go to the valley | V | Take the path south |
 | Town: residents and learning | T | Press the left stick |
 | Building: choose a tool | Number keys or click | LB / RB |
 | Dream: open a category | Shift with 1 to 4, or click | LB / RB go through them all |
@@ -128,8 +141,10 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
 - `scripts/burning_map.gd`: the burning town's streets, buildings and monsters, drawn as text. `scripts/burning_view.gd` sets it
   on fire, and `scripts/burning_town.gd` has its rules.
-- `assets/intro`, `assets/burning_town`, `assets/rescue`, `assets/lord` and `assets/edric` hold the comics that open the game, lead to the
-  burning town, follow Cinderbone's fall, bring the lord and bring Edric. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
+- `scripts/valley.gd`: the quests, when each opens, and what it unlocks and pays. `scripts/quest_map.gd` has the maps of the mines and the
+  hoard, drawn as text, `scripts/quest_view.gd` their looks and `scripts/quest_level.gd` the rules all quests share.
+- `assets/intro`, `assets/burning_town`, `assets/rescue`, `assets/lord`, `assets/edric` and `assets/gold` hold the comics that open the game, lead to the
+  burning town, follow Cinderbone's fall, bring the lord, bring Edric and tell of the stolen gold. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
 - `scripts/town_layout.gd`: the town's size, buildings, decorations, their prices and the road price. Each building's `work` is how
   long it takes to build, and `levels` is what it can be raised to. `scripts/townsfolk.gd` has how much each builder does a day.
 - `scripts/potions.gd`: what each potion costs and does.
@@ -152,7 +167,7 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, gifted, allies, ally_fights
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights
 ```
 
 ## Art
