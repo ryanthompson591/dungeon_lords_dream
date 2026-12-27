@@ -29,6 +29,12 @@ Bosses can be placed in the dungeon only once it is beaten there. Beating it bri
 With Laura home, an open inn and a boss in the dungeon, a lord comes the next time the hero wakes. After his visit the
 adventurers guild can be built.
 
+## Saved games
+
+The game in play saves itself, and **Continue** goes on with it. Save to one of 8 slots from the pause menu, in town or in
+the dream. The last 5 mornings are kept too, and so is the game in play whenever another is started or loaded. **Load game**
+also lists starting points partway through the story, which are made in `scripts/story_starts.gd`.
+
 ## Playing from source
 
 Open Godot, choose **Import**, pick `project.godot`, then press F5.

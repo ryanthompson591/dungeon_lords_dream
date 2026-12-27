@@ -76,6 +76,8 @@ var sheet: CharacterSheet
 var _fade: ColorRect
 var _fade_label: Label
 var _pause_menu: Control
+var _save_button: Button
+var saves: SavesPanel
 var _changing := false
 var _rng := RandomNumberGenerator.new()
 
@@ -90,6 +92,8 @@ func _ready() -> void:
 	_build_pause_menu(layer)
 	sheet = CharacterSheet.new()
 	layer.add_child(sheet)
+	saves = SavesPanel.new()
+	layer.add_child(saves)
 	_fade = ColorRect.new()
 	_fade.color = Color(0.02, 0.02, 0.05)
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -412,7 +416,9 @@ func _reset() -> void:
 	_start_run()
 
 
+## The game in play is kept among the saves.
 func new_game() -> void:
+	Saves.keep("left")
 	_reset()
 	_enter("dream", "The first night\n\nYou fall asleep in a mountain cave,\nand dream that you are a dungeon.")
 
@@ -422,15 +428,37 @@ func continue_game() -> void:
 		_enter(phase, "")
 
 
+## Carries on from one of the other saves. The game in play is kept among them.
+func load_from(path: String) -> bool:
+	if _changing:
+		return true
+	if not load_game(path):
+		return false
+	Saves.keep("left")
+	_enter(phase, "")
+	return true
+
+
+## Carries on from a ready-made start. See story_starts.gd.
+func start_from(number: int) -> void:
+	if _changing:
+		return
+	Saves.keep("left")
+	StoryStarts.begin(number)
+	_enter("town", "")
+
+
 func wake_up() -> void:
 	hero_died = false
 	from_cave = false
 	from_south = false
 	town_message = "Morning. The cave to the north is deeper than it was last night." + town_message
 	if lord_is_coming():
+		save_game() # Still as the end of the dream, so that loading it brings the lord.
 		change_scene("res://scenes/lord.tscn", "You wake.")
 	else:
 		_enter("town", "You wake.")
+	Saves.keep("morning")
 
 
 ## He comes once, on the morning after there is an open inn and a boss in the dungeon. Laura is with the hero in that
@@ -485,13 +513,15 @@ func die_in_dungeon(lost: int) -> void:
 func sleep() -> void:
 	day += 1
 	today = FRESH_DAY.duplicate(true)
+	town_message = ""
 	var earned := interest()
 	banked += earned
 	if earned > 0:
 		town_message += "\nThe bank added %s to your savings." % Money.text(earned)
 	money += town.new_day()
 	var sales := GeneralStore.open_day(town, shelves, level, _rng)
-	town_message = "" if sales.is_empty() else "\n" + ("\n".join(sales) if sales.size() <= 2 else "%d adventurers sold things to the store." % sales.size())
+	if not sales.is_empty():
+		town_message += "\n" + ("\n".join(sales) if sales.size() <= 2 else "%d adventurers sold things to the store." % sales.size())
 	reverie += nightly_reverie()
 	_enter("dream", "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE])
 
@@ -600,13 +630,13 @@ func has_save() -> bool:
 	return FileAccess.file_exists(save_path)
 
 
-func save_game() -> void:
+func save_game() -> bool:
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
 		push_warning("Could not save: %s" % error_string(FileAccess.get_open_error()))
-		return
-	file.store_string(JSON.stringify({
-		"version": SAVE_VERSION, "phase": phase, "day": day, "money": money, "banked": banked, "reverie": reverie,
+		return false
+	return file.store_string(JSON.stringify({
+		"version": SAVE_VERSION, "saved_at": Time.get_datetime_dict_from_system(), "phase": phase, "day": day, "money": money, "banked": banked, "reverie": reverie,
 		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
 		"worn": worn, "pack": pack.to_data(), "treasury": treasury.to_data(), "shelves": shelves.to_data(),
 		"store_opened": store_opened, "offered": offered, "skills": skills,
@@ -616,14 +646,9 @@ func save_game() -> void:
 	}))
 
 
-func load_game() -> bool:
-	if not has_save():
-		return false
-	var json := JSON.new()
-	if json.parse(FileAccess.get_file_as_string(save_path)) != OK:
-		return false
-	var data = json.data
-	if not data is Dictionary or not data.get("phase") in ["dream", "crawl", "town"]:
+func load_game(path := save_path) -> bool:
+	var data := Saves.read(path)
+	if not data.get("phase") in ["dream", "crawl", "town"]:
 		return false
 	_reset()
 	day = int(data.day)
@@ -739,8 +764,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func set_paused(on: bool) -> void:
 	get_tree().paused = on
 	sheet.visible = false
+	saves.visible = false
 	_pause_menu.visible = on
 	if on:
+		# In the dungeon and the cutscenes there is nothing to come back to but the way in.
+		_save_button.disabled = not get_tree().current_scene.name in ["Town", "Interior", "Dream"]
+		_save_button.text = "Save in town or dream" if _save_button.disabled else "Save game"
 		_pause_menu.find_child("Resume", true, false).grab_focus()
 
 
@@ -755,12 +784,20 @@ func _build_pause_menu(layer: CanvasLayer) -> void:
 	_pause_menu.add_child(center)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
-	center.add_child(box)
+	box.custom_minimum_size.x = 340
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override("separation", 60)
+	halves.add_child(box)
+	halves.add_child(Ui.label(Ui.CONTROLS, 20))
+	center.add_child(halves)
 	box.add_child(Ui.label("Paused", 48, Ui.PARCHMENT, true))
-	box.add_child(Ui.label(Ui.CONTROLS, 20))
 	var resume := Ui.button("Resume", set_paused.bind(false))
 	resume.name = "Resume"
 	box.add_child(resume)
+	_save_button = Ui.button("Save game", func(): saves.open_to_save())
+	_save_button.add_theme_color_override("font_disabled_color", Color("8a84a0"))
+	box.add_child(_save_button)
+	box.add_child(Ui.button("Load game", func(): saves.open_to_load()))
 	box.add_child(Ui.volume("Music", "Music"))
 	box.add_child(Ui.volume("Sounds", "Sfx"))
 	box.add_child(Ui.button("Quit to title", change_scene.bind("res://scenes/title.tscn")))

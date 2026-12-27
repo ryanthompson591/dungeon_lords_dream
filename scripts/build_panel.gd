@@ -51,11 +51,11 @@ func _ready() -> void:
 	var bar := HBoxContainer.new()
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.mouse_filter = MOUSE_FILTER_IGNORE
-	bar.add_theme_constant_override("separation", 8)
+	bar.add_theme_constant_override("separation", 4) # Every building must fit on the screen at once.
 	rows.add_child(bar)
 	_card(bar, "road", "Road", _road_icon())
 	for kind: String in TownLayout.BUILDINGS:
-		_card(bar, kind, TownLayout.BUILDINGS[kind].name.replace("Adventurers guild", "Guild"), ModelIcon.of_building(kind, ICON))
+		_card(bar, kind, TownLayout.BUILDINGS[kind].name.replace("Adventurers guild", "Guild").replace("General store", "Store"), ModelIcon.of_building(kind, ICON))
 	for kind: String in TownLayout.DECORATIONS:
 		_card(bar, kind, TownLayout.DECORATIONS[kind].name, ModelIcon.of_building(kind, ICON))
 	_card(bar, "erase", "Clear", _clear_icon())
@@ -71,7 +71,7 @@ func _card(bar: Container, tool: String, title: String, icon: Control) -> void:
 	var b := Ui.button("", chosen.emit.bind(tool))
 	b.toggle_mode = true
 	b.focus_mode = FOCUS_NONE
-	b.custom_minimum_size = Vector2(108, 138)
+	b.custom_minimum_size = Vector2(84, 138)
 	var stack := VBoxContainer.new()
 	stack.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 5)
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER

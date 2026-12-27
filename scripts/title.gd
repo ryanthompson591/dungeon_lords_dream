@@ -1,9 +1,5 @@
 extends Node3D
 
-var _new: Button
-var _sure := false
-
-
 func _ready() -> void:
 	Music.play("title")
 	var layout := DungeonLayout.new()
@@ -26,14 +22,14 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 14)
 	box.add_child(Ui.label("Dungeon Game", 84, Ui.PARCHMENT, true))
 	box.add_child(Ui.label("By night you dream the dungeon. By day you survive it.", 26))
-	var menu := VBoxContainer.new()
+	var menu := HBoxContainer.new()
 	menu.add_theme_constant_override("separation", 10)
 	menu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(menu)
-	_new = Ui.button("New game", _start)
 	if Game.has_save():
 		menu.add_child(Ui.button("Continue", Game.continue_game))
-	menu.add_child(_new)
+	menu.add_child(Ui.button("New game", _start))
+	menu.add_child(Ui.button("Load game", Game.saves.open_to_load))
 	menu.add_child(Ui.button("Quit", get_tree().quit))
 	box.add_child(Ui.label(Ui.CONTROLS, 18, Color("c9c4e8")))
 	ui.add_child(Ui.pin(box, Control.PRESET_CENTER))
@@ -45,8 +41,4 @@ func _process(delta: float) -> void:
 
 
 func _start() -> void:
-	if Game.has_save() and not _sure:
-		_sure = true
-		_new.text = "Erase save and start?"
-		return
 	Game.change_scene("res://scenes/intro.tscn")
