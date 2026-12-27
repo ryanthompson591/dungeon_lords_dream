@@ -293,7 +293,7 @@ func _trips() -> void:
 		foes[i].take_hit(crawl.hero.position, 999, 1.0)
 	crawl._open(crawl.chests[0])
 	await _seconds(1.0)
-	await _take_all(crawl)
+	_expect(not crawl._chest_panel.visible and not get_tree().paused and crawl.chests.all(func(c): return c.left.is_empty()), "what was in the chest is his at once")
 	foes[2].take_hit(crawl.hero.position, 999, 1.0)
 	var held: int = crawl.chest_coins
 	var carried: int = crawl.carried
@@ -403,7 +403,21 @@ func _things() -> void:
 	await _frames(3)
 	await _tap(KEY_E)
 	var panel: ChestPanel = crawl._chest_panel
-	_expect(panel.visible and get_tree().paused, "E looks in a chest that still holds something")
+	_expect(not panel.visible and chest.left.is_empty() and Game.pack.count("ruby") == 1 and Game.pack.count("pelt") == 3 and Game.found_this_run.size() == 4, "E takes all of it at once")
+	Game.pack.clear()
+	Game.found_this_run.clear()
+	chest.left.add("pelt", 2)
+	Game.pack.add("ruby", Game.pack_weight() - Items.info("pelt").weight)
+	await _tap(KEY_E)
+	_expect(not panel.visible and Game.pack.count("pelt") == 1 and chest.left.count("pelt") == 1 and "stays in the chest" in crawl._hud._message.text, "what is too heavy stays there, and he is told")
+	await _tap(KEY_E)
+	_expect(panel.visible and get_tree().paused, "E then looks inside, to make room")
+	Game.pack.clear()
+	Game.found_this_run.clear()
+	chest.left.clear()
+	chest.left.add("ruby")
+	chest.left.add("pelt", 3)
+	panel.refresh()
 	await _frames(2)
 	await _drag(_slot(panel.other, 0), _slot(panel.pack.grid, 13), 4)
 	_expect(Game.pack.slots[13].get("id", "") == "ruby" and Game.found_this_run == ["ruby"] and chest.left.count("ruby") == 0, "dragging takes the ruby")
@@ -437,12 +451,11 @@ func _things() -> void:
 	_expect(crawl.chests[0].left.count("pelt") == 2 and Game.pack.count("pelt") == 1, "what he left in the chest is still there")
 	# Too heavy.
 	Game.pack.add("idol", 7)
+	Game.pack.add("ruby", 99)
 	crawl.hero.position = crawl.chests[0].node.position + Vector3(0.8, 0, 0.8)
 	await _frames(3)
 	await _tap(KEY_E)
 	panel = crawl._chest_panel
-	Game.pack.add("ruby", 99)
-	panel.refresh()
 	await _frames(2)
 	await _drag(_slot(panel.other, 1), _slot(panel.pack.grid, 20), 4)
 	_expect("heavy" in panel._said.text and crawl.chests[0].left.count("pelt") == 2 and Game.pack.weight() == Game.pack_weight(), "a full pack takes no more, and says why")
@@ -506,7 +519,7 @@ func _chests() -> void:
 	_expect(crawl.chest_coins == 150, "a skeleton puts 1 silver 50 copper in the chests")
 	await _tap(KEY_E)
 	await _seconds(1.0)
-	await _take_all(crawl)
+	_expect(not crawl._chest_panel.visible and not get_tree().paused and crawl.chests.all(func(c): return c.left.is_empty()), "what was in the chest is his at once")
 	_expect(crawl.chests[0].open and crawl.carried == 150 and crawl.chest_coins == 0, "opening one empties them all")
 	foes[1].take_hit(crawl.hero.position, 999, 1.0)
 	_expect(crawl.chest_coins == 300, "the next kill fills them again, and a deeper mage is worth more")
@@ -518,7 +531,7 @@ func _chests() -> void:
 	await _frames(3)
 	await _tap(KEY_E)
 	await _seconds(1.0)
-	await _take_all(crawl)
+	_expect(not crawl._chest_panel.visible and not get_tree().paused and crawl.chests.all(func(c): return c.left.is_empty()), "what was in the chest is his at once")
 	await _seconds(1.0)
 	_expect(crawl._hud._banner.text == "Dungeon cleared - L to exit", "claiming the last one clears it")
 	var carried: int = crawl.carried
@@ -1770,13 +1783,6 @@ func _bosses() -> void:
 		print("  %s, %s, level %d: won %d of %d, %d of %d hitpoints left, %.0f s" % [fight[0], fight[1], fight[2], wins, rounds, left / maxi(wins, 1), Game.max_hitpoints(), time / rounds])
 
 
-## Takes what the chest he has just opened holds, if it holds anything.
-func _take_all(crawl: Node) -> void:
-	if crawl._chest_panel.visible:
-		await _tap(KEY_ENTER)
-		_expect(not crawl._chest_panel.visible and not get_tree().paused, "takes all from the chest")
-
-
 ## Clears the dungeon, then opens every chest, best first cash-in at the end, and leaves.
 func _crawl() -> void:
 	var crawl = get_tree().current_scene
@@ -1795,7 +1801,7 @@ func _crawl() -> void:
 			if kind_is_chest and crawl.chest_coins > 0:
 				await _tap(KEY_E)
 				await _seconds(1.0)
-				await _take_all(crawl)
+				_expect(not crawl._chest_panel.visible and not get_tree().paused and crawl.chests.all(func(c): return c.left.is_empty()), "what was in the chest is his at once")
 	_expect(crawl.carried >= full, "collected all %s" % Money.text(full))
 	await _travel(DungeonLayout.ENTRANCE.get_center(), true)
 	await _walk(DungeonView.exit_point() + Vector3(0, 0, -1.6))

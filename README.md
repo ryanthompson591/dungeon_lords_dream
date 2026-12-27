@@ -81,8 +81,10 @@ own house or at the inn. At the adventurers guild he recruits allies.
 
 ## Items
 
-He carries things in a pack, as much as his strength allows. What he wears weighs nothing. Chests, the altar, the store and the
-treasury all work the same way: drag things between their slots and the pack. Shift-click sends a stack across, and right-click one.
+He carries things in a pack, as much as his strength allows. What he wears weighs nothing. Opening a chest
+gives him everything in it. If something is too heavy it stays there, and he can open the chest again to make room for it.
+The altar, the store and the treasury work like that chest: drag things between their slots and the pack. Shift-click sends a
+stack across, and right-click one.
 
 Only what has been sacrificed on the altar inside the cave mouth can turn up in chests, besides a sword, a round shield and
 padded leather. Adventurers who live in town sell things to the general store most days, where he can buy them to sacrifice.

@@ -1,9 +1,6 @@
 class_name ChestPanel
 extends StashPanel
-## A chest in the dungeon. Everything stops while the hero looks inside.
-
-var _take: Button
-
+## What the hero could not carry out of a chest. He can make room here. Everything stops while he looks inside.
 
 func _init() -> void:
 	super("The chest", Stash.new(9))
@@ -11,10 +8,6 @@ func _init() -> void:
 
 func _ready() -> void:
 	super()
-	_take = _button("TakeAll", "Take all", take_all, 230)
-	_take.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_body.add_child(_take)
-	_body.move_child(_take, 1)
 	_purse.visible = false
 
 
@@ -25,9 +18,9 @@ func look_in(stash: Stash) -> void:
 
 
 func _first_focus() -> void:
-	_take.grab_focus()
 	for s in other.slots:
 		if not s.item().is_empty():
+			s.grab_focus()
 			_describe(s)
 			break
 
@@ -36,20 +29,6 @@ func close() -> void:
 	if visible:
 		get_tree().paused = false
 	super()
-
-
-## Closes the chest if everything fitted.
-func take_all() -> void:
-	var why := ""
-	for i in other.stash.slots.size():
-		if not other.stash.slots[i].is_empty():
-			var problem := _send(other, i, 9999)
-			why = problem if problem != "" else why
-	if other.stash.is_empty():
-		Sfx.play("equip")
-		close()
-	else:
-		_done(why, other.slots[0])
 
 
 ## What he takes counts as found on this trip, and is worn at once if he has nothing better there.

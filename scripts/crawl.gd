@@ -239,7 +239,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var chest := _chest_in_reach()
 	if not chest.is_empty():
 		if chest.open:
-			_chest_panel.look_in(chest.left)
+			if not _take_from(chest):
+				_chest_panel.look_in(chest.left)
 		elif chest_coins > 0:
 			_open(chest)
 		else:
@@ -362,7 +363,38 @@ func _open(chest: Dictionary) -> void:
 	hero.unlock()
 	if find != "" and not _ending:
 		chest.left.add(find)
-		_chest_panel.look_in(chest.left)
+		_take_from(chest)
+
+
+## He takes all he can carry. The rest stays in the chest. False if he couldn't take anything.
+func _take_from(chest: Dictionary) -> bool:
+	var left: Stash = chest.left
+	var took: Array[String] = []
+	for i in left.slots.size():
+		while not left.slots[i].is_empty() and Game.gain_item(left.slots[i].id, left.slots[i].plus):
+			took.append(left.slots[i].id)
+			left.take(i, 1)
+	var words := "Found: %s." % _list(took) if not took.is_empty() else ""
+	if not left.is_empty():
+		var stays: Array[String] = []
+		for it in left.slots:
+			for each in it.get("n", 0):
+				stays.append(it.id)
+		words += "%sNo room to carry: %s. It stays in the chest." % [" " if words != "" else "", _list(stays)]
+	_hud.say(words)
+	Sfx.play("equip" if not took.is_empty() else "deny")
+	_show_hero()
+	return not took.is_empty()
+
+
+## "Wolf pelt x3, Ruby"
+func _list(ids: Array[String]) -> String:
+	var names: Array[String] = []
+	for id in ids:
+		var called: String = Items.info(id).name + (" x%d" % ids.count(id) if ids.count(id) > 1 else "")
+		if not called in names:
+			names.append(called)
+	return ", ".join(names)
 
 
 func _gain(amount: int, at: Vector3) -> void:
