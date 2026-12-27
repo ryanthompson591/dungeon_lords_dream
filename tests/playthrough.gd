@@ -9,6 +9,7 @@ extends Node
 ## trips:  leave the dungeon and come back: the dead stay dead, wounds stay, and sleep resets it all
 ## doors:  only the hero opens them, and then they stay open for monsters too
 ## things: drag things between a chest, the altar, the store, the treasury and the pack
+## drops:  what monsters drop: pick it up, leave some lying, and sacrifice it on the altar
 ## chests: kills fill the chests and opening one empties them
 ## chase:  monsters must be able to reach the hero across a whole dungeon
 ## bosses: fight each boss in its hall with good gear
@@ -45,6 +46,7 @@ func _ready() -> void:
 
 
 func _run(mode: String) -> void:
+	Game.drop_chance = 0.0 # So that only the test of drops has any, besides those of bosses.
 	await _frames(2)
 	match mode:
 		"intro": await _intro()
@@ -57,6 +59,7 @@ func _run(mode: String) -> void:
 		"trips": await _trips()
 		"doors": await _doors()
 		"chests": await _chests()
+		"drops": await _drops()
 		"things": await _things()
 		"bosses": await _bosses()
 		"land": await _land()
@@ -512,6 +515,54 @@ func _things() -> void:
 	_expect(Game.load_game() and Game.treasury.slots[30] == Stash.stack("goblet", 4) and Game.pack.is_empty(), "the treasury keeps things, and is saved")
 
 
+## Gear from monsters is his once he walks over it, and his dungeon's once he sacrifices it.
+func _drops() -> void:
+	Game._reset()
+	Game.drop_chance = 1.0
+	_simple_dungeon(["skeleton", "chest", "skeleton", "boneling", "captain"])
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	var crawl = get_tree().current_scene
+	var skeletons := get_tree().get_nodes_in_group("enemies").filter(func(m): return m.kind == "skeleton")
+	for m: Monster in skeletons:
+		m.take_hit(crawl.hero.position, 999, 1.0)
+	_expect(crawl.drops.size() == 2 and crawl.drops[0].id == "copper_sword" and Game.offered.is_empty() and Game.found_this_run.is_empty(), "two skeletons drop two copper swords")
+	await _seconds(1.0)
+	crawl.hero.position = crawl.drops[0].position + Vector3(0.5, 0, 0.5)
+	await _frames(4)
+	_expect(crawl.drops.size() == 1 and Game.worn.weapon.id == "copper_sword" and "Found: Copper sword" in crawl._hud._message.text and "altar" in crawl._hud._message.text, "walking over one picks it up, and he hears what it is for")
+	# Too heavy for him.
+	Game.pack.most_weight = func(): return 1
+	crawl.hero.position = crawl.drops[0].position + Vector3(0.5, 0, 0.5)
+	await _frames(4)
+	_expect(crawl.drops.size() == 1 and "too heavy" in crawl._hud._message.text, "one he can't carry stays there")
+	var lies: Vector3 = crawl.drops[0].position
+	crawl.hero.position = Vector3(0, 0, 2)
+	await _frames(3)
+	await _leave()
+	Game.pack.most_weight = Game.pack_weight
+	Game._reset()
+	_expect(Game.load_game(), "the game is saved")
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	crawl = get_tree().current_scene
+	_expect(crawl.drops.size() == 1 and crawl.drops[0].position.distance_to(lies) < 0.01, "it still lies there when he comes back")
+	crawl.hero.position = lies
+	await _frames(4)
+	_expect(crawl.drops.is_empty() and Game.pack.count("copper_sword") == 1, "and now he can take it")
+	# The altar.
+	crawl._altar_panel.open()
+	Game.pack.send(Game.pack.find("copper_sword"), crawl._altar_panel.other.stash, 1)
+	crawl._altar_panel._sacrifice()
+	crawl._altar_panel.close()
+	_expect(Game.offered == {"copper_sword": 1}, "only the altar makes it loot")
+	# A boss always drops something, and the first one brings iron.
+	Game.drop_chance = 0.0
+	for m: Monster in get_tree().get_nodes_in_group("enemies"):
+		m.take_hit(crawl.hero.position, 99999, 1.0)
+	_expect(crawl.drops.size() == 1 and crawl.drops[0].id == "greatsword" and Game.offered.has("iron") and "Iron ore" in crawl._hud._message.text, "a boss always drops its gear, and makes iron loot")
+
+
 ## Kills fill every chest, opening one empties them all, and more kills fill them again.
 func _chests() -> void:
 	Game._reset()
@@ -528,7 +579,7 @@ func _chests() -> void:
 	_expect(not crawl.chests[0].open, "an empty chest stays shut")
 	foes[0].take_hit(crawl.hero.position, 999, 1.0)
 	_expect(crawl.chest_coins == 150, "a skeleton puts 1 silver 50 copper in the chests")
-	_expect(Game.offered == {"axe": 1} and "absorbed the essence of a woodsman's axe" in crawl._hud._message.text, "and the dungeon absorbs what it carried")
+	_expect(Game.offered.is_empty() and crawl.drops.is_empty(), "and the dungeon learns nothing from it")
 	await _tap(KEY_E)
 	await _seconds(1.0)
 	_expect(not crawl._chest_panel.visible and not get_tree().paused and crawl.chests.all(func(c): return c.left.is_empty()), "what was in the chest is his at once")
@@ -1384,9 +1435,11 @@ func _burning() -> void:
 	boss.take_hit(town.hero.position, 9999, 1.0)
 	await _seconds(0.8)
 	_expect(Game.bosses_beaten == ["cinderbone"] and not Game.is_changing(), "beating the boss is remembered, and there is a moment to see it")
-	_expect(Game.absorbed.is_empty() and Game.offered.is_empty(), "the burning town's monsters teach his dungeon nothing")
+	_expect(Game.offered.is_empty() and town.drops.size() == 1 and town.drops[0].id in ["chain", "spiked_shield"], "it drops a piece of its gear, which his dungeon doesn't know yet")
+	var won: String = town.drops[0].id
 	_expect(not Game.beat_own_boss, "but it isn't a boss of his own dungeon")
 	await _scene("Rescue")
+	_expect(Game.owns(won), "and he has it when the level ends, without fetching it")
 	# Quitting here, or an older save that beat it before there was a cutscene.
 	Game.continue_game()
 	await _scene("Town")

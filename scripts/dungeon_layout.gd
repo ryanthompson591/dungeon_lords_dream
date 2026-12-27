@@ -17,20 +17,20 @@ const DEPTH_TILES := 8
 ## Coins, in copper, are what each kill adds to every chest. Danger improves the gear they hold.
 ## Killing a monster gives back a little reverie. Bosses need a hall to fight in, one of each at most.
 ## A pack is several for one price; its coins and experience are for each. Essence is
-## the gear it carries, which the dungeon absorbs when the first of its kind is beaten: see Game.absorb. The model, scale and tint are for the dream.
+## the gear it may drop, one piece at a time: see Game.roll_drop. The model, scale and tint are for the dream.
 const MONSTERS := {
-	"skeleton": {"name": "Skeleton", "color": Color("d8d0b8"), "cost": 5, "danger": 1, "coins": 150, "xp": 10, "reverie": 1, "model": "monster_skeleton", "essence": ["axe"], "does": "Plain and dependable."},
-	"mage": {"name": "Mage", "color": Color("a070ff"), "cost": 7, "danger": 2, "coins": 240, "xp": 16, "reverie": 1, "model": "monster_mage", "essence": ["leather"], "does": "Throws bolts from afar."},
-	"warrior": {"name": "Warrior", "color": Color("d86a4a"), "cost": 9, "danger": 3, "coins": 350, "xp": 25, "reverie": 1, "model": "monster_warrior", "essence": ["sword"], "does": "Slow, wide, heavy blows."},
-	"boneling": {"name": "Bonelings", "color": Color("f0e0a0"), "cost": 6, "danger": 1, "coins": 60, "xp": 4, "reverie": 1, "pack": 3, "model": "monster_boneling", "scale": 1.0, "essence": ["lucky_coin"], "does": "Three small, quick biters."},
-	"burster": {"name": "Burster", "color": Color("ff8a2a"), "cost": 6, "danger": 1, "coins": 180, "xp": 12, "reverie": 1, "model": "monster_burster", "essence": ["round_shield"], "does": "Runs up and explodes, hurting monsters too."},
-	"ghoul": {"name": "Ghoul", "color": Color("8fbf6a"), "cost": 8, "danger": 2, "coins": 280, "xp": 18, "reverie": 1, "model": "monster_ghoul", "essence": ["swift_boots"], "does": "Leaps on him from a distance."},
-	"guard": {"name": "Bone Guard", "color": Color("6aa0f0"), "cost": 9, "danger": 3, "coins": 340, "xp": 24, "reverie": 1, "model": "monster_guard", "essence": ["knight_shield"], "does": "Its shield stops blows until it swings."},
-	"gravecaller": {"name": "Gravecaller", "color": Color("50e0a0"), "cost": 11, "danger": 3, "coins": 400, "xp": 28, "reverie": 1, "model": "monster_gravecaller", "essence": ["vigor_ring"], "does": "Raises fallen monsters."},
-	"captain": {"name": "Bone Captain", "color": Color("ff5040"), "cost": 40, "danger": 8, "coins": 1500, "xp": 90, "reverie": 5, "boss": true, "model": "monster_captain", "scale": 2.8, "essence": ["greatsword"], "does": "Charges, and calls skeletons."},
-	"cinderbone": {"name": "Cinderbone", "color": Color("ff8a20"), "cost": 55, "danger": 10, "coins": 2000, "xp": 120, "reverie": 7, "boss": true, "model": "monster_cinderbone", "scale": 2.8, "essence": ["chain", "spiked_shield"], "does": "Charges, and the ground burns behind it."},
-	"archmage": {"name": "Archmage", "color": Color("c050ff"), "cost": 70, "danger": 12, "coins": 2700, "xp": 160, "reverie": 9, "boss": true, "model": "monster_archmage", "scale": 2.8, "essence": ["dream_shard"], "does": "Fans of bolts, and never stands still."},
-	"king": {"name": "Hollow King", "color": Color("ffd040"), "cost": 120, "danger": 20, "coins": 5000, "xp": 300, "reverie": 15, "boss": true, "model": "monster_king", "scale": 2.8, "essence": ["greataxe", "plate"], "does": "Everything the others do, and the floor bursts."},
+	"skeleton": {"name": "Skeleton", "color": Color("d8d0b8"), "cost": 5, "danger": 1, "coins": 150, "xp": 10, "reverie": 1, "model": "monster_skeleton", "drops": ["copper_sword"], "does": "Plain and dependable."},
+	"mage": {"name": "Mage", "color": Color("a070ff"), "cost": 7, "danger": 2, "coins": 240, "xp": 16, "reverie": 1, "model": "monster_mage", "drops": ["leather", "mage_staff"], "does": "Throws bolts from afar."},
+	"warrior": {"name": "Warrior", "color": Color("d86a4a"), "cost": 9, "danger": 3, "coins": 350, "xp": 25, "reverie": 1, "model": "monster_warrior", "drops": ["round_shield", "copper_plate"], "does": "Slow, wide, heavy blows."},
+	"boneling": {"name": "Bonelings", "color": Color("f0e0a0"), "cost": 6, "danger": 1, "coins": 60, "xp": 4, "reverie": 1, "pack": 3, "model": "monster_boneling", "scale": 1.0, "drops": ["lucky_coin"], "does": "Three small, quick biters."},
+	"burster": {"name": "Burster", "color": Color("ff8a2a"), "cost": 6, "danger": 1, "coins": 180, "xp": 12, "reverie": 1, "model": "monster_burster", "drops": ["axe"], "does": "Runs up and explodes, hurting monsters too."},
+	"ghoul": {"name": "Ghoul", "color": Color("8fbf6a"), "cost": 8, "danger": 2, "coins": 280, "xp": 18, "reverie": 1, "model": "monster_ghoul", "drops": ["swift_boots"], "does": "Leaps on him from a distance."},
+	"guard": {"name": "Bone Guard", "color": Color("6aa0f0"), "cost": 9, "danger": 3, "coins": 340, "xp": 24, "reverie": 1, "model": "monster_guard", "drops": ["sword", "knight_shield"], "does": "Its shield stops blows until it swings."},
+	"gravecaller": {"name": "Gravecaller", "color": Color("50e0a0"), "cost": 11, "danger": 3, "coins": 400, "xp": 28, "reverie": 1, "model": "monster_gravecaller", "drops": ["vigor_ring"], "does": "Raises fallen monsters."},
+	"captain": {"name": "Bone Captain", "color": Color("ff5040"), "cost": 40, "danger": 8, "coins": 1500, "xp": 90, "reverie": 5, "boss": true, "model": "monster_captain", "scale": 2.8, "drops": ["greatsword"], "does": "Charges, and calls skeletons."},
+	"cinderbone": {"name": "Cinderbone", "color": Color("ff8a20"), "cost": 55, "danger": 10, "coins": 2000, "xp": 120, "reverie": 7, "boss": true, "model": "monster_cinderbone", "scale": 2.8, "drops": ["chain", "spiked_shield"], "does": "Charges, and the ground burns behind it."},
+	"archmage": {"name": "Archmage", "color": Color("c050ff"), "cost": 70, "danger": 12, "coins": 2700, "xp": 160, "reverie": 9, "boss": true, "model": "monster_archmage", "scale": 2.8, "drops": ["dream_shard"], "does": "Fans of bolts, and never stands still."},
+	"king": {"name": "Hollow King", "color": Color("ffd040"), "cost": 120, "danger": 20, "coins": 5000, "xp": 300, "reverie": 15, "boss": true, "model": "monster_king", "scale": 2.8, "drops": ["greataxe", "plate"], "does": "Everything the others do, and the floor bursts."},
 }
 
 const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]

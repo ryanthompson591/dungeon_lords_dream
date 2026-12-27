@@ -1,7 +1,7 @@
 class_name AltarPanel
 extends StashPanel
 ## The sacrifice altar at the mouth of the dungeon. What is laid on it and sacrificed is gone, and from then on the
-## dungeon can put it in chests. So can what it has absorbed from its own monsters.
+## dungeon can put it in chests.
 
 signal sacrificed
 
@@ -56,7 +56,7 @@ func refresh() -> void:
 	var ids := Game.offered.keys()
 	ids.sort_custom(func(a: String, b: String): return Items.info(a).get("tier", 1) < Items.info(b).get("tier", 1))
 	if ids.is_empty():
-		_known.add_child(Ui.label("Nothing yet. It absorbs what its monsters carry when you first beat them.", 18))
+		_known.add_child(Ui.label("Nothing yet. Monsters drop gear now and then. Sacrifice some of it here.", 18))
 	for id: String in ids:
 		_known.add_child(_picture(id, Game.offered[id]))
 
@@ -66,7 +66,7 @@ func _picture(id: String, times: int) -> Control:
 	p.texture = Items.picture(id)
 	p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	p.custom_minimum_size = Vector2(38, 38)
-	p.mouse_entered.connect(func(): _said.text = "%s. The dungeon has taken in %d: %s." % [Items.info(id).name, times, _when(id)])
+	p.mouse_entered.connect(func(): _said.text = "%s. The dungeon has been given %d: %s." % [Items.info(id).name, times, _when(id)])
 	return p
 
 

@@ -1,22 +1,24 @@
 class_name Items
-## Everything that can lie in a chest or a pack. Only what the dungeon knows can turn up in it: what its
-## monsters carried when they were first beaten, and what the hero sacrifices on the altar.
+## Everything that can lie in a chest or a pack. Only what the hero has sacrificed on the altar can turn up in the
+## dungeon's chests. He gets his first gear from what monsters drop: see "drops" in dungeon_layout.gd.
 ## Potions are items too, but their numbers are in potions.gd.
 
 ## What he can wear. Treasures and potions only go in the pack.
 const SLOTS := {"weapon": "Weapon", "shield": "Shield", "armor": "Armor", "charm": "Charm"}
 const STARTING_WEAPON := "dagger"
 
-## Weapons: damage per hit, reach in metres, time is swing length (lower is faster).
+## Weapons: damage per hit, reach in metres, time is swing length (lower is faster). Mana adds to what he has.
 ## Shields: guard is how many hits they soak up per day.
-## Armor: protection is the share of damage it stops, outfit is what the hero is seen wearing, and shade
-## colours it.
+## Armor: protection is the share of damage it stops, outfit is what the hero is seen wearing.
+## Shade colours a weapon or an outfit.
 ## Treasures: only worth what they sell for, at the store or as loot. Adventurers never bring what is never_sold.
 ## Extra offers make something likelier as loot, as if the dungeon had been given that many more.
 ## Tier decides how full the loot bar must be for an item to appear. Weight is what one adds to his pack. Cost is what the
 ## store asks; the store and the blacksmith pay half.
 const ALL := {
 	"dagger": {"name": "Rusty dagger", "slot": "weapon", "tier": 0, "weight": 1, "cost": 0, "damage": 10, "reach": 2.1, "time": 0.8, "model": "dagger_rusty"},
+	"copper_sword": {"name": "Copper sword", "slot": "weapon", "tier": 1, "weight": 3, "cost": 250, "damage": 15, "reach": 2.4, "time": 0.95, "model": "sword_1handed", "shade": Color("ff9a5c")},
+	"mage_staff": {"name": "Mage's staff", "slot": "weapon", "tier": 1, "weight": 4, "cost": 450, "damage": 16, "reach": 2.7, "time": 1.1, "mana": 20, "model": "staff"},
 	"sword": {"name": "Long sword", "slot": "weapon", "tier": 1, "weight": 4, "cost": 400, "damage": 20, "reach": 2.5, "time": 1.0, "model": "sword_1handed"},
 	"axe": {"name": "Woodsman's axe", "slot": "weapon", "tier": 1, "weight": 5, "cost": 400, "damage": 30, "reach": 2.3, "time": 1.3, "model": "axe_1handed"},
 	"greatsword": {"name": "Greatsword", "slot": "weapon", "tier": 2, "weight": 8, "cost": 900, "damage": 40, "reach": 3.1, "time": 1.45, "model": "sword_2handed", "two_handed": true},
@@ -25,9 +27,10 @@ const ALL := {
 	"knight_shield": {"name": "Knight's shield", "slot": "shield", "tier": 2, "weight": 7, "cost": 900, "guard": 2, "model": "shield_badge"},
 	"spiked_shield": {"name": "Spiked shield", "slot": "shield", "tier": 3, "weight": 9, "cost": 1800, "guard": 3, "model": "shield_spikes"},
 	"leather": {"name": "Leather armor", "slot": "armor", "tier": 1, "weight": 6, "cost": 400, "protection": 0.12, "outfit": "leather"},
+	"copper_plate": {"name": "Copper plate armor", "slot": "armor", "tier": 1, "weight": 9, "cost": 550, "protection": 0.17, "outfit": "plate", "shade": Color("d0794c")},
 	"chain": {"name": "Chainmail", "slot": "armor", "tier": 2, "weight": 11, "cost": 900, "protection": 0.22, "outfit": "chain"},
 	"plate": {"name": "Knight's plate", "slot": "armor", "tier": 3, "weight": 16, "cost": 1800, "protection": 0.32, "outfit": "plate"},
-	"iron_armor": {"name": "Iron armor", "slot": "armor", "tier": 3, "weight": 13, "cost": 1400, "protection": 0.28, "outfit": "plate", "shade": Color("5c463b"), "never_sold": true},
+	"iron_armor": {"name": "Iron armor", "slot": "armor", "tier": 3, "weight": 13, "cost": 1400, "protection": 0.28, "outfit": "plate", "shade": Color("8f8078"), "never_sold": true},
 	"lucky_coin": {"name": "Lucky coin", "slot": "charm", "tier": 1, "weight": 1, "cost": 400, "gold_bonus": 0.25, "text": "Take 25% more coins from chests"},
 	"swift_boots": {"name": "Swift boots", "slot": "charm", "tier": 1, "weight": 2, "cost": 400, "speed_bonus": 0.15, "text": "Move 15% faster"},
 	"vigor_ring": {"name": "Ring of vigor", "slot": "charm", "tier": 2, "weight": 1, "cost": 900, "hitpoints": 25, "text": "+25 hitpoints"},
@@ -131,7 +134,7 @@ static func describe(id: String, upgrades := 0) -> String:
 	match it.slot:
 		"weapon":
 			var pace := "quick" if it.time < 0.95 else ("slow" if it.time > 1.2 else "steady")
-			return "%d damage, %s%s" % [it.damage + int(extra), pace, ", two-handed" if it.get("two_handed", false) else ""]
+			return "%d damage, %s%s%s" % [it.damage + int(extra), pace, ", two-handed" if it.get("two_handed", false) else "", ", +%d mana" % it.mana if it.has("mana") else ""]
 		"shield":
 			return "Blocks %d hit%s a day" % [it.guard + int(extra), "" if it.guard + int(extra) == 1 else "s"]
 		"armor":

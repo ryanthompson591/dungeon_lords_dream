@@ -59,6 +59,8 @@ func _photograph(model: Node3D, turn: Vector3, outfit: String, shade: Color) -> 
 		var anim: AnimationPlayer = model.find_child("AnimationPlayer", true, false)
 		anim.play("Idle")
 		anim.seek(0.5, true)
+	else:
+		HeroGear.shade(model, shade)
 	for light: Array in [[Vector3(-0.8, -0.6, 0), 1.5, Color("fff0d8")], [Vector3(-0.2, 2.4, 0), 0.7, Color("9fb4ff")]]:
 		var sun := DirectionalLight3D.new()
 		sun.rotation = light[0]

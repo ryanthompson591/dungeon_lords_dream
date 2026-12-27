@@ -15,13 +15,16 @@ static func dress(model: Node3D, show_weapon := true) -> void:
 		if outfit.visible:
 			shade(outfit, Game.item("armor").get("shade", Color.WHITE))
 	var weapon := Game.item("weapon")
-	_hold(model.find_child("handslot_r", true, false), weapon.model if show_weapon else "")
+	_hold(model.find_child("handslot_r", true, false), weapon.model if show_weapon else "", weapon.get("shade", Color.WHITE))
 	_hold(model.find_child("handslot_l", true, false), Game.item("shield").get("model", "") if show_weapon and Game.guard() > 0 else "")
 
 
-## Colours an outfit's own materials, or puts them back with white.
-static func shade(outfit: Node3D, color: Color) -> void:
-	for m: MeshInstance3D in Fx.meshes(outfit):
+## Colours a model's own materials, or puts them back with white.
+static func shade(model: Node3D, color: Color) -> void:
+	var parts := Fx.meshes(model)
+	if model is MeshInstance3D: # As an outfit is.
+		parts.append(model)
+	for m: MeshInstance3D in parts:
 		for i in m.mesh.get_surface_count():
 			var mat: BaseMaterial3D = null
 			if color != Color.WHITE:
@@ -30,7 +33,7 @@ static func shade(outfit: Node3D, color: Color) -> void:
 			m.set_surface_override_material(i, mat)
 
 
-static func _hold(hand: Node3D, piece: String) -> void:
+static func _hold(hand: Node3D, piece: String, color := Color.WHITE) -> void:
 	for c in hand.get_children():
 		if c.has_meta("gear"):
 			hand.remove_child(c)
@@ -41,3 +44,4 @@ static func _hold(hand: Node3D, piece: String) -> void:
 	var n: Node3D = load(path if ResourceLoader.exists(path) else path.replace(".glb", ".gltf")).instantiate()
 	n.set_meta("gear", true)
 	hand.add_child(n)
+	shade(n, color)
