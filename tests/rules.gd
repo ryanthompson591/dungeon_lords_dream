@@ -515,16 +515,33 @@ func _check_items() -> void:
 	for i in 100:
 		seen[Items.roll(Game.offered, 50, rng)] = true
 	check(seen.keys() == ["potion"], "a dungeon that knows nothing only has potions, and a full bar always brings one")
-	check(Game.absorb("warrior") == "The dungeon has absorbed the essence of a long sword." and Game.absorb("mage") == "The dungeon has absorbed the essence of leather armor.", "it absorbs what its monsters carry")
-	check(Game.absorb("warrior") == "" and Game.offered == {"sword": 1, "leather": 1}, "once each")
+	var gear := Stash.new(9)
+	gear.add("sword")
+	gear.add("leather")
+	Game.sacrifice(gear)
+	check(Game.offered == {"sword": 1, "leather": 1}, "it learns gear from the altar")
 	for i in 400:
 		seen[Items.roll(Game.offered, 50, rng)] = true
-	check(seen.size() == 3 and seen.has("sword") and seen.has("leather"), "and then they turn up")
-	check("Iron ore" in Game.absorb("captain") and Game.offered.iron == 1 and not "Iron" in Game.absorb("king") and Game.offered.iron == 1, "the first boss brings iron")
-	var taught := []
+	check(seen.size() == 3 and seen.has("sword") and seen.has("leather"), "and then that turns up")
+	check("Iron ore" in Game.learn_iron() and Game.offered.iron == 1 and Game.learn_iron() == "" and Game.offered.iron == 1, "iron is learned once")
+	# What monsters drop.
+	var dropped := []
 	for kind: String in DungeonLayout.MONSTERS:
-		taught.append_array(DungeonLayout.MONSTERS[kind].essence)
-	check(Items.ALL.keys().all(func(id): return not Items.is_gear(id) or id in [Items.STARTING_WEAPON, "iron_armor"] or taught.count(id) == 1), "every piece of gear is carried by one kind of monster")
+		dropped.append_array(DungeonLayout.MONSTERS[kind].drops)
+	check(dropped.all(func(id): return Items.is_gear(id)) and Items.ALL.keys().all(func(id): return not Items.is_gear(id) or id in [Items.STARTING_WEAPON, "iron_armor"] or dropped.count(id) == 1), "every piece of gear is dropped by one kind of monster")
+	var tally := {"skeleton": {}, "mage": {}, "warrior": {}, "boneling": {}, "king": {}}
+	for kind: String in tally:
+		for i in 3000:
+			var id := Game.roll_drop(kind, rng)
+			tally[kind][id] = int(tally[kind].get(id, 0)) + 1
+	check(tally.skeleton.size() == 2 and absf(tally.skeleton.copper_sword / 3000.0 - 0.25) < 0.04, "a skeleton drops a copper sword one time in four")
+	check(tally.mage.has_all(["leather", "mage_staff", ""]) and tally.warrior.has_all(["round_shield", "copper_plate", ""]), "some drop one of two things")
+	check(absf(tally.boneling.lucky_coin / 3000.0 - 0.25 / 3) < 0.03, "a pack shares one chance")
+	check(not tally.king.has("") and tally.king.size() == 2, "a boss always drops something")
+	var mana := Game.max_mana()
+	Game.worn.weapon = Stash.stack("mage_staff", 1)
+	check(Game.max_mana() == mana + 20, "a mage's staff gives mana")
+	Game.worn.weapon = Stash.stack(Items.STARTING_WEAPON, 1)
 	var altar := Stash.new(9)
 	Game.gain_item("crown")
 	altar.add("crown")
@@ -636,12 +653,12 @@ func _check_saving() -> void:
 	Game.pack.add("pelt", 2)
 	Game.offered.ruby = 4
 	Game.ore = 7
-	Game.absorb("ghoul")
+	Game.today.dropped = [{"id": "axe", "x": 3.0, "z": -4.5}]
 	Game.today.wounds = 30
 	Game.save_game()
 	Game._reset()
 	check(Game.load_game(), "save loads")
-	check(Game.treasury.count("ruby") == 3 and Game.pack.count("pelt") == 2 and Game.offered.ruby == 4 and Game.absorbed == ["ghoul"] and Game.ore == 7 and Game.worn.weapon == Stash.stack("greatsword", 1, 1) and Game.pack.count("sword") == 1, "so does all he owns")
+	check(Game.treasury.count("ruby") == 3 and Game.pack.count("pelt") == 2 and Game.offered.ruby == 4 and Game.today.dropped == [{"id": "axe", "x": 3.0, "z": -4.5}] and Game.ore == 7 and Game.worn.weapon == Stash.stack("greatsword", 1, 1) and Game.pack.count("sword") == 1, "so does all he owns")
 	check(Game.money == 57 and Game.day == 4 and Game.reverie == 11 and Game.xp == 5 and Game.today.slain["3,4"] == 2 and Game.hitpoints_now() == Game.max_hitpoints() - 30 and Game.bosses_beaten == ["captain"] and Game.max_hitpoints() == 125 and Game.weapon_damage() == 45 and Game.phase == "town", "everything survives saving")
 	_write('{"version":1,"day":3,"gold":20,"house_built":true,"rooms":[[2,2,"skeleton"]],"phase":"crawl"}')
 	check(Game.load_game() and Game.day == 3 and Game.money == 1200 and Game.phase == "dream", "a save from the first version keeps its money's worth")
@@ -657,7 +674,7 @@ func _check_saving() -> void:
 	Game._reset()
 	Game.save_game()
 	older = Saves.read(Game.save_path)
-	older.erase("absorbed")
+	older.version = 5
 	older.offered = {"sword": 1, "round_shield": 3, "leather": 1, "ruby": 1}
 	for beaten: Array in [["cinderbone"], ["cinderbone", "captain"]]:
 		older.bosses_beaten = beaten

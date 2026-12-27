@@ -54,9 +54,9 @@ func _tally() -> String:
 	return "%d %s" % [Game.reverie, Game.REVERIE]
 
 
-## Only his own dungeon absorbs anything.
-func _absorb(_kind: String) -> String:
-	return ""
+## Nothing stays lying here.
+func _add_old_drops() -> void:
+	pass
 
 
 func _on_boss_beaten(boss: Boss) -> void:
@@ -67,6 +67,7 @@ func _on_boss_beaten(boss: Boss) -> void:
 			m.process_mode = PROCESS_MODE_DISABLED # He has won, so nothing may spoil it.
 	await get_tree().create_timer(AFTERMATH, false).timeout
 	if not _ending:
+		_pick_up_all()
 		_ending = true
 		hero.lock()
 		_win()

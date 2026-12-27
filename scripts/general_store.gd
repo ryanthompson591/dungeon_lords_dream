@@ -44,7 +44,7 @@ static func _make_room(shelves: Stash) -> void:
 
 static func with_article(id: String) -> String:
 	var what: String = Items.info(id).name.to_lower()
-	if id in ["swift_boots", "leather", "chain", "plate", "iron", "iron_armor"]:
+	if id in ["swift_boots", "leather", "copper_plate", "chain", "plate", "iron", "iron_armor"]:
 		return what
 	return ("an " if what[0] in "aeiou" else "a ") + what
 

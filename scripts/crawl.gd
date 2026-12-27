@@ -2,6 +2,7 @@ extends Node3D
 ## Day: the hero fights through the dungeon he dreamed. Leave alive to keep what he finds.
 
 const INTERACT_RANGE := 2.4
+const PICKUP_RANGE := 1.5 # What monsters drop is his when he walks over it.
 const CLEARED_FOR := 0.5 # Seconds before L leaves, since L also blocks and may be in use as the last monster falls.
 const LID_OPEN := deg_to_rad(-105)
 const MONSTER_SCENES := {
@@ -29,6 +30,7 @@ var hero: Hero
 var company := Company.new()
 var chests: Array[Dictionary] = []
 var doors: Array[Door] = []
+var drops: Array[Drop] = [] # Gear lying where monsters fell.
 var paths := {} # Tile -> next tile toward the hero.
 var steps := {} # Tile -> how many tiles from the hero.
 var _hero_tile := Vector2i(-1, -1)
@@ -69,6 +71,7 @@ func _ready() -> void:
 	layout.paths_to(DungeonLayout.ENTRANCE.get_center(), from_mouth)
 	for tile: Vector2i in layout.things:
 		_add_thing(tile, layout.things[tile], _depth(from_mouth.get(tile, 0)))
+	_add_old_drops()
 	add_child(_chest_panel)
 	add_child(_altar_panel)
 	_chest_panel.closed.connect(_show_hero)
@@ -202,6 +205,8 @@ func _process(delta: float) -> void:
 	_cleared = _cleared + delta if _is_cleared() and not _ending else 0.0
 	_hud.set_banner(_cleared_words() if _cleared > 0.0 else "")
 	_show_boss()
+	if not _ending:
+		_pick_up_near()
 	var chest := _chest_in_reach()
 	if _ending:
 		_hud.set_prompt("")
@@ -262,6 +267,7 @@ func _remember() -> void:
 	for c in chests:
 		if not c.left.is_empty():
 			Game.today.left[c.key] = c.left.to_data()
+	Game.today.dropped = drops.map(func(d: Drop): return {"id": d.id, "x": d.position.x, "z": d.position.z})
 	Game.today.doors = doors.filter(func(d: Door): return d.is_open).map(func(d: Door): return d.get_meta("key"))
 	Game.today.wounds = hero.max_hitpoints - hero.hitpoints
 	Game.today.guard_used = hero.guard_used
@@ -448,9 +454,9 @@ func _on_monster_died(m: Monster) -> void:
 	var at := m.global_position
 	if m is Boss:
 		_on_boss_beaten(m)
-	var essence := _absorb(m.kind)
 	if m.risen:
 		return
+	_drop(m)
 	_gain_reverie(worth.reverie + int(worth.reverie > 0 and Game.town.is_working("guild")), at)
 	var before := Game.level
 	if Game.gain_xp(worth.xp) > 0:
@@ -459,15 +465,60 @@ func _on_monster_died(m: Monster) -> void:
 		Fx.burst(self, hero.global_position + Vector3.UP, Ui.GOLD, 40, 9.0)
 		if not m is Boss:
 			_hud.say(_level_up_words(before), 6.0)
-	if essence != "":
-		_hud.say_also(essence, 6.0)
-		Sfx.play("summon")
-		Fx.burst(self, at + Vector3.UP * 0.4, Ui.REVERIE, 30, 4.0, 0.12)
 	_show_hero()
 
 
-func _absorb(kind: String) -> String:
-	return Game.absorb(kind)
+## A monster's gear falls where it stood, if he is lucky.
+func _drop(m: Monster) -> void:
+	var id := Game.roll_drop(m.kind, _rng)
+	if id != "":
+		var at := m.global_position
+		_lay_down(id, Vector3(at.x, 0, at.z)).fall()
+
+
+func _lay_down(id: String, at: Vector3) -> Drop:
+	var d := Drop.new(id)
+	d.position = at
+	add_child(d)
+	drops.append(d)
+	return d
+
+
+## What he left lying in his own dungeon earlier today.
+func _add_old_drops() -> void:
+	for it: Dictionary in Game.today.dropped:
+		_lay_down(it.id, Vector3(it.x, 0, it.z))
+
+
+func _pick_up_near() -> void:
+	for d: Drop in drops.duplicate():
+		var is_near := Hero._flat(hero.global_position - d.global_position).length() < PICKUP_RANGE
+		if is_near and d.is_ready():
+			_pick_up(d)
+		elif not is_near:
+			d.refused = false
+
+
+## Once told that it is too heavy, he isn't told again until he has walked away from it.
+func _pick_up(d: Drop) -> void:
+	var called: String = Items.info(d.id).name
+	if Game.gain_item(d.id):
+		drops.erase(d)
+		d.queue_free()
+		Sfx.play("equip")
+		Fx.burst(self, d.global_position + Vector3.UP * 0.6, Ui.GOLD, 16, 4.0)
+		_hud.say("Found: %s.%s" % [called, "" if Game.offered.has(d.id) else " Sacrifice it on the altar in your dungeon,\nand more can turn up in the chests."], 5.0)
+		_show_hero()
+	elif not d.refused:
+		d.refused = true
+		Sfx.play("deny")
+		_hud.say("%s is too heavy to carry. Make room in your pack, and come back for it." % called)
+
+
+## For a level that ends by itself, so that he loses nothing he had no time to fetch.
+func _pick_up_all() -> void:
+	for d: Drop in drops.duplicate():
+		_pick_up(d)
 
 
 func _level_up_words(before: int) -> String:
@@ -491,7 +542,9 @@ func _on_boss_beaten(boss: Boss) -> void:
 	if not boss.kind in Game.bosses_beaten:
 		Game.bosses_beaten.append(boss.kind)
 		words += "\nEvery night now brings %d more %s." % [Game.NIGHTLY_PER_BOSS, Game.REVERIE]
-	_hud.say(words, 6.0)
+	if layout == Game.layout:
+		words += "\n" + Game.learn_iron()
+	_hud.say(words.strip_edges(), 6.0)
 
 
 func _on_hero_died() -> void:
