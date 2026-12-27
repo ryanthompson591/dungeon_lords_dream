@@ -2,9 +2,8 @@ extends Node3D
 ## Night: the hero is the dungeon. Dig tunnels and place monsters and chests, all paid for in reverie.
 ## Works with the mouse, keyboard or a gamepad.
 
-const DIG := "dig"
-const ERASE := "erase"
-const TOOLS := [DIG, "skeleton", "mage", "warrior", DungeonLayout.CHEST, ERASE, "captain", "archmage", "king", "boneling", "burster", "ghoul", "guard", "gravecaller", DungeonLayout.DOOR, "cinderbone"]
+const DIG := DreamPanel.DIG
+const ERASE := DreamPanel.ERASE
 
 const GOOD := Color(1.0, 0.82, 0.35, 0.55)
 const BAD := Color(1.0, 0.3, 0.3, 0.45)
@@ -21,10 +20,9 @@ var _zoom := 100.0
 var _steps := {} # Tile -> how many tiles from the cave mouth.
 var _undrawn: Array[Vector2i] = [] # Tiles changed by the drag in progress.
 var _content: Node3D
-var _tool_buttons := {}
+var _panel := DreamPanel.new()
 var _info := Ui.label("", 21)
 var _hint := Ui.label("", 24, Color("ffb3a8"))
-var _tip := Ui.label("", 20, Color("c9c4e8"))
 var _wake: Button
 
 @onready var _view: DungeonView = $DungeonView
@@ -73,9 +71,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("grid_done"):
 		wake()
 	elif event.is_action_pressed("tool_next") or event.is_action_pressed("tool_prev"):
-		choose_tool(TOOLS[posmod(TOOLS.find(tool) + (1 if event.is_action_pressed("tool_next") else -1), TOOLS.size())])
-	elif event is InputEventKey and event.pressed and event.physical_keycode >= KEY_1 and event.physical_keycode < KEY_1 + (TOOLS.size() - 9 if event.shift_pressed else 9):
-		choose_tool(TOOLS[event.physical_keycode - KEY_1 + (9 if event.shift_pressed else 0)])
+		choose_tool(_panel.after(tool, 1 if event.is_action_pressed("tool_next") else -1))
+	elif event is InputEventKey and event.pressed and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9:
+		_panel.press_number(event.physical_keycode - KEY_0, event.shift_pressed)
 	else:
 		var steps := {"move_left": Vector2i.LEFT, "move_right": Vector2i.RIGHT, "move_up": Vector2i.UP, "move_down": Vector2i.DOWN}
 		for action: String in steps:
@@ -89,12 +87,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func choose_tool(which: String) -> void:
 	tool = which
-	Ui.show_choice(_tool_buttons, tool)
+	_panel.choose(tool)
 	match tool:
-		DIG: _tip.text = "Click or drag to dig. Dig side by side for wider halls.   Right-click: erase   Wheel: zoom   Middle-drag: move"
-		ERASE: _tip.text = "Click or drag to erase. You get all the %s back." % Game.REVERIE
-		DungeonLayout.CHEST: _tip.text = "Kills fill every chest with coins. Opening one empties them all, so each is a chance to cash in."
-		DungeonLayout.DOOR: _tip.text = "Only the hero can open a door. Monsters behind it wait until he does, and then it stays open."
+		DIG: _panel.say("Click or drag to dig. Dig side by side for wider halls.   Right-click: erase   Wheel: zoom   Middle-drag: move")
+		ERASE: _panel.say("Click or drag to erase. You get all the %s back." % Game.REVERIE)
+		DungeonLayout.CHEST: _panel.say("Chest. Kills fill every chest with coins. Opening one empties them all, so each is a chance to cash in.")
+		DungeonLayout.DOOR: _panel.say("Door. Only the hero can open it. Monsters behind it wait until he does, and then it stays open.")
 		_: _show_monster_tip()
 	_paint()
 
@@ -106,7 +104,7 @@ func _locked_words() -> String:
 ## What the chosen monster is worth, which depends on how deep the cursor is.
 func _show_monster_tip() -> void:
 	if DungeonLayout.is_locked(tool, Game.laura_home):
-		_tip.text = _locked_words()
+		_panel.say(_locked_words())
 		return
 	var it: Dictionary = DungeonLayout.MONSTERS[tool]
 	var depth := DungeonLayout.depth_at(_steps.get(cursor, 0))
@@ -114,7 +112,7 @@ func _show_monster_tip() -> void:
 	var where := "Depth %d: " % depth if _steps.has(cursor) else ""
 	var pack: int = it.get("pack", 1)
 	var need := "  Needs a 3 by 3 hall." if DungeonLayout.is_boss(tool) else ""
-	_tip.text = "%s%s. %s  Adds %s to the chests, %d experience.%s" % [where, it.name, it.does, Money.text(roundi(it.coins * worth) * pack), roundi(it.xp * worth) * pack, need]
+	_panel.say("%s%s. %s  Adds %s to the chests, %d experience.%s" % [where, it.name, it.does, Money.text(roundi(it.coins * worth) * pack), roundi(it.xp * worth) * pack, need])
 
 
 func use_tool() -> void:
@@ -241,6 +239,7 @@ func _refresh() -> void:
 
 func _show_counts() -> void:
 	var layout: DungeonLayout = Game.layout
+	_panel.refresh(Game.reverie, Game.laura_home)
 	_info.text = "%d %s     Tunnels %d     Monsters %d     Chests %d" % [Game.reverie, Game.REVERIE, layout.tunnels.size(), layout.monster_count(), layout.chest_count()]
 
 
@@ -314,7 +313,7 @@ func _build_ui() -> void:
 		var strip := ColorRect.new()
 		strip.color = Color(0.05, 0.04, 0.11, 0.82)
 		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		strip.custom_minimum_size.y = 64 if edge == Control.PRESET_TOP_WIDE else 156
+		strip.custom_minimum_size.y = 64 if edge == Control.PRESET_TOP_WIDE else 124
 		strip.set_anchors_and_offsets_preset(edge, Control.PRESET_MODE_MINSIZE)
 		strip.grow_vertical = Control.GROW_DIRECTION_END if edge == Control.PRESET_TOP_WIDE else Control.GROW_DIRECTION_BEGIN
 		ui.add_child(strip)
@@ -332,38 +331,6 @@ func _build_ui() -> void:
 	ui.add_child(Ui.pin(top, Control.PRESET_CENTER_TOP, 10))
 	ui.add_child(Ui.pin(_hint, Control.PRESET_CENTER_TOP, 72))
 
-	var bottom := VBoxContainer.new()
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_child(_tip)
-	# Two rows: the first nine tools on the number keys, the rest on Shift with a number.
-	for row: Array in [TOOLS.slice(9), TOOLS.slice(0, 9)]:
-		var bar := HBoxContainer.new()
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar.add_theme_constant_override("separation", 6)
-		bar.alignment = BoxContainer.ALIGNMENT_CENTER
-		var names := {}
-		for which: String in row:
-			var n := TOOLS.find(which)
-			names[which] = "%s  %s" % [n + 1 if n < 9 else "Shift+%d" % (n - 8), _tool_name(which)]
-		_tool_buttons.merge(Ui.choices(bar, names, choose_tool, 112))
-		bottom.add_child(bar)
-	for which: String in _tool_buttons:
-		var locked := DungeonLayout.is_locked(which, Game.laura_home)
-		if locked:
-			_tool_buttons[which].modulate = Color(1, 1, 1, 0.45)
-		if TOOLS.find(which) >= 9: # Their names are longer, with Shift in front.
-			_tool_buttons[which].add_theme_font_size_override("font_size", 16)
-		elif locked: # Three of these share the wider row, which has to fit the screen.
-			_tool_buttons[which].add_theme_font_size_override("font_size", 14)
-	ui.add_child(Ui.pin(bottom, Control.PRESET_CENTER_BOTTOM, 10))
-
-
-func _tool_name(which: String) -> String:
-	match which:
-		DIG: return "Tunnel (%d)" % DungeonLayout.TUNNEL_COST
-		ERASE: return "Erase"
-		DungeonLayout.DOOR: return "Door (%d)" % DungeonLayout.DOOR_COST
-		DungeonLayout.CHEST: return "Chest (%d)" % DungeonLayout.CHEST_COST
-	if DungeonLayout.is_locked(which, Game.laura_home):
-		return "%s (locked)" % DungeonLayout.MONSTERS[which].name
-	return "%s (%d)" % [DungeonLayout.MONSTERS[which].name, DungeonLayout.cost_of(which)]
+	_panel.chosen.connect(choose_tool)
+	ui.add_child(_panel)
+	Ui.pin(_panel, Control.PRESET_CENTER_BOTTOM, 10)

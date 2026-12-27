@@ -193,9 +193,9 @@ func _loop() -> void:
 	for y in range(16, 8, -1):
 		await _cursor_to(_at(15, y))
 		await _tap(KEY_SPACE)
-	await _place(KEY_2, _at(15, 13))
-	await _place(KEY_2, _at(15, 10))
-	await _place(KEY_5, _at(15, 9))
+	await _dream_up(KEY_1, KEY_1, _at(15, 13))
+	await _dream_up(KEY_1, KEY_1, _at(15, 10))
+	await _dream_up(KEY_3, KEY_1, _at(15, 9))
 	_expect(Game.layout.tunnels.size() == 8 and Game.layout.things.size() == 3 and Game.reverie == 30 - 8 - 15, "dug and placed with the keyboard")
 	var next_y := 8
 	for i in 14:
@@ -220,12 +220,12 @@ func _loop() -> void:
 		# Grow the dungeon with the night's reverie.
 		for n in 6:
 			if next_y > 1 and Game.reverie >= 1:
-				await _place(KEY_1, _at(15, next_y))
+				await _dream_up(KEY_4, KEY_1, _at(15, next_y))
 				next_y -= 1
 		if Game.reverie >= 5:
-			await _place(KEY_2, _at(15, next_y + 1))
+			await _dream_up(KEY_1, KEY_1, _at(15, next_y + 1))
 		if Game.reverie >= 5:
-			await _place(KEY_5, _at(15, next_y + 2))
+			await _dream_up(KEY_3, KEY_1, _at(15, next_y + 2))
 	_expect(false, "house and level 3 within 14 days")
 
 
@@ -254,6 +254,14 @@ func _place(tool: Key, tile: Vector2i) -> void:
 	await _tap(tool)
 	await _cursor_to(tile)
 	await _tap(KEY_SPACE)
+
+
+## The same in the dream, where Shift and a number first opens the tool's category.
+func _dream_up(category: Key, tool: Key, tile: Vector2i) -> void:
+	_send(category, true, true)
+	await _frames(2)
+	_send(category, false, true)
+	await _place(tool, tile)
 
 
 func _cursor_to(tile: Vector2i) -> void:
@@ -657,9 +665,25 @@ func _mouse() -> void:
 	var dream = get_tree().current_scene
 	await _drag(_on_screen(_at(15, 16)), _on_screen(_at(15, 11)), 3)
 	_expect(Game.layout.tunnels.size() == 6 and Game.reverie == 24, "a quick drag digs without gaps")
-	await _click(dream._tool_buttons["mage"].get_global_rect().get_center())
+	var panel: DreamPanel = dream._panel
+	_expect(panel.open_category == "Digging" and panel.buttons.keys().filter(func(t: String): return panel.buttons[t].visible) == ["dig", "erase"], "only the open category's icons show")
+	_point(panel.tabs["Bosses"].get_global_rect().get_center())
+	await _frames(2)
+	_expect(panel._name_tag.visible and panel._name.text.begins_with("Bosses"), "pointing at a category says its name")
+	await _click(panel.tabs["Bosses"].get_global_rect().get_center())
+	_expect(dream.tool == "captain" and "Beat the burning town" in panel._tip.text and panel._tip.modulate.a == 1.0, "a locked boss says how to unlock it")
+	_point(panel.buttons["king"].get_global_rect().get_center())
+	await _frames(2)
+	_expect(panel._name.text == "Hollow King  (locked)", "and its name says it is locked")
+	await _click(panel.tabs["Monsters"].get_global_rect().get_center())
+	await _click(panel.buttons["mage"].get_global_rect().get_center())
+	_point(_on_screen(_at(15, 12)))
+	await _frames(2)
+	_expect(not panel._name_tag.visible, "the name goes when the pointer does")
+	_expect(panel.after("erase", 1) == "skeleton" and panel.after("skeleton", -1) == "erase", "shoulder buttons go through every category")
 	await _click(_on_screen(_at(15, 12)))
-	await _click(dream._tool_buttons["chest"].get_global_rect().get_center())
+	await _click(panel.tabs["Special"].get_global_rect().get_center())
+	await _click(panel.buttons["chest"].get_global_rect().get_center())
 	await _click(_on_screen(_at(15, 11)))
 	_expect(Game.layout.things == {_at(15, 12): "mage", _at(15, 11): "chest"} and Game.reverie == 12, "clicking places monsters and chests")
 	await _click(_on_screen(_at(15, 11)), MOUSE_BUTTON_RIGHT)
@@ -1966,11 +1990,12 @@ func _tap(key: Key) -> void:
 	await _frames(1)
 
 
-func _send(key: Key, down: bool) -> void:
+func _send(key: Key, down: bool, shift := false) -> void:
 	var e := InputEventKey.new()
 	e.physical_keycode = key
 	e.keycode = key
 	e.pressed = down
+	e.shift_pressed = shift
 	Input.parse_input_event(e)
 
 
