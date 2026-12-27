@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://br4j2uw4738yg"
-path="res://.godot/imported/panel_13.png-5118ddfc9dffde099d97cfa2a705f9a6.ctex"
+uid="uid://c436fhu0ek85l"
+path="res://.godot/imported/panel_10_text_2.png-2986b118de32275fb3f930d842405415.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/lord/panels/panel_13.png"
-dest_files=["res://.godot/imported/panel_13.png-5118ddfc9dffde099d97cfa2a705f9a6.ctex"]
+source_file="res://assets/lord/text/panel_10_text_2.png"
+dest_files=["res://.godot/imported/panel_10_text_2.png-2986b118de32275fb3f930d842405415.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.95
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

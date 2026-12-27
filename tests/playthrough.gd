@@ -1470,7 +1470,7 @@ func _lord() -> void:
 	Game.town.unlocked.erase("guild")
 	Game.wake_up()
 	await _scene("Lord")
-	await _watch(14)
+	await _watch(10)
 	await _scene("Town")
 	var town = get_tree().current_scene
 	_expect(Game.town.unlocked.has("guild") and town._banner.visible and Game.is_unlocked("warrior") and Game.is_unlocked("king"), "then the guild unlocks, with an announcement, and so do more monsters")

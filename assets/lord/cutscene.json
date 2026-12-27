@@ -9,179 +9,261 @@
   "pages": [
     {
       "id": "page_1",
-      "background": "#121216",
+      "background": "#101016",
       "panels": [
         {
           "id": "panel_01",
           "image": "panels/panel_01.png",
           "x": 28,
           "y": 28,
-          "width": 1167,
-          "height": 505,
-          "suggested_hold_ms": 4000,
-          "description": "Mending a roof in the burnt village, the thatcher sees a gilded carriage arrive",
-          "texts": []
+          "width": 1864,
+          "height": 504,
+          "suggested_hold_ms": 4250,
+          "description": "Lord Goldworth struts into the village, a tired knight behind him carrying his banner",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "Word of the dungeon reached a lord.",
+              "image": "text/panel_01_text_1.png",
+              "x": 358,
+              "y": 46,
+              "width": 284,
+              "height": 93
+            }
+          ]
         },
         {
           "id": "panel_02",
           "image": "panels/panel_02.png",
           "x": 28,
-          "y": 547,
-          "width": 1167,
-          "height": 505,
-          "suggested_hold_ms": 3500,
-          "description": "Lord Goldworth announces himself",
-          "texts": []
+          "y": 546,
+          "width": 1004,
+          "height": 506,
+          "suggested_hold_ms": 7050,
+          "description": "The lord offers a handful of gold coins",
+          "texts": [
+            {
+              "speaker": "goldworth",
+              "style": "speech",
+              "text": "I am Lord Percival Goldworth. I'll buy your dungeon. A few gold is plenty, thatcher.",
+              "image": "text/panel_02_text_1.png",
+              "x": 159,
+              "y": 579,
+              "width": 475,
+              "height": 152
+            }
+          ]
         },
         {
           "id": "panel_03",
           "image": "panels/panel_03.png",
-          "x": 1209,
-          "y": 28,
-          "width": 683,
-          "height": 1024,
-          "suggested_hold_ms": 4000,
-          "description": "He points at the dungeon and demands to go in; the thatcher is unsure",
-          "texts": []
+          "x": 1046,
+          "y": 546,
+          "width": 846,
+          "height": 506,
+          "suggested_hold_ms": 3200,
+          "description": "The thatcher refuses; Laura holds his arm and smiles shyly",
+          "texts": [
+            {
+              "speaker": "thatcher",
+              "style": "speech",
+              "text": "It's not for sale.",
+              "image": "text/panel_03_text_1.png",
+              "x": 1463,
+              "y": 569,
+              "width": 331,
+              "height": 112
+            }
+          ]
         }
       ]
     },
     {
       "id": "page_2",
-      "background": "#121216",
+      "background": "#101016",
       "panels": [
         {
           "id": "panel_04",
           "image": "panels/panel_04.png",
           "x": 28,
           "y": 28,
-          "width": 563,
-          "height": 505,
-          "suggested_hold_ms": 3000,
-          "description": "He marches in, sword held high",
-          "texts": []
+          "width": 904,
+          "height": 504,
+          "suggested_hold_ms": 3550,
+          "description": "The lord, red with rage, gives an order",
+          "texts": [
+            {
+              "speaker": "goldworth",
+              "style": "speech",
+              "text": "Osric! Burn it all down!",
+              "image": "text/panel_04_text_1.png",
+              "x": 160,
+              "y": 42,
+              "width": 320,
+              "height": 106
+            }
+          ]
         },
         {
           "id": "panel_05",
           "image": "panels/panel_05.png",
-          "x": 605,
-          "y": 28,
-          "width": 563,
-          "height": 505,
-          "suggested_hold_ms": 3500,
-          "description": "Bony arms in the doorway drag him back by the shoulders and moustache as he screams",
-          "texts": []
+          "x": 28,
+          "y": 546,
+          "width": 904,
+          "height": 506,
+          "suggested_hold_ms": 6350,
+          "description": "Osric looks at the marks scratched into his shield",
+          "texts": [
+            {
+              "speaker": "osric",
+              "style": "speech",
+              "text": "I followed a lord like you once. I buried good men for him.",
+              "image": "text/panel_05_text_1.png",
+              "x": 121,
+              "y": 584,
+              "width": 437,
+              "height": 142
+            }
+          ]
         },
         {
           "id": "panel_06",
           "image": "panels/panel_06.png",
-          "x": 28,
-          "y": 547,
-          "width": 1140,
-          "height": 505,
-          "suggested_hold_ms": 3500,
-          "description": "He tumbles out, dented and terrified",
-          "texts": []
-        },
-        {
-          "id": "panel_07",
-          "image": "panels/panel_07.png",
-          "x": 1182,
+          "x": 946,
           "y": 28,
-          "width": 710,
+          "width": 946,
           "height": 1024,
-          "suggested_hold_ms": 4500,
-          "description": "A skeleton follows, and kneels to the thatcher",
-          "texts": []
+          "suggested_hold_ms": 3550,
+          "description": "At the dungeon mouth the ghost woman whispers in the thatcher's ear while violet eyes wake in the dark",
+          "texts": [
+            {
+              "speaker": "winged_woman",
+              "style": "spirit",
+              "text": "Feed him to the dark.",
+              "image": "text/panel_06_text_1.png",
+              "x": 1489,
+              "y": 230,
+              "width": 311,
+              "height": 251
+            }
+          ],
+          "music": "dream"
         }
       ]
     },
     {
       "id": "page_3",
-      "background": "#121216",
+      "background": "#101016",
       "panels": [
+        {
+          "id": "panel_07",
+          "image": "panels/panel_07.png",
+          "x": 28,
+          "y": 28,
+          "width": 924,
+          "height": 504,
+          "suggested_hold_ms": 3000,
+          "description": "Osric lets the lord's banner fall into the mud",
+          "texts": [
+            {
+              "speaker": "osric",
+              "style": "speech",
+              "text": "No, my lord.",
+              "image": "text/panel_07_text_1.png",
+              "x": 558,
+              "y": 70,
+              "width": 353,
+              "height": 80
+            }
+          ],
+          "music": "town"
+        },
         {
           "id": "panel_08",
           "image": "panels/panel_08.png",
-          "x": 28,
+          "x": 966,
           "y": 28,
-          "width": 704,
-          "height": 505,
-          "suggested_hold_ms": 3000,
-          "description": "The lord shouts and points at him",
-          "texts": []
+          "width": 926,
+          "height": 504,
+          "suggested_hold_ms": 4250,
+          "description": "The lord runs off over the bridge, shaking his fist",
+          "texts": [
+            {
+              "speaker": "goldworth",
+              "style": "speech",
+              "text": "My men will be here by nightfall!",
+              "image": "text/panel_08_text_1.png",
+              "x": 1468,
+              "y": 49,
+              "width": 361,
+              "height": 118
+            }
+          ]
         },
         {
           "id": "panel_09",
           "image": "panels/panel_09.png",
-          "x": 746,
-          "y": 28,
-          "width": 1146,
-          "height": 505,
-          "suggested_hold_ms": 3500,
-          "description": "He drops gold coins into the thatcher's hand",
-          "texts": []
+          "x": 28,
+          "y": 546,
+          "width": 704,
+          "height": 506,
+          "suggested_hold_ms": 6350,
+          "description": "Osric, hand on his heart, offers the thatcher his service",
+          "texts": [
+            {
+              "speaker": "osric",
+              "style": "speech",
+              "text": "I held a bridge for a coward once. Let me hold this one.",
+              "image": "text/panel_09_text_1.png",
+              "x": 336,
+              "y": 554,
+              "width": 368,
+              "height": 138
+            }
+          ]
         },
         {
           "id": "panel_10",
           "image": "panels/panel_10.png",
-          "x": 28,
-          "y": 547,
-          "width": 1004,
-          "height": 505,
-          "suggested_hold_ms": 3500,
-          "description": "The thatcher looks at the coins, tempted",
-          "texts": []
-        },
-        {
-          "id": "panel_11",
-          "image": "panels/panel_11.png",
-          "x": 1046,
-          "y": 547,
-          "width": 846,
-          "height": 505,
-          "suggested_hold_ms": 4000,
-          "description": "He pushes them back against the lord's breastplate",
-          "texts": []
-        }
-      ]
-    },
-    {
-      "id": "page_4",
-      "background": "#121216",
-      "panels": [
-        {
-          "id": "panel_12",
-          "image": "panels/panel_12.png",
-          "x": 28,
-          "y": 28,
-          "width": 928,
-          "height": 422,
-          "suggested_hold_ms": 3500,
-          "description": "The lord climbs into his carriage, shaking his fist",
-          "texts": []
-        },
-        {
-          "id": "panel_13",
-          "image": "panels/panel_13.png",
-          "x": 28,
-          "y": 464,
-          "width": 928,
-          "height": 588,
-          "suggested_hold_ms": 3500,
-          "description": "The thatcher looks up, amazed at himself",
-          "texts": []
-        },
-        {
-          "id": "panel_14",
-          "image": "panels/panel_14.png",
-          "x": 970,
-          "y": 28,
-          "width": 922,
-          "height": 1024,
-          "suggested_hold_ms": 6000,
-          "description": "Laura takes his arm",
-          "texts": []
+          "x": 746,
+          "y": 546,
+          "width": 1146,
+          "height": 506,
+          "suggested_hold_ms": 5300,
+          "description": "Night: Osric and the thatcher stand on the bridge as a line of torches comes closer",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "They came at nightfall.",
+              "image": "text/panel_10_text_1.png",
+              "x": 1328,
+              "y": 564,
+              "width": 310,
+              "height": 60
+            },
+            {
+              "speaker": "osric",
+              "style": "speech",
+              "text": "Stay behind me.",
+              "image": "text/panel_10_text_2.png",
+              "x": 757,
+              "y": 581,
+              "width": 281,
+              "height": 68
+            },
+            {
+              "speaker": "thatcher",
+              "style": "speech",
+              "text": "No. Beside you.",
+              "image": "text/panel_10_text_3.png",
+              "x": 1508,
+              "y": 718,
+              "width": 349,
+              "height": 107
+            }
+          ]
         }
       ]
     }
