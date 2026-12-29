@@ -44,7 +44,7 @@ const MONSTERS := {
 	"king": {"name": "Hollow King", "color": Color("ffd040"), "cost": 120, "danger": 20, "coins": 5000, "xp": 300, "reverie": 15, "boss": true, "model": "monster_king", "scale": 2.8, "drops": ["greataxe", "plate"], "does": "Everything the others do, and the floor bursts."},
 	"raider": {"name": "Raider", "color": Color("c04a34"), "cost": 0, "danger": 3, "coins": 0, "xp": 22, "reverie": 0, "level": 0, "model": "monster_raider", "drops": [], "does": "One of Lord Goldworth's men."},
 	"raider_archer": {"name": "Raider Archer", "color": Color("d88a4a"), "cost": 0, "danger": 3, "coins": 0, "xp": 24, "reverie": 0, "level": 0, "model": "monster_raider_archer", "drops": [], "does": "Shoots burning arrows."},
-	"raid_captain": {"name": "Raid Captain", "color": Color("e8b040"), "cost": 0, "danger": 11, "coins": 0, "xp": 150, "reverie": 8, "level": 0, "boss": true, "model": "monster_raid_captain", "drops": [], "does": "Charges, and calls men out of the tents."},
+	"raid_captain": {"name": "Raid Captain", "color": Color("e8b040"), "cost": 0, "danger": 11, "coins": 0, "xp": 150, "reverie": 8, "level": 0, "boss": true, "model": "monster_raid_captain", "drops": [], "does": "Whirls, leaps, cuts three times running, and calls men out of the tents."},
 	"goblin_lord": {"name": "Goblin Lord", "color": Color("9ad040"), "cost": 140, "danger": 22, "coins": 6500, "xp": 380, "reverie": 17, "boss": true, "level": 2, "model": "monster_goblin_lord", "scale": 2.9, "drops": ["lords_club"], "does": "Runs you down belly first, breaks the floor and calls his goblins."},
 }
 
