@@ -370,37 +370,29 @@ func _check_unlocks() -> void:
 func _check_skills() -> void:
 	Game.save_path = "user://rules_test.json"
 	Game._reset()
-	check(Game.skill_points() == 0 and Skills.ALL.keys().all(func(id: String): return Game.skill(id) == 0), "he starts out knowing nothing")
-	Game.level = 2
-	check(Game.skill_points() == 1 and not Skills.can_learn_any(2, {}), "the first point waits for level 3")
+	check(Skills.ALL.keys().all(func(id: String): return Game.skill(id) == 0), "he starts out knowing nothing")
 	var firsts := Skills.ALL.keys().map(func(id: String): return Skills.ALL[id].at[0])
 	check(firsts == [3, 5, 4, 8, 11, 14, 18], "roll at 3, block at 5, the whirling cut at 4, spells at 8, 11, 14 and 18")
-	Game.level = 3
-	check(Game.learn("roll") and Game.skill("roll") == 1 and Game.skill_points() == 1 and not Game.learn("block"), "a point buys one rank")
-	check(not Game.learn("roll") and Skills.why_not("roll", 3, Game.skills) == "Needs level 6", "higher ranks need higher levels")
+	Game.level = 2
+	Game.xp = 0
+	Game.gain_xp(Game.xp_needed())
+	check(Game.level == 3 and Game.skill("roll") == 1 and Game.skill("block") == 0, "a skill comes by itself with the level")
+	check(Skills.gained(3, 6) == ["roll", "block", "whirl"] and Skills.gained(1, 2).is_empty(), "what is new or better is announced once")
 	Game.level = 11
-	check(Game.skill("bolt") == 1 and Game.skill("frost") == 1 and Game.skill("mend") == 0 and Game.skill_points() == 9, "spells come by themselves, for free")
-	check(Game.learn("bolt") and Game.skill("bolt") == 2, "a point improves a spell")
-	check(Skills.new_spells(7, 11) == ["bolt", "frost"] and Skills.new_spells(8, 10).is_empty(), "new spells are announced once")
-	for level in range(3, 25):
-		check(Skills.can_learn_any(level, {}), "there is something to learn at level %d" % level)
-	check(Skills.allowed(4, {"roll": 2, "block": 1, "bolt": 1, "whirl": 1}) == {"roll": 1, "whirl": 1}, "points spent on what now comes later are given back")
-	check(Skills.allowed(24, {"roll": 3, "bolt": 2, "star": 2}) == {"roll": 3, "bolt": 2, "star": 2}, "and nothing else is")
+	check(Skills.ALL.keys().map(Game.skill) == [3, 3, 3, 2, 1, 0, 0], "and gets better by itself")
+	Game.level = 24
+	check(Skills.ALL.keys().all(func(id: String): return Game.skill(id) == Skills.MOST_RANK), "at level 24 he has mastered everything")
+	Game.level = 11
 	Game.phase = "town"
 	Game.today.mana_used = 12
 	Game.save_game()
-	var kept := Game.skills.duplicate()
 	Game._reset()
-	check(Game.load_game() and Game.skills == kept and Game.skill("bolt") == 2 and int(Game.today.mana_used) == 12, "skills and spent mana survive saving")
+	check(Game.load_game() and int(Game.today.mana_used) == 12 and Game.skill("bolt") == 2, "skills and spent mana survive saving")
 	var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Game.save_path))
-	old.erase("skills")
+	old.skills = {"roll": 1}
 	old.today.erase("mana_used")
 	_write(JSON.stringify(old))
-	check(Game.load_game() and Game.level == 11 and Game.skill_points() == 10 and Game.skill("bolt") == 1 and Game.skill("frost") == 1 and int(Game.today.mana_used) == 0, "a hero from before skills gets a point for every level he has")
-	old.level = 5
-	old.skills = {"roll": 2, "block": 1, "bolt": 1}
-	_write(JSON.stringify(old))
-	check(Game.load_game() and Game.skills == {"roll": 1, "block": 1} and Game.skill("bolt") == 0 and Game.skill_points() == 2, "a save from when skills came sooner loads with points back")
+	check(Game.load_game() and Game.skill("roll") == 3 and Game.skill("bolt") == 2 and int(Game.today.mana_used) == 0, "a save from when skills cost points gets everything its level allows")
 	Game._reset()
 
 
@@ -826,8 +818,6 @@ func _check_starts() -> void:
 			wrong.append(TownTech.missing(TownLayout.kind_of(key), Game.town))
 		for lesson: String in Game.town.learned:
 			wrong.append(TownTech.missing(lesson, Game.town))
-		if Game.skills != Skills.allowed(Game.level, Game.skills) or Game.skills.values().reduce(func(sum, n): return sum + n, 0) > Game.level - 1:
-			wrong.append("skills he can't have")
 		for it: Dictionary in Game.gear():
 			if it.plus > 0 and it.plus > Game.most_upgrades(it.id):
 				wrong.append(it.id + " upgraded too far")
