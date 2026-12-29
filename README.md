@@ -13,8 +13,8 @@ A small 3D action game made with [Godot 4.8](https://godotengine.org/download).
    likelier a chest is to hold an item too, and the better it can be.
 4. **Come and go:** leave with what you found and go back in as often as you like. The dead stay dead and wounds stay with
    you until you sleep. Die, and you lose what you found on that trip and must sleep before trying again.
-5. **Sleep** and dream again, with enough new Reverie for about 15 tunnels, 2 monsters and a chest. Each level gained
-   and each kind of boss beaten makes every later night bring more.
+5. **Sleep** and dream again, with enough new Reverie for about 15 tunnels, 2 monsters and a chest. Every
+   night brings the same. Sacrificing things on the altar inside the cave mouth earns more.
 
 Each level brings a skill point, for learning to roll, block and cut in a whirl, or for improving a spell. Spells come
 by themselves at levels 8, 11, 14 and 18. They cost mana, which comes back with sleep and with every blow that lands.
@@ -104,12 +104,13 @@ own house or at the inn. At the adventurers guild he recruits allies.
 
 He carries things in a pack, as much as his strength allows. What he wears weighs nothing. Opening a chest
 gives him everything in it. If something is too heavy it stays there, and he can open the chest again to make room for it.
-The altar, the store and the treasury work like that chest: drag things between their slots and the pack. Shift-click sends a
+The store and the treasury work like that chest: drag things between their slots and the pack. Shift-click sends a
 stack across, and right-click one.
 
 Beaten monsters sometimes drop a piece of their gear, and bosses always do: see "drops" in `scripts/dungeon_layout.gd` and
 `Game.drop_chance`. He picks it up by walking over it. Only what the dungeon knows can turn up in its chests, and it learns
-that from what he sacrifices on the altar inside the cave mouth. The first boss beaten there brings iron ore too. Ore is for
+that from what he sacrifices on the altar inside the cave mouth. One click there gives a thing up for Reverie
+("SACRIFICES" in `scripts/items.gd`). The first boss beaten there brings iron ore too. Ore is for
 the blacksmith, who buys it and uses it up on upgrades after the first and on making weapons and iron armor. What each takes is
 in `scripts/items.gd` ("MADE").
 Adventurers who live in town sell things to the general store most days, where he can buy them to sacrifice.

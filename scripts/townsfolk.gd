@@ -8,7 +8,7 @@ class_name Townsfolk
 ## Each job's gift to the town is per person. The town screen counts those who "count as" another job under that one.
 const JOBS := {
 	"smith": {"name": "Smiths", "one": "smith", "models": ["smith"], "does": "Run the blacksmith."},
-	"adventurer": {"name": "Adventurers", "one": "adventurer", "models": ["ranger", "knight", "wizard", "rogue", "barbarian"], "does": "Trade tales of the deep: +1 Reverie a night each."},
+	"adventurer": {"name": "Adventurers", "one": "adventurer", "models": ["ranger", "knight", "wizard", "rogue", "barbarian"], "does": "Sell what they find to the general store."},
 	"keeper": {"name": "Tavern keepers", "one": "tavern keeper", "models": ["tavern_keeper"], "does": "Run the tavern."},
 	"banker": {"name": "Bankers", "one": "banker", "models": ["banker"], "does": "Run the bank."},
 	"builder": {"name": "Builders", "one": "apprentice builder", "models": ["builder"], "does": "Apprentices do 1 work a day, journeymen 2, masters 3. Each makes building 4% cheaper, up to 20%."},

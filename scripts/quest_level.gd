@@ -61,7 +61,7 @@ func _add_old_drops() -> void:
 
 func _on_boss_beaten(boss: Boss) -> void:
 	super(boss)
-	_hud.say("%s falls!\nYou can place it in your dungeon now, and every night brings more %s." % [DungeonLayout.MONSTERS[boss.kind].name, Game.REVERIE], AFTERMATH)
+	_hud.say("%s falls!\nYou can place it in your dungeon now." % DungeonLayout.MONSTERS[boss.kind].name, AFTERMATH)
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
 		if m != boss:
 			m.process_mode = PROCESS_MODE_DISABLED # He has won, so nothing may spoil it.

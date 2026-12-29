@@ -1,7 +1,7 @@
 class_name ItemSlot
 extends Control
 ## One square of a StashGrid. Drag what is in it to another slot. Shift-click, double-click or Enter sends it across
-## to the other side, and right-click sends one.
+## to the other side, and right-click sends one. Where the grid says one_click, any click sends one, and nothing is dragged.
 
 const SIZE := 54.0
 const PLACED := Color("2a2438")
@@ -41,10 +41,12 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			_send(1)
+		elif event.button_index == MOUSE_BUTTON_LEFT and grid.one_click:
+			_send(9999 if event.shift_pressed else 1)
 		elif event.button_index == MOUSE_BUTTON_LEFT and (event.shift_pressed or event.double_click):
 			_send(9999)
 	elif event.is_action_pressed("ui_accept"):
-		_send(9999)
+		_send(1 if grid.one_click else 9999)
 
 
 func _send(n: int) -> void:
@@ -55,7 +57,7 @@ func _send(n: int) -> void:
 
 func _get_drag_data(_at: Vector2) -> Variant:
 	var it := item()
-	if it.is_empty() or Input.is_key_pressed(KEY_SHIFT):
+	if it.is_empty() or grid.one_click or Input.is_key_pressed(KEY_SHIFT):
 		return null
 	var held := TextureRect.new()
 	held.texture = Items.picture(it.id)

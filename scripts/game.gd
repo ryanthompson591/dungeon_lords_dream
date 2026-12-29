@@ -5,12 +5,10 @@ signal gear_changed
 signal skills_changed
 
 ## The dungeon's own currency, spent on tunnels, monsters and chests. A day's worth, nightly plus
-## what the crawl earns, should buy about 15 tunnels, 2 monsters and a chest.
+## what the crawl and the altar earn, should buy about 15 tunnels, 2 monsters and a chest.
 const REVERIE := "Reverie"
 const FIRST_NIGHT_REVERIE := 30
-const NIGHTLY_REVERIE := 25
-const NIGHTLY_PER_LEVEL := 3
-const NIGHTLY_PER_BOSS := 6 # For each kind of boss beaten at least once.
+const NIGHTLY_REVERIE := 30 # Always the same. Sacrifices bring the rest: see Items.SACRIFICES.
 const REVERIE_PER_CHEST := 2
 
 const HITPOINTS := 100
@@ -21,7 +19,7 @@ const DAMAGE_PER_LEVEL := 1
 const BREWING_HEALS := 25
 const INTEREST_PERCENT := 2 # What the bank adds each night to what he keeps there,
 const MOST_INTEREST := 5 * Money.SILVER # up to this much.
-const SHRINE_REVERIE := 10
+const SHRINE_REVERIE := 2 # More for each thing sacrificed.
 const SAVE_VERSION := 6
 const PACK_SLOTS := 27
 const PACK_WEIGHT := 40 # The most he can carry, besides what he wears.
@@ -165,12 +163,6 @@ func gain_xp(amount: int) -> int:
 		xp -= xp_needed()
 		level += 1
 	return level - before
-
-
-## What a night's sleep brings. It grows with the hero, to pay for deeper tunnels and bosses.
-func nightly_reverie() -> int:
-	return NIGHTLY_REVERIE + NIGHTLY_PER_LEVEL * (level - 1) + NIGHTLY_PER_BOSS * bosses_beaten.size() \
-		+ town.people_with("adventurer").size() + (SHRINE_REVERIE if town.knows("shrine") else 0)
 
 
 ## How many of a potion the tavern still has today.
@@ -426,14 +418,19 @@ func new_to_dungeon() -> Array:
 	return new
 
 
-## Gives everything on the altar to the dungeon. From now on it can turn up there.
-func sacrifice(altar: Stash) -> void:
-	for it in altar.slots:
-		if not it.is_empty():
-			offered[it.id] = int(offered.get(it.id, 0)) + it.n
-			for each in it.n:
-				found_this_run.erase(it.id)
-	altar.clear()
+## Gives something to the dungeon. From now on it can turn up there. Returns the Reverie it brought.
+func sacrifice(id: String, n := 1) -> int:
+	offered[id] = int(offered.get(id, 0)) + n
+	for each in n:
+		found_this_run.erase(id)
+	var gives := sacrifice_reverie(id) * n
+	reverie += gives
+	return gives
+
+
+## What the altar gives for one.
+func sacrifice_reverie(id: String) -> int:
+	return Items.SACRIFICES[id] + (SHRINE_REVERIE if town.knows("shrine") else 0)
 
 
 ## What a beaten monster drops: a piece of its gear by chance, or "". A boss always drops one. A pack shares one chance.
@@ -675,8 +672,8 @@ func sleep() -> void:
 		_tell("building", "store", "New at the general store", "\n".join(sales) if sales.size() <= 2 else "%d adventurers sold things there." % sales.size())
 	if earned > 0:
 		_tell("building", "bank", "Interest from the bank", "%s added to your savings" % Money.text(earned))
-	reverie += nightly_reverie()
-	_enter("dream", "Night falls, and the dungeon dreams.\n\n+%d %s" % [nightly_reverie(), REVERIE])
+	reverie += NIGHTLY_REVERIE
+	_enter("dream", "Night falls, and the dungeon dreams.\n\n+%d %s" % [NIGHTLY_REVERIE, REVERIE])
 
 
 ## Adds a line to the morning news. The picture is of a building of some kind, or of the person with an id.

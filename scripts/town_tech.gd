@@ -22,7 +22,7 @@ const ALL := {
 	"blacksmith": {"after": "cottage", "people": 3, "at": Vector2i(1, 3)},
 	"forge": {"name": "Hotter forge", "after": "blacksmith", "cost": 900, "people": 4, "at": Vector2i(2, 3), "does": "The blacksmith can improve gear one level further."},
 	"militia": {"name": "Training yard", "after": "forge", "cost": 1800, "people": 8, "at": Vector2i(3, 3), "does": "+20 hitpoints."},
-	"shrine": {"name": "Dream shrine", "after": "militia", "cost": 3000, "people": 14, "at": Vector2i(4, 3), "does": "+10 Reverie every night."},
+	"shrine": {"name": "Dream shrine", "after": "militia", "cost": 3000, "people": 14, "at": Vector2i(4, 3), "does": "Everything sacrificed gives 2 more Reverie."},
 	"house": {"after": "", "people": 0, "at": Vector2i(0, 4)},
 	"treasury": {"after": "", "people": 4, "at": Vector2i(2, 4)},
 	"church": {"after": "house", "people": 6, "at": Vector2i(1, 4)},
