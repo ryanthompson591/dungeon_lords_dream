@@ -1,0 +1,238 @@
+{
+  "id": "long_sleep",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 1864,
+          "height": 504,
+          "suggested_hold_ms": 4600,
+          "description": "Bram carries his sleeping wife through the town gate at night",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "Bram's wife had been asleep for nine days.",
+              "image": "text/panel_01_text_1.png",
+              "x": 58,
+              "y": 58,
+              "width": 286,
+              "height": 93
+            }
+          ]
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 28,
+          "y": 546,
+          "width": 1004,
+          "height": 506,
+          "suggested_hold_ms": 6000,
+          "description": "Bram kneels in the rain and begs for help",
+          "texts": [
+            {
+              "speaker": "bram",
+              "style": "speech",
+              "text": "I've won forty fights. I can't win this one.",
+              "image": "text/panel_02_text_1.png",
+              "x": 44,
+              "y": 563,
+              "width": 378,
+              "height": 119
+            },
+            {
+              "speaker": "bram",
+              "style": "speech",
+              "text": "Please. Help her.",
+              "image": "text/panel_02_text_2.png",
+              "x": 698,
+              "y": 585,
+              "width": 239,
+              "height": 107
+            }
+          ]
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 1046,
+          "y": 546,
+          "width": 846,
+          "height": 506,
+          "suggested_hold_ms": 4600,
+          "description": "Maelis and Laura look after the sleeping woman",
+          "texts": [
+            {
+              "speaker": "maelis",
+              "style": "speech",
+              "text": "This is no fever. She can't wake up.",
+              "image": "text/panel_03_text_1.png",
+              "x": 1288,
+              "y": 556,
+              "width": 277,
+              "height": 136
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_2",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_04",
+          "image": "panels/panel_04.png",
+          "x": 28,
+          "y": 28,
+          "width": 904,
+          "height": 504,
+          "suggested_hold_ms": 3200,
+          "description": "Laura feels weak",
+          "texts": [
+            {
+              "speaker": "laura",
+              "style": "speech",
+              "text": "I'm just... so tired.",
+              "image": "text/panel_04_text_1.png",
+              "x": 67,
+              "y": 78,
+              "width": 313,
+              "height": 119
+            }
+          ]
+        },
+        {
+          "id": "panel_05",
+          "image": "panels/panel_05.png",
+          "x": 28,
+          "y": 546,
+          "width": 904,
+          "height": 506,
+          "suggested_hold_ms": 2150,
+          "description": "Laura faints and the hero catches her",
+          "texts": [
+            {
+              "speaker": "hero",
+              "style": "shout",
+              "text": "LAURA!",
+              "image": "text/panel_05_text_1.png",
+              "x": 704,
+              "y": 567,
+              "width": 216,
+              "height": 122
+            }
+          ]
+        },
+        {
+          "id": "panel_06",
+          "image": "panels/panel_06.png",
+          "x": 946,
+          "y": 28,
+          "width": 946,
+          "height": 1024,
+          "suggested_hold_ms": 4950,
+          "description": "The hero holds Laura's hand, the spirit stands behind him",
+          "texts": [
+            {
+              "speaker": "spirit",
+              "style": "spirit",
+              "text": "The cure grows deep below. I'll take you there.",
+              "image": "text/panel_06_text_1.png",
+              "x": 1002,
+              "y": 56,
+              "width": 379,
+              "height": 168
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_3",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_07",
+          "image": "panels/panel_07.png",
+          "x": 28,
+          "y": 28,
+          "width": 764,
+          "height": 504,
+          "suggested_hold_ms": 3900,
+          "description": "Maelis shows a flower in an old book",
+          "texts": [
+            {
+              "speaker": "maelis",
+              "style": "speech",
+              "text": "Dream-bloom. It only grows on trolls.",
+              "image": "text/panel_07_text_1.png",
+              "x": 41,
+              "y": 39,
+              "width": 266,
+              "height": 133
+            }
+          ]
+        },
+        {
+          "id": "panel_08",
+          "image": "panels/panel_08.png",
+          "x": 28,
+          "y": 546,
+          "width": 764,
+          "height": 506,
+          "suggested_hold_ms": 3550,
+          "description": "Bram and the hero walk into the caves",
+          "texts": [
+            {
+              "speaker": "bram",
+              "style": "speech",
+              "text": "Then we hit a troll.",
+              "image": "text/panel_08_text_1.png",
+              "x": 323,
+              "y": 558,
+              "width": 185,
+              "height": 124
+            }
+          ]
+        },
+        {
+          "id": "panel_09",
+          "image": "panels/panel_09.png",
+          "x": 806,
+          "y": 28,
+          "width": 1086,
+          "height": 1024,
+          "suggested_hold_ms": 2850,
+          "description": "The Giant Cavern Troll rises in front of them",
+          "texts": [
+            {
+              "speaker": "bram",
+              "style": "speech",
+              "text": "That's no hill.",
+              "image": "text/panel_09_text_1.png",
+              "x": 1508,
+              "y": 743,
+              "width": 289,
+              "height": 270
+            }
+          ],
+          "music": "boss"
+        }
+      ]
+    }
+  ]
+}

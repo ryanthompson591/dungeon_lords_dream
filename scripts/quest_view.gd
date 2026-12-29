@@ -6,15 +6,18 @@ extends DungeonView
 const PROPS := {
 	"iron_mines": ["res://assets/dungeon/crates_stacked.glb", "res://assets/dungeon/barrel_small.glb", "res://assets/dungeon/barrel_large.glb"],
 	"bone_hoard": ["res://assets/dungeon/chest_gold.glb", "res://assets/dungeon/trunk_medium_A.glb", "res://assets/dungeon/chest_gold.glb"],
+	"crypt": ["res://assets/dungeon/trunk_medium_A.glb", "res://assets/dungeon/pillar.glb", "res://assets/dungeon/trunk_medium_A.glb"],
+	"hollow_throne": ["res://assets/dungeon/pillar.glb", "res://assets/dungeon/chest_gold.glb", "res://assets/dungeon/pillar.glb"],
 	"goblin_hall": ["res://assets/dungeon/crates_stacked.glb", "res://assets/dungeon/barrel_large.glb", "res://assets/dungeon/keg.glb"],
 	"orc_camp": ["res://assets/dungeon/keg.glb", "res://assets/dungeon/crates_stacked.glb", "res://assets/dungeon/barrel_large.glb"],
 	"orc_fort": ["res://assets/dungeon/crates_stacked.glb", "res://assets/dungeon/trunk_medium_A.glb", "res://assets/dungeon/barrel_small.glb"],
 	"troll_cave": ["res://assets/dungeon/barrel_small.glb", "res://assets/dungeon/trunk_medium_A.glb", "res://assets/dungeon/crates_stacked.glb"],
 }
 const ROCK := {"iron_mines": Color(0.95, 0.88, 0.86), "bone_hoard": Color(0.82, 0.84, 1.0), "goblin_hall": Color(0.92, 1.0, 0.88),
+	"crypt": Color(0.74, 0.92, 0.8), "hollow_throne": Color(0.7, 0.74, 0.98),
 	"orc_camp": Color(1.05, 0.86, 0.74), "orc_fort": Color(0.78, 0.76, 0.84), "troll_cave": Color(0.72, 0.9, 0.92)}
-const HEAPS := {"iron_mines": "ore", "bone_hoard": "coins", "goblin_hall": "crop", "orc_camp": "bones", "orc_fort": "coins", "troll_cave": "bones"}
-const HEAPED := {"orc_fort": 0.12, "orc_camp": 0.25} # The share of the walls with something against them, where it isn't the usual.
+const HEAPS := {"iron_mines": "ore", "bone_hoard": "coins", "crypt": "bones", "hollow_throne": "bones", "goblin_hall": "crop", "orc_camp": "bones", "orc_fort": "coins", "troll_cave": "bones"}
+const HEAPED := {"hollow_throne": 0.3, "orc_fort": 0.12, "orc_camp": 0.25} # The share of the walls with something against them, where it isn't the usual.
 const COINS_IN_HEAP := 90
 const LUMPS := 7
 const CROP_IN_HEAP := 13
@@ -61,6 +64,10 @@ func build(new_layout: DungeonLayout) -> void:
 				thing.scale = Vector3.ONE * _rng.randf_range(0.65, 0.85)
 				Fx.tint(thing, Color(0.45, 0.44, 0.42))
 				add_child(thing)
+	if quest == "orc_camp":
+		var geese := Geese.new()
+		geese.position = tile_center(QuestMap.corner(quest) + Vector2i(8, 1))
+		add_child(geese)
 	if HEAPS[quest] == "ore":
 		_draw(_ore, _lump(), [])
 	elif HEAPS[quest] == "crop":

@@ -95,6 +95,7 @@ var people: Array = [] # See Townsfolk.
 var learned := {} # Lesson in TownTech.ALL -> true
 var unlocked := {"cottage": true, "house": true} # Kinds of building that can be built. They never lock again.
 var laura_saved := false # The hero has carried Laura home, which lets most buildings unlock.
+var graves_closed := false # The Gravecaller is beaten, which lets a church be built.
 var smith_came := false # Edric has come, which unlocks the blacksmith.
 var lord_visited := false # The lord has come and gone, which lets the guild unlock.
 var goblins_came := false # The second act has begun, which lets the house become a manor.
@@ -514,7 +515,7 @@ func new_day() -> int:
 # --- Saving ------------------------------------------------------------------
 
 func to_data() -> Dictionary:
-	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "decorations": [], "paid": paid, "levels": levels, "works": works, "people": people, "learned": learned.keys(), "unlocked": unlocked.keys(), "laura_saved": laura_saved, "smith_came": smith_came, "lord_visited": lord_visited, "goblins_came": goblins_came, "tobin_came": tobin_came, "harvest_won": harvest_won, "next_id": _next_id}
+	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "decorations": [], "paid": paid, "levels": levels, "works": works, "people": people, "learned": learned.keys(), "unlocked": unlocked.keys(), "laura_saved": laura_saved, "graves_closed": graves_closed, "smith_came": smith_came, "lord_visited": lord_visited, "goblins_came": goblins_came, "tobin_came": tobin_came, "harvest_won": harvest_won, "next_id": _next_id}
 	for t: Vector2i in roads:
 		data.roads.append([t.x, t.y])
 	for kind: String in buildings:
@@ -555,6 +556,7 @@ static func from_data(data: Dictionary) -> TownLayout:
 		out.settle(out.places().size())
 	out._drop_what_does_not_fit()
 	out.laura_saved = data.get("laura_saved", false)
+	out.graves_closed = data.get("graves_closed", false)
 	out.smith_came = data.get("smith_came", false)
 	out.lord_visited = data.get("lord_visited", false)
 	out.goblins_came = data.get("goblins_came", false)

@@ -28,6 +28,11 @@ const MOVES := {
 	"guard": {"windup": 0.25, "nearest": 0.0, "furthest": 5.0, "anim": "Blocking"},
 	"quake": {"windup": 0.9, "nearest": 0.0, "furthest": 9.0, "anim": "2H_Melee_Attack_Chop"},
 	"sweep": {"windup": 1.1, "nearest": 0.0, "furthest": 7.0, "anim": "2H_Melee_Attack_Spin"},
+	"graves": {"windup": 0.7, "nearest": 0.0, "furthest": 13.0, "anim": "Spellcast_Raise"},
+	"souls": {"windup": 0.8, "nearest": 3.0, "furthest": 14.0, "anim": "Spellcast_Shoot"},
+	"sink": {"windup": 0.5, "nearest": 0.0, "furthest": 14.0, "anim": "Spellcast_Raise"},
+	"kneel": {"windup": 1.0, "nearest": 0.0, "furthest": 12.0, "anim": "2H_Melee_Attack_Chop"},
+	"reap": {"windup": 0.6, "nearest": 2.5, "furthest": 13.0, "anim": "2H_Melee_Attack_Slice"},
 	"boulders": {"windup": 0.7, "nearest": 4.0, "furthest": 16.0, "anim": "2H_Melee_Attack_Slice"},
 }
 const CHARGE_LENGTH := 13.0

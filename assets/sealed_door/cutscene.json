@@ -1,0 +1,238 @@
+{
+  "id": "sealed_door",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#08090f",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 1864,
+          "height": 504,
+          "suggested_hold_ms": 5300,
+          "description": "Deep in the crypt the thatcher finds a giant sealed door, skeletons kneeling before it",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "At the very bottom of the crypt was a door.",
+              "image": "text/panel_01_text_1.png",
+              "x": 46,
+              "y": 46,
+              "width": 284,
+              "height": 93
+            }
+          ]
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 28,
+          "y": 546,
+          "width": 1004,
+          "height": 506,
+          "suggested_hold_ms": 3200,
+          "description": "The wizard Maelis is thrown back by the door's magic",
+          "texts": [
+            {
+              "speaker": "maelis",
+              "style": "speech",
+              "text": "Don't touch the door!",
+              "image": "text/panel_02_text_1.png",
+              "x": 758,
+              "y": 768,
+              "width": 232,
+              "height": 265
+            }
+          ]
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 1046,
+          "y": 546,
+          "width": 846,
+          "height": 506,
+          "suggested_hold_ms": 3200,
+          "description": "The thatcher and the singed wizard meet",
+          "texts": [
+            {
+              "speaker": "maelis",
+              "style": "speech",
+              "text": "I touched the door.",
+              "image": "text/panel_03_text_1.png",
+              "x": 1316,
+              "y": 560,
+              "width": 296,
+              "height": 172
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_2",
+      "background": "#08090f",
+      "panels": [
+        {
+          "id": "panel_04",
+          "image": "panels/panel_04.png",
+          "x": 28,
+          "y": 28,
+          "width": 904,
+          "height": 504,
+          "suggested_hold_ms": 5650,
+          "description": "Maelis gives a warning",
+          "texts": [
+            {
+              "speaker": "maelis",
+              "style": "speech",
+              "text": "The Hollow King sleeps in there. All the dead obey him.",
+              "image": "text/panel_04_text_1.png",
+              "x": 58,
+              "y": 43,
+              "width": 274,
+              "height": 174
+            }
+          ]
+        },
+        {
+          "id": "panel_05",
+          "image": "panels/panel_05.png",
+          "x": 28,
+          "y": 546,
+          "width": 904,
+          "height": 506,
+          "suggested_hold_ms": 4250,
+          "description": "Legend: the Hollow King on his throne above an army of the dead",
+          "texts": [
+            {
+              "speaker": "maelis",
+              "style": "caption",
+              "text": "“If he wakes, they will never stop.”",
+              "image": "text/panel_05_text_1.png",
+              "x": 46,
+              "y": 564,
+              "width": 248,
+              "height": 93
+            }
+          ]
+        },
+        {
+          "id": "panel_06",
+          "image": "panels/panel_06.png",
+          "x": 946,
+          "y": 28,
+          "width": 946,
+          "height": 1024,
+          "suggested_hold_ms": 2850,
+          "description": "The door bursts open and the Hollow King stands in the light",
+          "texts": [
+            {
+              "speaker": "hollow_king",
+              "style": "speech",
+              "text": "WHO WAKES ME?",
+              "image": "text/panel_06_text_1.png",
+              "x": 989,
+              "y": 73,
+              "width": 343,
+              "height": 259
+            }
+          ],
+          "music": "boss"
+        }
+      ]
+    },
+    {
+      "id": "page_3",
+      "background": "#08090f",
+      "panels": [
+        {
+          "id": "panel_07",
+          "image": "panels/panel_07.png",
+          "x": 28,
+          "y": 28,
+          "width": 764,
+          "height": 504,
+          "suggested_hold_ms": 3900,
+          "description": "Maelis hides behind the thatcher",
+          "texts": [
+            {
+              "speaker": "maelis",
+              "style": "speech",
+              "text": "That may have been my fault.",
+              "image": "text/panel_07_text_1.png",
+              "x": 579,
+              "y": 35,
+              "width": 198,
+              "height": 117
+            }
+          ]
+        },
+        {
+          "id": "panel_08",
+          "image": "panels/panel_08.png",
+          "x": 28,
+          "y": 546,
+          "width": 764,
+          "height": 506,
+          "suggested_hold_ms": 4600,
+          "description": "Close-up: the thatcher smiles, sword raised",
+          "texts": [
+            {
+              "speaker": "thatcher",
+              "style": "speech",
+              "text": "Go to my town. We need a wizard.",
+              "image": "text/panel_08_text_1.png",
+              "x": 43,
+              "y": 848,
+              "width": 279,
+              "height": 189
+            }
+          ]
+        },
+        {
+          "id": "panel_09",
+          "image": "panels/panel_09.png",
+          "x": 806,
+          "y": 28,
+          "width": 1086,
+          "height": 1024,
+          "suggested_hold_ms": 2500,
+          "description": "The Hollow King towers over the thatcher",
+          "texts": [
+            {
+              "speaker": "hollow_king",
+              "style": "speech",
+              "text": "Kneel.",
+              "image": "text/panel_09_text_1.png",
+              "x": 918,
+              "y": 75,
+              "width": 374,
+              "height": 90
+            },
+            {
+              "speaker": "thatcher",
+              "style": "speech",
+              "text": "No.",
+              "image": "text/panel_09_text_2.png",
+              "x": 1438,
+              "y": 698,
+              "width": 264,
+              "height": 104
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

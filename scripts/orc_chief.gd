@@ -80,3 +80,8 @@ func _draw_chain(length: float) -> void:
 	var fade := chain.create_tween()
 	fade.tween_property(chain, "scale:z", 0.1, 0.35)
 	fade.tween_callback(chain.queue_free)
+
+
+func _die() -> void:
+	super()
+	get_tree().call_group("geese", "set_free")

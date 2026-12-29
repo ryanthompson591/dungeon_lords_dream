@@ -802,8 +802,7 @@ func wake_up() -> void:
 		change_scene("res://scenes/lord.tscn", "You wake.")
 	elif Valley.next_tale() != "":
 		save_game()
-		var comic := "res://scenes/%s.tscn" % Valley.QUESTS[Valley.next_tale()].tale
-		change_scene(comic if ResourceLoader.exists(comic) else "res://scenes/tale.tscn", "You wake.")
+		change_scene("res://scenes/%s.tscn" % Valley.QUESTS[Valley.next_tale()].tale, "You wake.")
 	else:
 		_enter("town", "You wake.")
 	Saves.keep("morning")
@@ -1034,7 +1033,8 @@ func _recall_unlocked(data: Dictionary) -> void:
 		quests_won.append("burning_town")
 		unlock(Valley.QUESTS.burning_town.unlocks)
 	if data.get("town", {}).get("lord_visited", false): # It once took no more than his visit.
-		unlock(Valley.QUESTS.raid.unlocks)
+		for quest: String in ["raid", "crypt", "hollow_throne"]:
+			unlock(Valley.QUESTS[quest].unlocks)
 	var known: Array = data.get("absorbed", []) + data.get("bosses_beaten", []).filter(func(kind: String): return kind != "cinderbone")
 	if int(data.version) >= 3: # Before that, dungeons were made of rooms.
 		known += data.dungeon.things.map(func(thing: Array): return thing[2])
@@ -1075,16 +1075,35 @@ func win_quest(id: String) -> void:
 			town_message = quest.thanks % Money.text(quest.pays)
 		if quest.has("brings"): # Something the town has been waiting for.
 			town.set(quest.brings, true)
-		if quest.get("laura_sleeps", false):
-			laura_up = true
 		if quest.has("ore"):
 			town_message = "You bring %d iron ore home for the blacksmith." % quest.ore
 		if quest.has("joins"):
 			Allies.welcome(quest.joins)
 			town_message += "\n%s has joined the adventurers guild%s." % [Adventurers.ALL[quest.joins].name, " and comes with you" if quest.joins in company else ""]
+		if quest.has("befriends") and not Allies.is_recruited(quest.befriends):
+			Allies.welcome(quest.befriends)
+			town_message += "\n%s has joined the adventurers guild." % Adventurers.ALL[quest.befriends].name
+		town_message = (town_message + "\n" + learn_stairs()).strip_edges()
 		if quest.get("goblins", false):
 			town_message = (town_message + "\n" + beat_goblin_level()).strip_edges()
+		if quest.has("ends_with"):
+			from_cave = false
+			from_south = true
+			from_bridge = false
+			hero_died = false
+			phase = "town"
+			save_game() # Closing the game during the comic loses nothing but the comic.
+			change_scene("res://scenes/%s.tscn" % quest.ends_with)
+			return
 	return_from_valley(false, id)
+
+
+## After the comic that ends a quest. The Hollow King's fall also ends the first act.
+func finish_quest() -> void:
+	if goblins_are_coming():
+		change_scene("res://scenes/act_2.tscn")
+	else:
+		_enter("town", "")
 
 
 ## He comes back as fit as he went, and can try again as often as he likes.

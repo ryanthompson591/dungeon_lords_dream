@@ -437,7 +437,9 @@ func _check_unlocks() -> void:
 	check(t.unlock() == ["treasury", "bank"] and not t.unlocked.has("church"), "more residents unlock the treasury and the bank")
 	t.build("house", fire + Vector2i(7, 1))
 	t.finish_all()
-	check(t.unlock() == ["church"], "your house and 6 residents unlock the church")
+	check(t.unlock().is_empty() and "Anwen" in TownTech.missing("church", t), "a church waits for Sister Anwen")
+	t.graves_closed = true
+	check(TownLayout.from_data(t.to_data()).graves_closed and t.unlock() == ["church"], "beating the Gravecaller unlocks it")
 	t.build("inn", fire + Vector2i(9, 1))
 	t.build("church", fire + Vector2i(11, 1))
 	t.finish_all()
@@ -1051,8 +1053,8 @@ func _check_unlocked() -> void:
 	for kind: String in brought:
 		if not kind in Valley.START:
 			check(Valley.how_to_unlock(kind) != "", "%s: %s" % [kind, Valley.how_to_unlock(kind)])
-	for kind: String in ["raider", "raider_archer", "raid_captain"]:
-		check(not Game.is_unlocked(kind) and not DungeonLayout.fits_level(kind, 1) and not DungeonLayout.fits_level(kind, 2) and Game.roll_drop(kind, RandomNumberGenerator.new()) == "", "a %s is only ever met on the raid" % kind)
+	for kind: String in ["raider", "raider_archer", "raid_captain", "grave_lord"]:
+		check(not Game.is_unlocked(kind) and not DungeonLayout.fits_level(kind, 1) and not DungeonLayout.fits_level(kind, 2) and Game.roll_drop(kind, RandomNumberGenerator.new()) == "", "a %s is only ever met on its quest" % kind)
 	Game.layout.tunnels[at(15, 16)] = true
 	Game.layout.things[at(15, 16)] = "ghoul"
 	Game.day = 6
