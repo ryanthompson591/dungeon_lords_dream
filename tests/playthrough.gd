@@ -4,6 +4,7 @@ extends Node
 ## intro:  play, step through and skip the opening comic, then start the first night
 ## loop:   dream, crawl, return, build a house and road, sleep, and grow the dungeon
 ## saves:  save to a slot with the keyboard, load it, play each ready-made start, and lose nothing on the way
+## corners: let a crowd walk along the walls of the far bank, and see that nobody sticks to a corner
 ## death:  stand still and die; the money already his must be kept, the run's lost
 ## mouse:  dream, build a town and change gear with mouse clicks
 ## trips:  leave the dungeon and come back: the dead stay dead, wounds stay, and sleep resets it all
@@ -62,6 +63,7 @@ func _run(mode: String) -> void:
 		"death": await _death()
 		"mouse": await _mouse()
 		"run": await _run_about()
+		"corners": await _corners()
 		"chase": await _chase()
 		"trips": await _trips()
 		"doors": await _doors()
@@ -675,6 +677,47 @@ func _chase() -> void:
 		for m: Monster in foes:
 			near += int(m.global_position.distance_to(hero.global_position) < 14.0)
 		_expect(near == foes.size(), "all %d arrive" % foes.size())
+
+
+## Lets a crowd wander about the far bank. None of them may come to a stop with nothing but the ground in the way.
+func _corners() -> void:
+	var map := RaidMap.new()
+	var view := RaidView.new()
+	add_child(view)
+	view.build(map)
+	var tiles := map.floor_tiles()
+	var bodies: Array[CharacterBody3D] = []
+	for i in 200:
+		var body := CharacterBody3D.new()
+		body.collision_layer = 0
+		var shape := CollisionShape3D.new()
+		shape.shape = CapsuleShape3D.new()
+		shape.shape.radius = 0.45
+		shape.shape.height = 1.8
+		shape.position.y = 0.9
+		body.add_child(shape)
+		add_child(body)
+		# The first stands where the engine once stopped the hero for good.
+		body.position = Vector3(5.550642, 0.000941, -69.49996) if i == 0 else DungeonView.tile_center(tiles[randi() % tiles.size()])
+		body.set_meta("way", Vector3(-1, 0, -1).normalized())
+		bodies.append(body)
+	var stood := {}
+	for frame in 3000:
+		await get_tree().physics_frame
+		for body in bodies:
+			if frame % 60 == 59:
+				body.set_meta("way", Vector3.FORWARD.rotated(Vector3.UP, (randi() % 8) * PI / 4))
+			var before := body.position
+			body.velocity = body.get_meta("way") * 5.8 + (Vector3.ZERO if body.is_on_floor() else Vector3.DOWN * 12)
+			Hero.slide(body)
+			var walls := range(body.get_slide_collision_count()).any(func(k): return body.get_slide_collision(k).get_normal().y < 0.5)
+			var still := not walls and Hero._flat(body.position - before).length() < 0.001
+			stood[body] = stood.get(body, 0) + 1 if still else 0
+			if stood[body] == 5:
+				_expect(false, "someone walking %s sticks at %s" % [body.get_meta("way"), body.position])
+	for body in bodies:
+		body.queue_free()
+	view.queue_free()
 
 
 func _run_about() -> void:
@@ -3170,8 +3213,20 @@ func _walk(to: Vector3) -> void:
 		await get_tree().physics_frame
 		if i == 599:
 			_expect(false, "walk to %s got stuck at %s" % [to, hero.position])
+			_tell_why_stuck(hero)
 	_steer(Vector3.ZERO)
 	await get_tree().physics_frame
+
+
+## What there is to know about a hero who can't get on, for the log.
+func _tell_why_stuck(hero: Hero) -> void:
+	print("    state %d, timer %.2f, held %.2f, velocity %s, speed %.1f, paused %s, time x%.2f, processing %s, keys %s" % [hero.state, hero._timer, hero._held, hero.velocity, hero.speed, get_tree().paused, Engine.time_scale, hero.can_process(), _held.keys().filter(func(k): return _held[k]).map(OS.get_keycode_string)])
+	for i in hero.get_slide_collision_count():
+		var hit := hero.get_slide_collision(i)
+		print("    against %s at %s" % [hit.get_collider(), hit.get_position()])
+	for body: Node3D in get_tree().get_nodes_in_group("enemies") + get_tree().get_nodes_in_group("allies"):
+		if body.global_position.distance_to(hero.global_position) < 6.0:
+			print("    near %s, state %s, at %s" % [body.get("kind"), body.get("state"), body.global_position])
 
 
 ## Holds real movement keys in the nearest of eight directions.
