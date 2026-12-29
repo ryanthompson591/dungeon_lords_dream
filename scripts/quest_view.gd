@@ -1,15 +1,18 @@
 class_name QuestView
 extends DungeonView
 ## Draws the valley's underground quests: tunnels like his own, with ore in the walls of the iron mines and heaps of
-## gold in the Bone King's Hoard.
+## gold in the Bone King's Hoard. The Goblin Lord's hall is of brick, with the stolen harvest heaped along its walls.
 
 const PROPS := {
 	"iron_mines": ["res://assets/dungeon/crates_stacked.glb", "res://assets/dungeon/barrel_small.glb", "res://assets/dungeon/barrel_large.glb"],
 	"bone_hoard": ["res://assets/dungeon/chest_gold.glb", "res://assets/dungeon/trunk_medium_A.glb", "res://assets/dungeon/chest_gold.glb"],
+	"goblin_hall": ["res://assets/dungeon/crates_stacked.glb", "res://assets/dungeon/barrel_large.glb", "res://assets/dungeon/keg.glb"],
 }
-const ROCK := {"iron_mines": Color(0.95, 0.88, 0.86), "bone_hoard": Color(0.82, 0.84, 1.0)}
+const ROCK := {"iron_mines": Color(0.95, 0.88, 0.86), "bone_hoard": Color(0.82, 0.84, 1.0), "goblin_hall": Color(0.92, 1.0, 0.88)}
 const COINS_IN_HEAP := 90
 const LUMPS := 7
+const CROP_IN_HEAP := 13
+const CROP: Array[Color] = [Color("d8701c"), Color("e8dcc4"), Color("5c8a34"), Color("9a3a62"), Color("c9a23c")] # Pumpkins, turnips, cabbages, beets and onions
 
 @export var quest := "iron_mines"
 
@@ -37,6 +40,8 @@ func build(new_layout: DungeonLayout) -> void:
 			if roll < 0.55:
 				if quest == "iron_mines":
 					_add_ore(tile_center(tile) + out * 1.5 + along)
+				elif quest == "goblin_hall":
+					_add_crop(tile_center(tile) + out * 1.35 + along)
 				else:
 					_add_heap(tile_center(tile) + out * 1.3 + along, _rng.randf_range(0.5, 0.9))
 			elif roll < 0.7:
@@ -48,6 +53,8 @@ func build(new_layout: DungeonLayout) -> void:
 				add_child(thing)
 	if quest == "iron_mines":
 		_draw(_ore, _lump(), [])
+	elif quest == "goblin_hall":
+		_draw(_coins, _vegetable(), _coin_tints)
 	else:
 		_draw(_coins, _coin(), _coin_tints)
 
@@ -63,6 +70,45 @@ func _add_ore(at: Vector3) -> void:
 		var spot := at + Vector3(_rng.randf_range(-0.6, 0.6), absf(_rng.randfn(0.0, 0.7)), _rng.randf_range(-0.6, 0.6))
 		var turned := Basis.from_euler(Vector3(_rng.randf(), _rng.randf(), _rng.randf()) * TAU)
 		_ore.append(Transform3D(turned.scaled(Vector3.ONE * _rng.randf_range(0.22, 0.5)), spot))
+
+
+## Vegetables in a pile, the big ones at the bottom.
+func _add_crop(at: Vector3) -> void:
+	for i in CROP_IN_HEAP:
+		var high := float(i) / CROP_IN_HEAP
+		var spot := Vector3((1.0 - high) * _rng.randf_range(0.1, 0.75), 0, 0).rotated(Vector3.UP, _rng.randf() * TAU)
+		spot.y = 0.12 + high * 0.62
+		var wide := lerpf(0.36, 0.17, high) * _rng.randf_range(0.8, 1.2)
+		var turned := Basis.from_euler(Vector3(_rng.randf_range(-0.4, 0.4), _rng.randf() * TAU, _rng.randf_range(-0.4, 0.4)))
+		_coins.append(Transform3D(turned * Basis.from_scale(Vector3(wide, wide * 0.8, wide)), at + spot))
+		_coin_tints.append(CROP[_rng.randi() % CROP.size()] * _rng.randf_range(0.65, 1.0))
+
+
+## A ball with ribs, and a stalk on top.
+func _vegetable() -> Mesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const AROUND := 20
+	const UP := 8
+	for ring in UP:
+		for i in AROUND:
+			var corners: Array[Vector3] = []
+			for c: Vector2i in [Vector2i(i, ring), Vector2i(i + 1, ring), Vector2i(i + 1, ring + 1), Vector2i(i, ring + 1)]:
+				var a := TAU * c.x / AROUND
+				var b := PI * c.y / UP
+				var r := sin(b) * (1.0 - 0.09 * float(c.x % 4 == 0))
+				corners.append(Vector3(cos(a) * r, cos(b) * (1.0 - 0.2 * (1.0 - sin(b))), sin(a) * r))
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				tool.set_normal(corners[k].normalized())
+				tool.set_color(Color.WHITE)
+				tool.add_vertex(corners[k])
+	var paint := StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true
+	paint.roughness = 0.75
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mesh := tool.commit()
+	mesh.surface_set_material(0, paint)
+	return mesh
 
 
 ## Coins lying in a cone, each a little askew.

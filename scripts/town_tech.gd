@@ -28,6 +28,8 @@ const ALL := {
 	"shrine": {"name": "Dream shrine", "after": "militia", "cost": 3000, "people": 14, "at": Vector2i(4, 3), "does": "Everything sacrificed gives 2 more Reverie."},
 	"house": {"after": "", "people": 0, "at": Vector2i(0, 4)},
 	"treasury": {"after": "", "people": 4, "waits_for": "laura_saved", "story": SOUTH_FIRST, "at": Vector2i(2, 4)},
+	"farm": {"after": "", "people": 0, "waits_for": "tobin_came", "story": "Needs a farmer. One comes to the tavern in the second act.", "at": Vector2i(3, 4)},
+	"mill": {"after": "farm", "people": 0, "waits_for": "harvest_won", "story": "Needs Tobin's harvest. The Goblin Lord has it.", "at": Vector2i(4, 4)},
 	"church": {"after": "house", "people": 6, "waits_for": "laura_saved", "story": SOUTH_FIRST, "at": Vector2i(1, 4)},
 }
 

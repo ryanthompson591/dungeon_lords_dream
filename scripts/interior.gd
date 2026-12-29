@@ -165,7 +165,7 @@ func _guests() -> Array:
 
 
 func _who_runs_it() -> Dictionary:
-	var job: String = {"blacksmith": "smith", "tavern": "keeper", "church": "priest", "store": "shopkeeper", "bank": "banker"}[_kind]
+	var job: String = {"blacksmith": "smith", "tavern": "keeper", "church": "priest", "store": "shopkeeper", "bank": "banker", "farm": "farmer"}[_kind]
 	var them: Array = Game.town.people_with(job)
 	return them[0] if not them.is_empty() else Townsfolk.create(0, job, Game.inside, [])
 
@@ -229,7 +229,7 @@ func _talk_to(person: Dictionary) -> void:
 
 ## Shows a line and its answers, with a goodbye after them.
 func _say(person: Dictionary, words: String, answers: Array) -> void:
-	var calling: String = Adventurers.of(person).get("calling", person.get("calling", Townsfolk.JOBS[person.job].one).capitalize())
+	var calling: String = person.get("calling", Adventurers.of(person).get("calling", Townsfolk.JOBS[person.job].one)).capitalize()
 	_talk.say(person, calling, words, answers + [["Goodbye", _talk.close]])
 
 

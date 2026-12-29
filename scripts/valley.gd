@@ -5,6 +5,7 @@ class_name Valley
 ##   unlocks: what his dungeon can hold once it is won.   pays, ore: what he brings home, in copper and in iron ore.
 ##   goblins: true for a goblin level. Winning it brings the next traps, besides what it unlocks: see traps.gd.
 ##   thanks: said with what it pays.   joins: an adventurer who fights beside him there, and is his ally from then on.
+##   brings: a property of TownLayout that becomes true.
 ##   depth: how strong its monsters are, as if they lay this deep in his dungeon. Past fair_level they grow with him.
 
 const START := ["skeleton", "mage", "chest"]
@@ -25,6 +26,9 @@ const QUESTS := {
 	"raid": {"name": "The raid across the bridge", "boss": "raid_captain", "opens": "lord_has_come", "unlocks": ["burster", "gravecaller", "archmage", "king"], "pays": Money.GOLD, "joins": "osric",
 		"thanks": "Goldworth's men are gone, and they left %s behind.",
 		"does": "Lord Goldworth's men mean to burn the town. Ser Osric will stand with you.", "depth": 2, "fair_level": 10, "scene": "res://scenes/raid.tscn"},
+	"goblin_hall": {"name": "Storm the Goblin Lord's hall", "boss": "goblin_lord", "opens": "met_tobin", "unlocks": ["goblin_lord"], "pays": 15000, "brings": "harvest_won", "goblins": true,
+		"thanks": "The harvest is home, and the farmers pay you %s.",
+		"does": "The Goblin Lord is eating the harvest of Tobin's whole family.", "depth": 1, "fair_level": 32, "scene": "res://scenes/goblin_hall.tscn"},
 }
 
 
@@ -63,4 +67,6 @@ static func what_next() -> String:
 		return "The valley is quiet. " + ("Sleep, and see what the morning brings." if Game.town.has_open("tavern") else "Open a tavern, and guests will bring news.")
 	if not "raid" in Game.quests_won:
 		return "The valley is quiet. A town with an inn and a boss in its dungeon draws visitors in the night."
+	if Game.town.goblins_came and not "goblin_hall" in Game.quests_won:
+		return "The valley is quiet. " + ("Sleep, and see what the morning brings." if Game.town.has_open("tavern") else "Open a tavern, and guests will bring news.")
 	return "The valley is quiet for now."

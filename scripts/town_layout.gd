@@ -11,7 +11,6 @@ const ROAD_COST := 10
 const FOOTPRINT := 2 # Every building covers 2x2 tiles.
 
 const TAX := 10 # Copper per resident per day.
-const INN_RENT := 100
 const ARRIVALS := 2 # How many people move in each night, if there is room.
 const BUILDER_DISCOUNT := 0.04
 const MOST_BUILDER_DISCOUNT := 0.2
@@ -57,11 +56,15 @@ const BUILDINGS := {
 			{"cost": 6000, "work": 12, "sells": {"potion": 8, "major_potion": 9, "mana_potion": 7}, "does": "Sells 9 major healing and 7 mana potions a day."},
 			{"cost": 9000, "work": 16, "people": {"keeper": 1, "adventurer": 4}, "sells": {"potion": 10, "major_potion": 12, "mana_potion": 10}, "does": "Sells 12 major healing and 10 mana potions a day. Room for a fourth adventurer."},
 		]},
+	"farm": {"name": "Farm", "cost": 2500, "work": 6, "tall": 4.4, "people": {"farmer": 1, "villager": 2}, "hitpoints": 25,
+		"does": "A good breakfast every day: +25 hitpoints. Home to Tobin and 2 villagers."},
+	"mill": {"name": "Mill", "cost": 4000, "work": 8, "tall": 6.9, "people": {"villager": 2}, "earns": 300,
+		"does": "Sells bread from the farm's grain: 3 silver a day."},
 	"store": {"name": "General store", "cost": 900, "work": 3, "tall": 5.6, "people": {"shopkeeper": 1},
 		"does": "Buys and sells all sorts. Adventurers bring it new things."},
 	"treasury": {"name": "Treasury", "cost": 1100, "work": 4, "tall": 5.6, "people": {},
 		"does": "Keeps the things you don't want to carry."},
-	"inn": {"name": "Inn", "cost": 1000, "work": 4, "tall": 7.0, "people": {"adventurer": 2},
+	"inn": {"name": "Inn", "cost": 1000, "work": 4, "tall": 7.0, "people": {"adventurer": 2}, "earns": 100,
 		"does": "Travellers pay 1 silver a day."},
 	"bank": {"name": "Bank", "cost": 900, "work": 3, "tall": 5.6, "people": {"banker": 1},
 		"does": "Keeps your money, and adds 2% each night."},
@@ -95,6 +98,8 @@ var laura_saved := false # The hero has carried Laura home, which lets most buil
 var smith_came := false # Edric has come, which unlocks the blacksmith.
 var lord_visited := false # The lord has come and gone, which lets the guild unlock.
 var goblins_came := false # The second act has begun, which lets the house become a manor.
+var tobin_came := false # Tobin wants to start a farm, which unlocks it.
+var harvest_won := false # The Goblin Lord's hall is won, which unlocks the mill.
 var finished: Array = [] # Keys of what the builders finished last night, for the morning news. Not saved.
 var arrived: Array = [] # Whoever moved in last night, for the morning news. Not saved.
 var refund := 0 # Money owed for what no longer fits on the map after loading an older save.
@@ -485,6 +490,8 @@ func settle(arrivals := 0) -> Array:
 			if arrivals <= 0:
 				continue
 			arrivals -= 1
+		if place[1] == "farmer": # Tobin puts down his sword, if he was here with one.
+			people = people.filter(func(p: Dictionary): return p.get("character", "") != Townsfolk.TOBIN.character)
 		var person := Townsfolk.create(_next_id, place[1], place[0], people)
 		_next_id += 1
 		people.append(person)
@@ -494,7 +501,7 @@ func settle(arrivals := 0) -> Array:
 
 ## Money the town brings in each day.
 func income() -> int:
-	return people.size() * TAX * (2 if knows("market") else 1) + (INN_RENT if is_working("inn") else 0)
+	return people.size() * TAX * (2 if knows("market") else 1) + buildings.keys().reduce(func(sum: int, key: String): return sum + (int(BUILDINGS[kind_of(key)].get("earns", 0)) if is_working(key) else 0), 0)
 
 
 ## Call once when a day begins. The builders' work is done, people move in, and the town's money for the day is returned.
@@ -507,7 +514,7 @@ func new_day() -> int:
 # --- Saving ------------------------------------------------------------------
 
 func to_data() -> Dictionary:
-	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "decorations": [], "paid": paid, "levels": levels, "works": works, "people": people, "learned": learned.keys(), "unlocked": unlocked.keys(), "laura_saved": laura_saved, "smith_came": smith_came, "lord_visited": lord_visited, "goblins_came": goblins_came, "next_id": _next_id}
+	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "decorations": [], "paid": paid, "levels": levels, "works": works, "people": people, "learned": learned.keys(), "unlocked": unlocked.keys(), "laura_saved": laura_saved, "smith_came": smith_came, "lord_visited": lord_visited, "goblins_came": goblins_came, "tobin_came": tobin_came, "harvest_won": harvest_won, "next_id": _next_id}
 	for t: Vector2i in roads:
 		data.roads.append([t.x, t.y])
 	for kind: String in buildings:
@@ -551,6 +558,8 @@ static func from_data(data: Dictionary) -> TownLayout:
 	out.smith_came = data.get("smith_came", false)
 	out.lord_visited = data.get("lord_visited", false)
 	out.goblins_came = data.get("goblins_came", false)
+	out.tobin_came = data.get("tobin_came", false)
+	out.harvest_won = data.get("harvest_won", false)
 	for kind: String in data.get("unlocked", []):
 		out.unlocked[kind] = true
 	for key: String in out.buildings:

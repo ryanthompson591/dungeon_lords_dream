@@ -5,6 +5,7 @@ extends Node3D
 const MODELS := {"tree": "oak"} # The others are named after themselves.
 const TREE_SIZE := 4.4
 const READABLE := 4.5 # How close the hero must be to read a sign.
+const SAILS_TURN := 14.0 # Seconds for the mill's sails to go round.
 const BENCH_FORWARD := 0.45 # Benches stand towards the road, not in the middle of their tile.
 const SOLID := {"fountain": Vector3(2.0, 2, 2.0), "tree": Vector3(0.8, 3, 0.8), "sign": Vector3(0.4, 2, 0.4), "bench": Vector3(1.9, 1.4, 0.7)}
 
@@ -55,6 +56,19 @@ static func make(town: TownLayout, tile: Vector2i, land: TownScenery, for_hero: 
 	body.add_child(shape)
 	d.add_child(body)
 	return d
+
+
+## The mill's sails, a little in front of it. SAIL_HEIGHT in tools/art/buildings.py says where, and their model turns
+## about a point 2.5 metres up.
+static func add_sails(mill: Node3D, turning: bool) -> void:
+	var hub := Node3D.new()
+	hub.position = Vector3(0, 4.72, 1.5)
+	mill.add_child(hub)
+	var sails: Node3D = load(TownLayout.PIECES % "mill_sails").instantiate()
+	sails.position.y = -2.5
+	hub.add_child(sails)
+	if turning:
+		hub.ready.connect(func(): hub.create_tween().set_loops().tween_property(hub, "rotation:z", -TAU, SAILS_TURN).from(0.0))
 
 
 func _process(_delta: float) -> void:

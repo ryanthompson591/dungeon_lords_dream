@@ -567,6 +567,8 @@ func _show_town() -> void:
 		var size := 1.0 + LEVEL_GROWS * maxi(Game.town.level_of(kind) - 1, 0)
 		var tall: float = TownLayout.at_level(sort, Game.town.level_of(kind), "tall")
 		var piece := _piece(TownLayout.at_level(sort, Game.town.level_of(kind), "model", sort), at, size, 0.0, _built)
+		if sort == "mill":
+			Decoration.add_sails(piece, Game.town.is_working(kind) and work.is_empty())
 		_solid(at + Vector3.UP * 2, Vector3(4.9, 4, 4.9), _built)
 		if not work.is_empty():
 			if work.new: # It rises out of the ground as the work gets done.

@@ -5,7 +5,7 @@ extends PanelContainer
 signal chosen(tool: String)
 signal done
 
-const ICON := 62
+const ICON := 58
 const BUILDINGS := "Buildings"
 const DECORATIONS := "Decorations"
 const ALWAYS: Array[String] = ["road", "upgrade", "erase"] # On both tabs.
@@ -72,7 +72,7 @@ func _card(bar: Container, tool: String, title: String, icon: Control) -> void:
 	var b := Ui.button("", chosen.emit.bind(tool))
 	b.toggle_mode = true
 	b.focus_mode = FOCUS_NONE
-	b.custom_minimum_size = Vector2(82, 122)
+	b.custom_minimum_size = Vector2(70, 122)
 	var stack := VBoxContainer.new()
 	stack.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 5)
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -81,7 +81,7 @@ func _card(bar: Container, tool: String, title: String, icon: Control) -> void:
 	b.add_child(stack)
 	icon.size_flags_horizontal = SIZE_SHRINK_CENTER
 	stack.add_child(icon)
-	stack.add_child(Ui.label(title, 15))
+	stack.add_child(Ui.label(title, 14))
 	_prices[tool] = Ui.label("", 16, Ui.GOLD)
 	stack.add_child(_prices[tool])
 	var key := Ui.label("", 15, Color("a99fc8"))

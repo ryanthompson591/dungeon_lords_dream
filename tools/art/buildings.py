@@ -630,6 +630,101 @@ def cottage():
     ], 5.3
 
 
+def farm():
+    """Tobin's barn, with a field of turnips in front of it and a scarecrow to look after them."""
+    at = vec(-.75, 0, -1.05)
+    side = rotate(vec(*at)[None] + vec(0, 2.62, 0), (0, 0, 0), y=90)[0]
+    stone = Stones((at[0], .26, at[2]), (1.98, .36, 1.42), .26, .46, 211)
+    roof = Thatch((at[0], 2.68, at[2]), 1.70, 1.72, 2.18, sag=.14, seed=212, moss=.3)
+    barn = lambda p: box(p - at - vec(0, 1.60, 0), (1.86, 1.12, 1.30), .03) + planks(p, p[:, 0] + p[:, 2] + 9, p[:, 1], .26, 213) + .015 * noise(p, 2, 214)
+    in_field = lambda p: np.maximum(np.abs(p[:, 0] - 1.10) - 1.62, np.abs(p[:, 2] - 1.85) - .92)
+    soil = lambda p: np.maximum(np.maximum(in_field(p), np.abs(p[:, 1]) - .17 - .06 * np.cos(p[:, 2] * 2 * np.pi / .52)), -.4 - p[:, 1]) * .8 + .03 * noise(p, 5, 215)
+
+    def each(p):
+        """The place of every turnip in its row, as if there were only one."""
+        q = p.copy()
+        q[:, 0] = np.mod(p[:, 0], .46) - .23
+        q[:, 2] = np.mod(p[:, 2] + .26, .52) - .26
+        return q
+    inside = lambda p, d: np.maximum(d, in_field(p) + .12)
+
+    def leaves(p):
+        q = each(p)
+        a = np.arctan2(q[:, 0], q[:, 2])
+        r = np.hypot(q[:, 0], q[:, 2])
+        spread = .05 + .40 * np.clip(q[:, 1] - .26, 0, .3)
+        return inside(p, np.maximum(np.abs(r - spread * (.7 + .3 * np.cos(a * 5))) - .035, np.abs(q[:, 1] - .42) - .15) * .7)
+    return crooked(216, (.012, 0), .10), [
+        stone.piece(), Piece(barn, "74382a", boards(.26, None, 213)),
+        gable(tuple(side), 1.34, 1.36, 1.82, "74382a", boards(.26, None, 217)).turned(90),
+        Piece(framing(tuple(at + vec(0, 1.58, 0)), (1.90, 1.08, 1.34), posts=3), DARK, wood), roof.piece("7a6334", dirt=.6),
+        *door((-1.62, .08, .30), wide=.62, tall=2.0, color="5a4a34"), *window((.35, 1.65, .28), 0, .28, .32, bars=(1, 1), shutters="5a4a34"),
+        Piece(soil, "4a3222", None, wear=.2, dirt=.5),
+        Piece(lambda p: inside(p, ellipsoid(each(p), (0, .22, 0), (.115, .12, .115))), "d9cdb8", lambda p, n, c: tint(c, "8a3a6a", smoothstep(.20, .28, p[:, 1])), wear=.1, dirt=.3),
+        Piece(leaves, "4f7a2c", lambda p, n, c: c * (1 + .3 * noise(p, 9, 218))[:, None], wear=.2, dirt=.2),
+        # A fence round the outer sides
+        Piece(beams(*[((x, 0, 2.86), (x, .78, 2.86), .06) for x in (-.55, .55, 1.65, 2.76)], *[((2.76, 0, z), (2.76, .78, z), .06) for z in (.95, 1.9)],
+                    *[((-.6, y, 2.88), (2.8, y + .03, 2.88), .045) for y in (.34, .62)], *[((2.78, y, .9), (2.78, y + .03, 2.9), .045) for y in (.34, .62)]), "6b4e30", wood),
+        # The scarecrow
+        Piece(beams(((1.72, 0, 1.75), (1.72, 1.62, 1.75), .05), ((1.10, 1.22, 1.75), (2.34, 1.28, 1.75), .045)), "6b4e30", wood),
+        Piece(lambda p: np.minimum(np.maximum(cone(p, (1.72, .72, 1.75), (1.72, 1.32, 1.75), .26, .15), -9), box(p - vec(1.72, 1.22, 1.75), (.44, .10, .10), .05)) + .03 * noise(p, 6, 219), "5c6a3a", None),
+        Piece(lambda p: ellipsoid(p, (1.72, 1.55, 1.75), (.17, .19, .17)) + .015 * noise(p, 6, 220), "b89a5c", None),
+        Piece(lambda p: np.minimum(np.maximum(np.hypot(p[:, 0] - 1.72, p[:, 2] - 1.75) - .33, np.abs(p[:, 1] - 1.68) - .03), cone(p, (1.72, 1.68, 1.75), (1.76, 2.02, 1.72), .19, .06)), "54402c", None),
+        # A haystack behind the field, and pumpkins by the door
+        Piece(lambda p: np.maximum(ellipsoid(p, (2.15, .30, -.95), (.80, 1.45, .85)), -p[:, 1]) + .05 * noise(p * vec(1, .3, 1), 9, 221), "a8893f", lambda p, n, c: c * (1 + .3 * noise(p * vec(1, .2, 1), 14, 222))[:, None], wear=.2),
+        Piece(lambda p: np.minimum.reduce([ellipsoid(p, (x, r * .75, z), (r, r * .8, r)) + .03 * np.abs(np.sin(np.arctan2(p[:, 0] - x, p[:, 2] - z) * 5)) for x, z, r in ((-2.55, .75, .30), (-2.35, 1.35, .24), (-2.75, 1.25, .19))]), "c8641c", None, wear=.2, dirt=.3),
+        Piece(beams(*[((x, r * 1.3, z), (x + .04, r * 1.3 + .16, z), .03) for x, z, r in ((-2.55, .75, .30), (-2.35, 1.35, .24), (-2.75, 1.25, .19))]), "4a5a2a", wood),
+    ], 4.6
+
+
+SAIL_HEIGHT = 4.72  # Where the mill's sails turn. They are a model of their own: see "mill_sails", and Decoration.add_sails.
+
+
+def mill():
+    base = Stones((0, .95, -.35), (1.72, 1.08, 1.72), .32, .54, 231, True, taper=.08)
+    body = lambda p: cone(p, (0, 1.95, -.35), (0, 4.95, -.35), 1.52, 1.12) + .025 * noise(p, 1.6, 232)
+    ring = lambda y, r: (lambda p: np.maximum(np.abs(np.hypot(p[:, 0], p[:, 2] + .35) - r) - .10, np.abs(p[:, 1] - y) - .09))
+    return crooked(233, (.006, 0), .06), [
+        base.piece("6e6a62"), Piece(lambda p: np.maximum(body(p), 1.9 - p[:, 1]), "b8a987", plastered, wear=.25),
+        Piece(lambda p: np.minimum.reduce([ring(2.02, 1.55)(p), ring(3.45, 1.34)(p), ring(4.92, 1.16)(p)]), DARK, wood),
+        Spire((0, 4.92, -.35), 1.42, 1.75, True, 234, moss=.3).piece("6b4630"),
+        *door((0, .10, 1.36), wide=.55, tall=2.05, color="4f5f6a", stone=True), *window((0, 3.0, 1.02), 0, .26, .34, bars=(1, 1), shutters="4f5f6a"),
+        *window((1.36, 2.9, -.35), 90, .24, .32, bars=(1, 1)), *window((-1.36, 2.9, -.35), -90, .24, .32, bars=(1, 1)),
+        Piece(beams(((0, SAIL_HEIGHT, .2), (0, SAIL_HEIGHT, 1.62), .13)), DARK, wood),
+        Piece(lambda p: np.minimum.reduce([ellipsoid(p, (x, h * .5, z), (r, h * .55, r)) for x, z, r, h in ((1.35, 1.65, .28, .62), (1.90, 1.35, .30, .66), (1.72, 1.95, .24, .50))]) + .03 * noise(p, 4, 235), "b09a6c", None),
+        *barrel((-1.65, 0, 1.65), .30, .75), Piece(millstone, "7a766e", mossy(.3)),
+    ], 6.7
+
+
+def millstone(p):
+    q = rotate(p, (-2.15, .62, .85), y=-55, x=-12)
+    r = np.hypot(q[:, 0], q[:, 1])
+    return np.maximum(np.maximum(r - .62, np.abs(q[:, 2]) - .11), .11 - r) + .02 * noise(p, 5, 236)
+
+
+def mill_sails():
+    """Four arms of laths with cloth on them, turning about a point 2.5 m up."""
+    lines, cloths = [], []
+    for i in range(4):
+        a = np.radians(90 * i + 45)
+        out, over = np.array([np.cos(a), np.sin(a), 0]), np.array([-np.sin(a), np.cos(a), 0])
+        hub = np.array([0, 2.5, 0])
+        lines.append((tuple(hub), tuple(hub + out * 2.45), .06))
+        for k in np.linspace(.6, 2.35, 6):
+            lines.append((tuple(hub + out * k), tuple(hub + out * k + over * .62), .032))
+        lines.append((tuple(hub + out * .58 + over * .62), tuple(hub + out * 2.38 + over * .62), .034))
+        cloths.append((hub + out * 1.48 + over * .32, out, over))
+
+    def canvas(p):
+        d = np.full(len(p), 9, F)
+        for c, out, over in cloths:
+            q = p - vec(*c)
+            d = np.minimum(d, box(np.stack([q @ vec(*out), q @ vec(*over), q[:, 2] - .045], 1).astype(F), (.86, .28, .022), .01))
+        return d + .006 * noise(p, 5, 237)
+    return (lambda p: p), [Piece(beams(*lines), "5a4230", wood), Piece(canvas, "cdbd98", None, wear=.2, dirt=.4),
+        Piece(lambda p: np.maximum(np.hypot(p[:, 0], p[:, 1] - 2.5) - .20, np.abs(p[:, 2]) - .14), IRON, rusty_(.5), .55, .5)], 5.0
+
+
 def blacksmith():
     base = Stones((-1.15, 1.35, -.15), (1.35, 1.40, 1.75), .31, .54, 31)
     roof = Roof((-1.15, 2.65, -.15), 2.0, 1.78, 2.20, 90, sag=.12, seed=32, moss=.5)
@@ -1122,6 +1217,7 @@ WICKS = ((-.78, -.34, .055, .26), (-.66, -.42, .045, .15), (.78, -.34, .055, .22
 # Half the width and depth, faces, texture size, and the step it is sculpted with.
 BUILDINGS = {
     "house": (house, (3.0, 3.0), 11000, 2048, .042), "manor": (manor, (3.2, 3.1), 14000, 2048, .046), "cottage": (cottage, (2.8, 2.8), 9000, 2048, .042), "blacksmith": (blacksmith, (3.1, 3.0), 12000, 2048, .044),
+    "farm": (farm, (3.1, 3.0), 14000, 2048, .042), "mill": (mill, (3.0, 3.0), 10000, 2048, .044), "mill_sails": (mill_sails, (2.6, .3), 3000, 1024, .026),
     "tavern": (tavern, (3.1, 3.1), 13000, 2048, .046), "inn": (inn, (3.2, 3.1), 13000, 2048, .046), "church": (church, (3.1, 3.0), 12000, 2048, .050),
     "store": (store, (3.1, 3.0), 12000, 2048, .044), "treasury": (treasury, (3.1, 3.1), 12000, 2048, .046), "altar": (altar, (1.1, .8), 4000, 1024, .014),
     "guild": (guild, (3.3, 3.1), 13000, 2048, .048), "bank": (bank, (3.1, 3.1), 12000, 2048, .046), "cave": (cave, (5.8, 6.2), 11000, 2048, .060), "campfire": (campfire, (1.3, 1.3), 1800, 512, .022),

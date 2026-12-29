@@ -25,6 +25,8 @@ static func make(model: Node3D, pixels: int, from: Vector3, view: Rect2) -> Mode
 ## A building or decoration, seen from the front and above, fitted to the picture.
 static func of_building(kind: String, pixels: int) -> ModelIcon:
 	var model: Node3D = load(Decoration.model_path(kind)).instantiate()
+	if kind == "mill":
+		Decoration.add_sails(model, false)
 	if kind == "tree":
 		var leaves := ShaderMaterial.new()
 		leaves.shader = preload("res://scripts/scenery.gdshader")

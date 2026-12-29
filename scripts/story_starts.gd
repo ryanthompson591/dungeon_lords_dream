@@ -74,8 +74,9 @@ const ALL: Array[Dictionary] = [
 		"day": 50, "level": 35, "trap_xp": 10, "money": 20000, "ore": 20, "reverie": 180, "slain": 550, "potions": 3, "goblins": true,
 		"sharpened": {"greataxe": 4, "plate": 4}, "ally_level": 28, "pieces": 2,
 		"levels": {"house": 2, "blacksmith": 4}},
-	{"name": "Three allies", "does": "Level 50, with a full company, and every kind of trap to try.",
-		"day": 65, "level": 50, "trap_xp": 14, "goblin_wins": 4, "money": 30000, "ore": 25, "reverie": 250, "slain": 800, "potions": 3,
+	{"name": "Three allies", "does": "Level 50, with a full company and every kind of trap. The Goblin Lord is beaten.",
+		"day": 65, "level": 50, "trap_xp": 14, "goblin_wins": 4, "money": 30000, "ore": 25, "reverie": 250, "slain": 800, "potions": 3, "beaten": ["goblin_lord"], "won": ["goblin_hall"],
+		"build": {"farm": Vector2i(7, -1), "mill": Vector2i(5, 2)},
 		"sharpened": {"greataxe": 4, "plate": 4, "spiked_shield": 3},
 		"allies": ["wren"], "ally_level": 45, "pieces": 3,
 		"place_below": {Vector2i(-4, -15): "rockfall", Vector2i(1, -15): "gas", Vector2i(3, -13): "spikes", Vector2i(5, -13): "flames", Vector2i(11, -13): "acid", Vector2i(14, -13): "lightning"}},
@@ -124,6 +125,8 @@ static func begin(number: int) -> void:
 			Game.unlock(Valley.QUESTS[quest].unlocks)
 			if Valley.QUESTS[quest].has("joins"):
 				Game.allies[Valley.QUESTS[quest].joins] = {}
+			if Valley.QUESTS[quest].has("brings"):
+				Game.town.set(Valley.QUESTS[quest].brings, true)
 		Game.unlock(Valley.SECOND_NIGHT)
 		Game.beat_own_boss = Game.beat_own_boss or step.has("own_boss")
 		Game.town.lord_visited = Game.town.lord_visited or step.has("lord")
@@ -150,6 +153,7 @@ static func begin(number: int) -> void:
 	_equip(gear, sharpened, last.potions)
 	Game.met_edric = Game.beat_own_boss
 	Game.heard_of_gold = "bone_hoard" in Game.quests_won
+	Game.town.tobin_came = "goblin_hall" in Game.quests_won
 	Game.learn_stairs()
 	Game.saw_fire = Game.burning_town_is_beaten()
 	Game.laura_home = Game.saw_fire
