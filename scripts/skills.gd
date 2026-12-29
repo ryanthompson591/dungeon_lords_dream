@@ -8,7 +8,7 @@ const MOST_RANK := 3
 const ALL := {
 	"roll": {"name": "Roll", "at": [3, 6, 9], "action": "dodge",
 		"does": ["Rolls further, and is ready again sooner.", "Rolls further, and a blow straight out of a roll hits 50% harder.", "He rolls right through monsters and staggers them."],
-		"start": "He can already dodge. This makes a real roll of it.",
+		"start": "He can already roll. This carries him further.",
 		"speed": [1.2, 1.2, 1.2], "wait": [0.1, 0.1, 0.1], "blow": [1.0, 1.5, 1.5]},
 	"block": {"name": "Block", "at": [5, 8, 11], "action": "block",
 		"does": ["Hold to stop half of any blow from the front.", "Stops 65%. Raised at the last moment, it stops everything.", "Stops 80%. At the last moment, it also stuns the attacker."],
