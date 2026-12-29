@@ -12,6 +12,10 @@ const MOVES := {
 	"ring": {"windup": 0.9, "nearest": 0.0, "furthest": 8.0, "anim": "Spellcast_Shoot"},
 	"blink": {"windup": 0.35, "nearest": 0.0, "furthest": 5.0, "anim": "Spellcast_Shoot"},
 	"eruption": {"windup": 0.7, "nearest": 0.0, "furthest": 14.0, "anim": "Spellcast_Shoot"},
+	# Only the raid captain knows these. See raid_captain.gd.
+	"whirl": {"windup": 0.9, "nearest": 0.0, "furthest": 8.0, "anim": "2H_Melee_Attack_Slice"},
+	"leap": {"windup": 0.6, "nearest": 3.5, "furthest": 12.0, "anim": "Jump_Start"},
+	"cuts": {"windup": 0.6, "nearest": 0.0, "furthest": 4.0, "anim": "2H_Melee_Attack_Slice"},
 }
 const CHARGE_LENGTH := 13.0
 const CHARGE_SPEED := 17.0

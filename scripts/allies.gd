@@ -82,6 +82,11 @@ static func is_down(id: String) -> bool:
 	return wounds(id) >= hitpoints(id)
 
 
+## Locked up in the prison of the hero's own dungeon.
+static func is_captive(id: String) -> bool:
+	return id in Game.captives
+
+
 static func wounds(id: String) -> int:
 	return int(Game.today.ally_wounds.get(id, 0))
 
@@ -90,6 +95,8 @@ static func wounds(id: String) -> int:
 static func why_not_join(id: String) -> String:
 	if quest_first(id) != "" and not is_recruited(id):
 		return "He will join you once you have fought side by side." if Game.get(Valley.QUESTS[quest_first(id)].opens) else "He says he will know when he is needed."
+	if is_captive(id):
+		return "Locked up in your dungeon's prison. Go there and open the cage."
 	if not is_in_town(id):
 		return "Not in town yet. Adventurers come when there is a bed for them."
 	if most(Game.level) == 0:
@@ -163,7 +170,8 @@ static func gain_xp(id: String, amount: int) -> int:
 
 
 static func hitpoints(id: String) -> int:
-	return calling(id).hitpoints + HITPOINTS_PER_LEVEL * (level(id) - 1) + int(item(id, "charm").get("hitpoints", 0))
+	var total: int = calling(id).hitpoints + HITPOINTS_PER_LEVEL * (level(id) - 1) + int(item(id, "charm").get("hitpoints", 0))
+	return roundi(total * (1.0 + Rooms.ALE_HITPOINTS)) if Game.today.brew == Rooms.ALE else total
 
 
 static func power(id: String) -> float:
@@ -172,7 +180,7 @@ static func power(id: String) -> float:
 
 
 static func every(id: String) -> float:
-	return calling(id).every / (1.0 + FASTER_PER_LEVEL * (level(id) - 1) + item(id, "charm").get("speed_bonus", 0.0))
+	return calling(id).every / (1.0 + (Rooms.MEAD_HASTE if Game.today.brew == Rooms.MEAD else 0.0) + FASTER_PER_LEVEL * (level(id) - 1) + item(id, "charm").get("speed_bonus", 0.0))
 
 
 static func protection(id: String) -> float:

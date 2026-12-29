@@ -25,6 +25,10 @@ func _ready() -> void:
 		elif it.has("outfit"):
 			model = load("res://assets/characters/dreamer.glb").instantiate()
 			turn = Vector3(0, -0.35, 0)
+		elif id == "mushroom": # As in the garden.
+			model = Chamber.new()
+			for one: Array in [[Vector3.ZERO, 1.0], [Vector3(0.42, 0, 0.12), 0.62], [Vector3(-0.36, 0, 0.2), 0.48]]:
+				model._mushroom(one[0], one[1], Color("e8573a"))
 		else:
 			var doc := GLTFDocument.new()
 			var state := GLTFState.new()

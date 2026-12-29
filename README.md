@@ -46,6 +46,16 @@ Every trap that hurts him teaches him: 1 for a weak one, 2 for a medium one and 
 traps**, which finds traps from further away and lets him disarm weak, medium and strong ones with E. That adds coins to the chests, and gives a
 little experience.
 
+Special rooms are found on quests, by walking into them, and can be dreamed from then on. Each fills a hall of 3 by 3 tiles, and there can be one of
+each. A quest that is won can be visited again for as long as it holds a room he hasn't found.
+
+| | Found in | Reverie | |
+|---|---|---|---|
+| Mushroom garden | the iron mines | 15 | grows 4 mushrooms a night. The tavern buys them, and has one more potion for each, which keep until he buys them |
+| Treasury | the Bone King's Hoard | 25 | a quarter of what each kill adds to the chests goes there too, and stays until he takes it, however many nights that is |
+| Prison | the Bone King's Hoard | 20 | allies who fall in his dungeon are locked up in it. They are out until he opens the cage, that day (with half their hitpoints) or another |
+| Brewery | the Goblin Lord's hall | 20 | one round a day for him and his allies: ale for 25% more hitpoints, or mead for 25% more mana and allies who act 15% faster, until he sleeps |
+
 Once the hero has a house and is level 5, a path opens from the campfire to the south edge of the town. It leads to the
 burning town: a level of its own with a boss, Cinderbone, in its square. If he dies or
 leaves, he comes back up the path as fit as he went, and can try again as often as he likes, but every monster is back.
@@ -73,6 +83,8 @@ Laura sleeps in the hero's bed at first. Once `Game.laura_up` is set, she stands
 With the hoard won, an open inn and a boss in the dungeon, a lord comes the next time the hero wakes. After his visit the
 adventurers guild can be built, and his raiders camp across the river. Until they are beaten, crossing the town's bridge
 starts the raid. Ser Osric fights beside the hero there whatever his level, and joins the guild when their captain falls.
+The captain whirls after the hero with his sword out and is dizzy afterwards, leaps at him (get off the mark), cuts three times
+running, and calls men out of the tents. Below half health he whirls for longer and leaps twice. See `scripts/raid_captain.gd`.
 
 Act 2 opens when he comes home from beating the Hollow King in his own dungeon: a title page, then "The Drums Below". From
 then on his house can be raised to a manor (75 hitpoints instead of 25), and with that the cottage, tavern and blacksmith to level 6.
@@ -114,7 +126,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | Town: go to the valley | V | Take the path south |
 | Town: residents and learning | T | Press the left stick |
 | Building: choose a tool | Number keys or click | LB / RB |
-| Dream: open a category | Shift with 1 to 4, or click | LB / RB go through them all |
+| Dream: open a category | Shift with 1 to 6, or click | LB / RB go through them all |
 | Building: place / erase | Click / right-click, or Space / X | A / B |
 | Dream and building: zoom / move the map | Wheel / middle-drag | Follows the cursor |
 | Dream: turn to the other level | Tab | X |
@@ -193,6 +205,8 @@ and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn 
 - `scripts/dungeon.gd`: the levels of the dungeon, how many there can be, and the stairs that join them. A monster lives on the first level unless
   it has a `"level"` in `dungeon_layout.gd`, and one on level 0 is only met on quests. `scripts/dungeon_view.gd` has the second level's colors and mushrooms. Its brick walls are a look in `scripts/tunnel_mesh.gd`: set `brick = true` on any `DungeonView` to build with them.
 - `scripts/traps.gd`: every trap's price, damage and strength, and when it unlocks. `scripts/trap.gd` is how they look and go off.
+- `scripts/rooms.gd`: the special rooms, their prices and what they give. `scripts/chamber.gd` is how they look. Which quest holds which is "holds" in
+  `scripts/valley.gd`, with a letter in the quest's map.
 - `scripts/burning_map.gd`: the burning town's streets, buildings and monsters, drawn as text. `scripts/burning_view.gd` sets it
   on fire, and `scripts/burning_town.gd` has its rules.
 - `scripts/raid_map.gd`: the far bank with the raiders' camp, drawn as text. `scripts/raid_view.gd` draws it and `scripts/raid.gd` has its
@@ -223,7 +237,7 @@ and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn 
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, traps, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, moves, lower_fights, raid, raid_fights, act2, turnip, goblin_fights
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, traps, rooms, rooms_used, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, moves, lower_fights, raid, raid_fights, act2, turnip, goblin_fights
 ```
 
 On rare occasions a playthrough dies with "crashed with signal 11" in a thread that isn't the main one. That is the engine's sound
