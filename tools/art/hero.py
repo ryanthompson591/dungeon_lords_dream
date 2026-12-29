@@ -813,8 +813,8 @@ def toward(rest, q, t):
     return out / np.sqrt((out ** 2).sum(1, keepdims=True))
 
 
-def sculpt(parts, faces, size, quick, top=1.90, face_from=None):
-    s = mesh.Sculpture(parts, (-1.02, -.02, -.40), (1.02, top, .36))
+def sculpt(parts, faces, size, quick, top=1.90, face_from=None, back=-.40):
+    s = mesh.Sculpture(parts, (-1.02, -.02, back), (1.02, top, .36))
     v, f, uv = mesh.simplify(*s.surface(.012 if quick else .0055), faces // 2 if quick else faces, face_from)
     n, t, images = s.bake(v, f, uv, size // 4 if quick else size)
     _, which = s._map("field", v)

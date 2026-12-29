@@ -65,6 +65,34 @@ def hammer_head(p):
     return np.minimum(d, cylinder(p - vec(0, .345, 0), .017, .010, .004)) + .002 * noise(p, 40, 4)
 
 
+# What the Warrens carry
+
+def cleaver_blade(p):
+    """A slab of iron sharpened on one side, with a hook at the end."""
+    x, y = p[:, 0], p[:, 1]
+    edge = .098 + .026 * smoothstep(.30, .52, y) - .20 * np.maximum(0, y - .55) + .003 * noise(p, 45, 21)
+    outline_ = np.maximum(np.maximum(x - edge, -.020 - x - .10 * np.maximum(0, y - .45)), np.maximum(.095 - y, y - .60 + .45 * np.maximum(0, .05 - x)))
+    thick = .0095 * smoothstep(.0, .055, edge - x) + .0012
+    d = np.maximum(outline_, np.abs(p[:, 2]) - thick) * .6
+    for at, r in ((.21, .013), (.36, .009), (.47, .015)):
+        d = cut(.003, d, length(p[:, :2] - vec(.112 + .015 * (at > .4), at)) - r)
+    return cut(.003, d, length(p[:, :2] - vec(.030, .53)) - .014)
+
+
+def spear_head(p):
+    """Chipped stone, lashed into a split pole."""
+    y = p[:, 1]
+    w = np.minimum(.052 * smoothstep(1.17, .98, y) ** .75, .018 + .30 * np.maximum(0, y - .86)) + .001
+    near, second, _ = cells(p * vec(1, 1, .4), 26, 22)
+    d = np.maximum(np.abs(p[:, 0]) + np.abs(p[:, 2]) * 2.0 - w, np.maximum(.86 - y, y - 1.17)) * .45
+    return d + .0035 * smoothstep(.0, .5, near) - .001
+
+
+def lashing(p):
+    d = np.hypot(p[:, 0], p[:, 2] * 1.05) - .0235 - .004 * np.sin((y := p[:, 1]) * 380 + np.arctan2(p[:, 0], p[:, 2]))
+    return np.maximum(d, np.abs(y - .865) - .045) * .7
+
+
 def leather_wrap(p):
     return np.maximum(np.hypot(p[:, 0], p[:, 2]) - .0205 - .002 * np.sin(p[:, 1] * 300 + np.arctan2(p[:, 0], p[:, 2])), np.abs(p[:, 1] + .02) - .065) * .8
 
@@ -449,6 +477,12 @@ MODELS = {
     "axe_war": ("weapons", [
         ("axe_war", [Part(axe_head, METAL, rough=.45, metal=.6), Part(lambda p: shaft(p, -.24, .66, .018), WOOD), Part(leather_wrap, paint("4c3020", wear=.8), rough=.8)],
          (-.20, -.26, -.05), (.20, .82, .05), .0045, 1400, 512, STILL)]),
+    "cleaver": ("weapons", [
+        ("cleaver", [Part(cleaver_blade, paint("7d7a78", wear=1.1, dirt=.5, blotch=.25, extra=rusty(.85)), rough=.5, metal=.5), Part(lambda p: shaft(p, -.12, .14, .018), WOOD), Part(leather_wrap, paint("4c3020", wear=.8), rough=.8)],
+         (-.08, -.14, -.05), (.16, .63, .05), .0032, 1400, 512, STILL)]),
+    "spear": ("weapons", [
+        ("spear", [Part(spear_head, paint("6c7076", wear=1.1, dirt=.5, blotch=.25), rough=.6), Part(lashing, paint("8a6a44", wear=.7, dirt=.8)), Part(lambda p: shaft(p, -.62, .90, .0155), WOOD), Part(leather_wrap, paint("4c3020", wear=.8), rough=.8)],
+         (-.08, -.65, -.05), (.08, 1.20, .05), .0045, 1400, 512, STILL)]),
     "torch": ("props", [
         ("torch", [Part(torch_iron, METAL, rough=.6, metal=.5), Part(torch_shaft, WOOD), Part(torch_coal, ember, glow=True)],
          (-.16, -.16, -.02), (.16, .62, .46), .006, 2200, 512, STILL)]),

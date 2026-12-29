@@ -477,7 +477,7 @@ FLESH = paint("7d8462", wear=.25, dirt=.8, blotch=.14, extra=dead_skin())
 
 BURNT = paint("3a302a", wear=.35, dirt=.7, blotch=.2, extra=charred)
 
-# Name: size, stoop (degrees), parts, top.
+# Name: size, stoop (degrees), parts, and how much room it needs: above, and behind for a tail.
 MONSTERS = {
     "skeleton": (1.0, {"spine": 5, "chest": 6, "head": -6}, [
         *bare(), Part(tied_rags, cloth("4a3b2c"), skirt), Part(fit(rope_belt, .76), paint("5b442a", wear=.7, dirt=.8), skirt), Part(shred, cloth("3f3a2c"), cape),
@@ -608,11 +608,17 @@ MONSTERS = {
 }
 
 
-if __name__ == "__main__":
+def make(monsters, moves=MOVES):
+    """Sculpts the monsters named on the command line, or all of them."""
     hero.CACHE = os.path.join(hero.CACHE, "..", "monsters")
-    for name in [a for a in sys.argv[1:] if a in MONSTERS] or MONSTERS:
-        size, stoop, parts, *top = MONSTERS[name]
-        layer = {name.title(): (parts, FACES, TEXTURE, *(top or [1.92]), 1.47)}
+    for name in [a for a in sys.argv[1:] if a in monsters] or monsters:
+        size, stoop, parts, *room = monsters[name]
+        top, back = [*room, *(1.92, -.40)[len(room):]]
+        layer = {name.title(): (parts, FACES, TEXTURE, top, 1.47, back)}
         if "assemble" not in sys.argv:
             hero.prepare(next(iter(layer)), "quick" in sys.argv, layer)
-        hero.build(os.path.join(ASSETS, "monster_%s.glb" % name), layer, MOVES, stoop, size, source=os.path.join(HERE, "source", "Skeleton_Minion.glb"), instead=WHOLE, shine=SHINE)
+        hero.build(os.path.join(ASSETS, "monster_%s.glb" % name), layer, moves, stoop, size, source=os.path.join(HERE, "source", "Skeleton_Minion.glb"), instead=WHOLE, shine=SHINE)
+
+
+if __name__ == "__main__":
+    make(MONSTERS)
