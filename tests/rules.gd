@@ -332,16 +332,18 @@ func _check_unlocks() -> void:
 	t.finish_all()
 	check(t.unlock().is_empty(), "an empty cottage unlocks nothing")
 	t.new_day()
-	check(t.unlock() == ["tavern"] and t.unlock().is_empty(), "2 residents unlock the tavern, once")
 	t.new_day()
-	check(t.unlock() == ["blacksmith", "store"], "3 unlock the blacksmith and the store")
+	t.smith_came = true
+	check(t.unlock() == ["blacksmith"], "the smith's coming unlocks the blacksmith")
+	check(t.unlock().is_empty() and TownTech.ALL.keys().all(func(id: String): return not TownTech.is_building(id) or t.unlocked.has(id) or TownTech.missing(id, t) != ""), "and nothing else before the burning town is beaten")
+	t.laura_saved = true
+	check(TownLayout.from_data(t.to_data()).laura_saved and TownLayout.from_data(t.to_data()).smith_came, "both are saved")
+	check(t.unlock() == ["tavern", "store", "inn"] and t.unlock().is_empty(), "saving Laura and 3 residents unlock the tavern, the store and the inn, once")
 	t.build("tavern", fire + Vector2i(3, 1))
 	t.build("blacksmith", fire + Vector2i(5, 1))
 	t.finish_all()
 	t.settle(9)
-	check(t.unlock() == ["treasury", "bank"] and "burning town" in TownTech.missing("inn", t), "an open tavern and more residents unlock the treasury and the bank, and not the inn")
-	t.laura_saved = true
-	check(TownLayout.from_data(t.to_data()).laura_saved and t.unlock() == ["inn"], "saving Laura does")
+	check(t.unlock() == ["treasury", "bank"] and not t.unlocked.has("church"), "more residents unlock the treasury and the bank")
 	t.build("house", fire + Vector2i(7, 1))
 	t.finish_all()
 	check(t.unlock() == ["church"], "your house and 6 residents unlock the church")
@@ -725,7 +727,10 @@ func _check_unlocked() -> void:
 	older.laura_home = true
 	older.town.lord_visited = true
 	_write(JSON.stringify(older))
-	check(Game.load_game() and Game.is_unlocked("cinderbone") and Game.is_unlocked("warrior") and Game.quests_won == ["burning_town"], "and what its story has brought so far")
+	check(Game.load_game() and Game.is_unlocked("cinderbone") and Game.is_unlocked("warrior") and Game.is_unlocked("gravecaller") and Game.quests_won == ["burning_town"], "and what its story has brought so far")
+	Game.unlocked.erase("warrior")
+	Game.save_game()
+	check(Game.load_game() and Game.is_unlocked("warrior"), "and what a quest has come to bring since he won it")
 	Saves.remove_all()
 	Game._reset()
 
