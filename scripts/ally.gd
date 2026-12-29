@@ -142,7 +142,7 @@ func _physics_process(delta: float) -> void:
 			_try_to_act()
 	velocity = move + _elbow_room()
 	velocity.y = 0.0 if is_on_floor() else -12.0
-	move_and_slide()
+	Hero.slide(self)
 	_model.rotation.y = lerp_angle(_model.rotation.y, atan2(_facing.x, _facing.z), 1.0 - exp(-14.0 * delta))
 
 

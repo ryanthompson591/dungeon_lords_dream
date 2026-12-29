@@ -36,6 +36,9 @@ enum State { DORMANT, RISING, CHASE, WINDUP, SPECIAL, RECOVER, STAGGER, DEAD }
 @export var bolt_speed := 11.0
 @export var keep_away := 4.0
 @export var bolt_color := Color("b98cff")
+## Whether they are arrows, and whether those burn.
+@export var arrows := false
+@export var burning := false
 
 const MOST_ATTACKING := 2 # Others hold back while this many are mid-swing.
 
@@ -76,7 +79,7 @@ func _ready() -> void:
 	add_to_group("enemies")
 	if weapon != "":
 		var hand := BoneAttachment3D.new()
-		hand.bone_name = "handslot.r"
+		hand.bone_name = "handslot.l" if weapon == "bow" else "handslot.r"
 		_model.find_child("Skeleton3D", true, false).add_child(hand)
 		HeroGear.hold(hand, weapon)
 	if tint != Color.WHITE:
@@ -142,7 +145,7 @@ func _physics_process(delta: float) -> void:
 	velocity.y = 0.0 if is_on_floor() else -12.0
 	if state != State.DORMANT:
 		var before := global_position
-		move_and_slide()
+		Hero.slide(self)
 		_notice_stuck(move, before, delta)
 	_model.rotation.y = lerp_angle(_model.rotation.y, atan2(_facing.x, _facing.z), 1.0 - exp(-14.0 * delta))
 
@@ -309,7 +312,7 @@ func _wind_up(time: float) -> void:
 	_timer = time
 	_windup = time
 	_warning.visible = true
-	Sfx.play_at("charge" if bolt_range > 0 else "alert", global_position)
+	Sfx.play_at("charge" if bolt_range > 0 and not arrows else "alert", global_position)
 	# The blade falls about 45% of the way through this animation.
 	var anim := shoot_anim if bolt_range > 0 else attack_anim
 	_anim.stop(true)
@@ -323,13 +326,17 @@ func _strike(hero: Hero) -> void:
 	_warning.visible = false
 	if bolt_range > 0:
 		_throw(_facing)
-		Sfx.play_at("bolt", global_position)
+		Sfx.play_at("swing" if arrows else "bolt", global_position)
 		return
 	Sfx.play_at("swing", global_position, -2)
+	_hit_around(hero, attack_range + 0.2, attack_half_angle, damage)
+
+
+func _hit_around(hero: Hero, reach: float, half_angle: float, amount: int) -> void:
 	for target: Node3D in [hero] + get_tree().get_nodes_in_group("allies"):
 		var gap := Hero._flat(target.global_position - global_position)
-		if gap.length() <= attack_range + 0.2 and _facing.angle_to(gap) <= deg_to_rad(attack_half_angle):
-			target.take_hit(global_position, damage)
+		if gap.length() <= reach and _facing.angle_to(gap) <= deg_to_rad(half_angle):
+			target.take_hit(global_position, amount)
 
 
 func _throw(way: Vector3) -> void:
@@ -337,6 +344,8 @@ func _throw(way: Vector3) -> void:
 	bolt.velocity = way * bolt_speed
 	bolt.damage = damage
 	bolt.color = bolt_color
+	bolt.is_arrow = arrows
+	bolt.burns = burning
 	bolt.distance = bolt_range * 1.6
 	get_parent().add_child(bolt)
 	bolt.global_position = global_position + way * 0.8 + Vector3.UP * 1.1

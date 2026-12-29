@@ -206,7 +206,7 @@ func _physics_process(delta: float) -> void:
 		_push = Vector3.ZERO
 	velocity = move + _push
 	velocity.y = 0.0 if is_on_floor() else -12.0
-	move_and_slide()
+	slide(self)
 	if state == State.MOVE:
 		_walked += _flat(get_real_velocity()).length() * delta
 		if _walked > (RUN_STRIDE if is_running() else STRIDE):
@@ -600,6 +600,20 @@ func _play(anim: String, anim_speed := 1.0, restart := false) -> void:
 	if restart:
 		_anim.stop(true)
 	_anim.play(anim, 0.1, anim_speed)
+
+
+## Moves someone, as move_and_slide does, but keeps him from sticking to the corner of a wall. There the engine now and then
+## takes the corner for the floor, and stops him for good. A little higher up it knows them apart. He sinks back at once.
+static func slide(body: CharacterBody3D) -> void:
+	var from := body.global_position
+	var wanted := _flat(body.velocity).length() * body.get_physics_process_delta_time()
+	body.move_and_slide()
+	if wanted < 0.001 or _flat(body.global_position - from).length() > wanted * 0.1:
+		return
+	for i in body.get_slide_collision_count():
+		if body.get_slide_collision(i).get_normal().y < 0.5:
+			return # Something is really in his way.
+	body.position.y += 0.02
 
 
 static func _flat(v: Vector3) -> Vector3:

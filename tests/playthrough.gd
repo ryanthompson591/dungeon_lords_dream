@@ -4,6 +4,7 @@ extends Node
 ## intro:  play, step through and skip the opening comic, then start the first night
 ## loop:   dream, crawl, return, build a house and road, sleep, and grow the dungeon
 ## saves:  save to a slot with the keyboard, load it, play each ready-made start, and lose nothing on the way
+## corners: let a crowd walk along the walls of the far bank, and see that nobody sticks to a corner
 ## death:  stand still and die; the money already his must be kept, the run's lost
 ## mouse:  dream, build a town and change gear with mouse clicks
 ## trips:  leave the dungeon and come back: the dead stay dead, wounds stay, and sleep resets it all
@@ -32,6 +33,7 @@ extends Node
 ## gifted: the same fights with and without using what a hero of that level can do, to see how much it helps
 ## newfoes: the same for the other kinds of monster
 ## stairs: build stairs and a second level with the keys, go down and up, fight there, and find everything as he left it
+## moves: every special attack of the goblins, kobolds and orcs, and that archers shoot arrows
 ## lower_fights: fight what lives on the second level with heroes of different levels. A new hero must lose, and a strong one win
 
 const MISSES := 0.25
@@ -62,6 +64,7 @@ func _run(mode: String) -> void:
 		"death": await _death()
 		"mouse": await _mouse()
 		"run": await _run_about()
+		"corners": await _corners()
 		"chase": await _chase()
 		"trips": await _trips()
 		"doors": await _doors()
@@ -75,6 +78,7 @@ func _run(mode: String) -> void:
 		"skills": await _skills()
 		"stairs": await _stairs()
 		"traps": await _traps()
+		"moves": await _moves()
 		"rooms": await _rooms()
 		"rooms_used": await _rooms_used()
 		"lower_fights": await _lower_fights()
@@ -678,6 +682,47 @@ func _chase() -> void:
 		for m: Monster in foes:
 			near += int(m.global_position.distance_to(hero.global_position) < 14.0)
 		_expect(near == foes.size(), "all %d arrive" % foes.size())
+
+
+## Lets a crowd wander about the far bank. None of them may come to a stop with nothing but the ground in the way.
+func _corners() -> void:
+	var map := RaidMap.new()
+	var view := RaidView.new()
+	add_child(view)
+	view.build(map)
+	var tiles := map.floor_tiles()
+	var bodies: Array[CharacterBody3D] = []
+	for i in 200:
+		var body := CharacterBody3D.new()
+		body.collision_layer = 0
+		var shape := CollisionShape3D.new()
+		shape.shape = CapsuleShape3D.new()
+		shape.shape.radius = 0.45
+		shape.shape.height = 1.8
+		shape.position.y = 0.9
+		body.add_child(shape)
+		add_child(body)
+		# The first stands where the engine once stopped the hero for good.
+		body.position = Vector3(5.550642, 0.000941, -69.49996) if i == 0 else DungeonView.tile_center(tiles[randi() % tiles.size()])
+		body.set_meta("way", Vector3(-1, 0, -1).normalized())
+		bodies.append(body)
+	var stood := {}
+	for frame in 3000:
+		await get_tree().physics_frame
+		for body in bodies:
+			if frame % 60 == 59:
+				body.set_meta("way", Vector3.FORWARD.rotated(Vector3.UP, (randi() % 8) * PI / 4))
+			var before := body.position
+			body.velocity = body.get_meta("way") * 5.8 + (Vector3.ZERO if body.is_on_floor() else Vector3.DOWN * 12)
+			Hero.slide(body)
+			var walls := range(body.get_slide_collision_count()).any(func(k): return body.get_slide_collision(k).get_normal().y < 0.5)
+			var still := not walls and Hero._flat(body.position - before).length() < 0.001
+			stood[body] = stood.get(body, 0) + 1 if still else 0
+			if stood[body] == 5:
+				_expect(false, "someone walking %s sticks at %s" % [body.get_meta("way"), body.position])
+	for body in bodies:
+		body.queue_free()
+	view.queue_free()
 
 
 func _run_about() -> void:
@@ -3093,6 +3138,82 @@ func _practice(kinds: Array, level: int) -> Array:
 	return foes
 
 
+## Every monster does each of its moves at a hero who stands still, and some at one who steps aside.
+func _moves() -> void:
+	for t: Array in [["goblin", "flurry", 1.8], ["goblin", "pounce", 4.5], ["goblin", "hop", 1.8], ["kobold", "lunge", 4.0], ["kobold", "hop", 1.8], ["orc", "spin", 2.0], ["goblin_archer", "volley", 6.0], ["goblin_archer", "hop", 2.0]]:
+		for stays: bool in [true, false]:
+			if t[1] == "hop" and not stays:
+				continue
+			var foe := await _duel_with(t[0], t[2])
+			var hero: Hero = get_tree().current_scene.hero
+			var called := "%s's %s" % [t[0], t[1]]
+			_expect(t[1] in foe.moves, "%s is one of its moves" % called)
+			var start := foe.position
+			foe._begin(t[1])
+			if not stays:
+				await _seconds(foe._windup * 0.7) # Once it no longer turns to follow him.
+				if t[1] in ["flurry", "spin"]:
+					hero.position.z += 4.0
+				else:
+					hero.position.x += 1.2
+			var arrows := 0
+			var highest := 0.0
+			for i in 120:
+				await get_tree().physics_frame
+				highest = maxf(highest, foe._model.position.y)
+				arrows = maxi(arrows, get_tree().current_scene.find_children("*", "", true, false).filter(func(n: Node): return n is Bolt and n.is_arrow).size())
+				foe._wait = 9.0
+				if foe.state == Monster.State.CHASE:
+					break
+			var lost := hero.max_hitpoints - hero.hitpoints
+			if t[1] == "hop":
+				_expect(start.distance_to(foe.position) > 2.0 and foe.position.distance_to(hero.position) > t[2] + 1.5 and highest > 0.8 and lost == 0, "%s takes it out of reach" % called)
+			else:
+				_expect((lost > 0) == stays, "%s %s" % [called, "hurts a hero who stands there" if stays else "misses one who moves away"])
+			_expect(foe._model.position.y == 0.0 and not foe._warning.visible, "and it ends on its feet")
+			if t[1] == "volley":
+				_expect(arrows == 3, "with three arrows")
+			if t[1] == "pounce":
+				_expect(highest > 1.0, "through the air")
+	for t: Array in [["goblin_archer", true], ["raider_archer", true], ["orc_shaman", false]]:
+		var foe := await _duel_with(t[0], 6.0)
+		foe._facing = Vector3.BACK
+		foe._throw(foe._facing)
+		var bolts := get_tree().current_scene.find_children("*", "", true, false).filter(func(n: Node): return n is Bolt)
+		_expect(bolts.size() == 1 and bolts[0].is_arrow == t[1], "the %s shoots %s" % [t[0], "an arrow" if t[1] else "a spell"])
+	var foe := await _duel_with("goblin", 4.5)
+	foe._begin("pounce")
+	while foe.state != Monster.State.SPECIAL:
+		await get_tree().physics_frame
+	await _frames(5)
+	foe.take_hit(Vector3.ZERO, 10, 5.0)
+	_expect(foe.state == Monster.State.SPECIAL, "a hit doesn't stop a pounce")
+	foe.take_hit(Vector3.ZERO, 99999, 5.0)
+	_expect(foe.state == Monster.State.DEAD and foe._model.position.y == 0.0, "but it can be killed in the air")
+
+
+## An open hall with the hero and one monster, wide awake, this far north of him.
+func _duel_with(kind: String, away: float) -> Monster:
+	Game._reset()
+	Game.level = 40
+	for x in range(13, 18):
+		for y in range(8, 17):
+			Game.layout.dig(_at(x, y))
+	Game.phase = "crawl"
+	get_tree().change_scene_to_file("res://scenes/crawl.tscn")
+	await _frames(3)
+	await _scene("Crawl")
+	var scene := get_tree().current_scene
+	scene.hero.position = DungeonView.tile_center(_at(15, 12))
+	var foe: Monster = load("res://scenes/monsters/%s.tscn" % kind).instantiate()
+	foe.position = scene.hero.position + Vector3(0, 0, -away)
+	scene.add_child(foe)
+	await _frames(3)
+	foe.state = Monster.State.CHASE
+	foe._facing = Vector3.BACK
+	return foe
+
+
 func _hold_still(foes: Array) -> void:
 	for m: Monster in foes:
 		m.health = 1000
@@ -3339,7 +3460,7 @@ func _fight(careful: bool) -> void:
 			if foe == null or e.position.distance_to(hero.position) < foe.position.distance_to(hero.position):
 				foe = e
 			var d := Hero._flat(hero.position - e.position)
-			if _spots(e) and e._timer < 0.3 and (e.bolt_range > 0 or d.length() < e.attack_range + 0.8):
+			if _spots(e) and e._timer < 0.3 and (e.bolt_range > 0 or d.length() < _danger_reach(e)):
 				threat = e
 		if foe == null:
 			break
@@ -3350,8 +3471,9 @@ func _fight(careful: bool) -> void:
 			_steer(clear)
 		elif careful and threat != null:
 			var away := Hero._flat(hero.position - threat.position)
-			_steer(away.rotated(Vector3.UP, PI / 2) if threat.bolt_range > 0 else away)
-			if threat._timer < 0.12 or threat.bolt_range <= 0:
+			var comes_straight := threat.bolt_range > 0 or _is_rushing(threat)
+			_steer(away.rotated(Vector3.UP, PI / 2) if comes_straight else away)
+			if threat._timer < 0.12 or not comes_straight:
 				await _tap(KEY_SPACE)
 		elif gap.length() > weapon_reach * 0.85:
 			if _gifted and gap.length() > 3.5 and gap.length() < Hero.SPELL_RANGE and Game.skill("bolt") > 0 and hero.mana() >= Skills.ALL.bolt.mana and hero.state == Hero.State.MOVE and hero._clear_line(foe):
@@ -3368,6 +3490,17 @@ func _fight(careful: bool) -> void:
 	_steer(Vector3.ZERO)
 
 
+## How near a careful player would let a monster be while it winds up, going by the red on the floor.
+func _danger_reach(e: Monster) -> float:
+	if _is_rushing(e):
+		return Fighter.RUSH_LENGTH + 0.8
+	return (Fighter.SPIN_REACH if e is Fighter and e._move == "spin" else e.attack_range) + 0.8
+
+
+func _is_rushing(e: Monster) -> bool:
+	return e is Fighter and e._move in ["pounce", "lunge"]
+
+
 func _walk(to: Vector3) -> void:
 	if get_tree().current_scene == null: # The level ended and the next is still loading.
 		return
@@ -3382,8 +3515,20 @@ func _walk(to: Vector3) -> void:
 		await get_tree().physics_frame
 		if i == 599:
 			_expect(false, "walk to %s got stuck at %s" % [to, hero.position])
+			_tell_why_stuck(hero)
 	_steer(Vector3.ZERO)
 	await get_tree().physics_frame
+
+
+## What there is to know about a hero who can't get on, for the log.
+func _tell_why_stuck(hero: Hero) -> void:
+	print("    state %d, timer %.2f, held %.2f, velocity %s, speed %.1f, paused %s, time x%.2f, processing %s, keys %s" % [hero.state, hero._timer, hero._held, hero.velocity, hero.speed, get_tree().paused, Engine.time_scale, hero.can_process(), _held.keys().filter(func(k): return _held[k]).map(OS.get_keycode_string)])
+	for i in hero.get_slide_collision_count():
+		var hit := hero.get_slide_collision(i)
+		print("    against %s at %s" % [hit.get_collider(), hit.get_position()])
+	for body: Node3D in get_tree().get_nodes_in_group("enemies") + get_tree().get_nodes_in_group("allies"):
+		if body.global_position.distance_to(hero.global_position) < 6.0:
+			print("    near %s, state %s, at %s" % [body.get("kind"), body.get("state"), body.global_position])
 
 
 ## Holds real movement keys in the nearest of eight directions.

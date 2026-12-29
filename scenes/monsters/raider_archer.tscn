@@ -25,6 +25,8 @@ shoot_anim = "2H_Ranged_Shoot"
 bolt_range = 12.0
 bolt_speed = 13.0
 bolt_color = Color(1, 0.55, 0.2, 1)
+arrows = true
+burning = true
 
 [node name="Shape" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
