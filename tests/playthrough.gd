@@ -2246,7 +2246,7 @@ func _next_level(number: int) -> Node:
 func _lower_fights() -> void:
 	var only := OS.get_cmdline_user_args().slice(1)
 	for f: Array in [
-			[["goblin"], 5, ["sword", "leather"], 0.0, 0.4],
+			[["goblin"], 5, ["sword", "leather"], 0.0, 0.5],
 			[["goblin", "orc"], 11, ["greatsword", "chain"], 0.0, 0.6],
 			[["kobold"], 22, ["greataxe", "plate"], 0.7, 1.0],
 			[["goblin"], 22, ["greataxe", "plate"], 0.8, 1.0],
