@@ -1,0 +1,240 @@
+{
+  "id": "turnip",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 1864,
+          "height": 504,
+          "suggested_hold_ms": 3900,
+          "description": "Tobin poses on a crate with a cooking pot on his head",
+          "texts": [
+            {
+              "speaker": "tobin",
+              "style": "speech",
+              "text": "I'm here to be a hero!",
+              "image": "text/panel_01_text_1.png",
+              "x": 1218,
+              "y": 47,
+              "width": 354,
+              "height": 116
+            }
+          ]
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 28,
+          "y": 546,
+          "width": 1004,
+          "height": 506,
+          "suggested_hold_ms": 4950,
+          "description": "Two villagers laugh at him",
+          "texts": [
+            {
+              "speaker": "drinker",
+              "style": "speech",
+              "text": "Ha ha ha!",
+              "image": "text/panel_02_text_1.png",
+              "x": 60,
+              "y": 563,
+              "width": 227,
+              "height": 94
+            },
+            {
+              "speaker": "gossip",
+              "style": "speech",
+              "text": "With a pot on his head?",
+              "image": "text/panel_02_text_2.png",
+              "x": 774,
+              "y": 560,
+              "width": 212,
+              "height": 142
+            }
+          ]
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 1046,
+          "y": 546,
+          "width": 846,
+          "height": 506,
+          "suggested_hold_ms": 2850,
+          "description": "Tobin sits down, ashamed",
+          "texts": [
+            {
+              "speaker": "tobin",
+              "style": "speech",
+              "text": "They always laugh.",
+              "image": "text/panel_03_text_1.png",
+              "x": 1065,
+              "y": 591,
+              "width": 267,
+              "height": 116
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_2",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_04",
+          "image": "panels/panel_04.png",
+          "x": 28,
+          "y": 28,
+          "width": 904,
+          "height": 504,
+          "suggested_hold_ms": 3550,
+          "description": "The hero gently lifts the pot to see his face",
+          "texts": [
+            {
+              "speaker": "hero",
+              "style": "speech",
+              "text": "They laughed at me, too.",
+              "image": "text/panel_04_text_1.png",
+              "x": 370,
+              "y": 32,
+              "width": 220,
+              "height": 170
+            }
+          ]
+        },
+        {
+          "id": "panel_05",
+          "image": "panels/panel_05.png",
+          "x": 28,
+          "y": 546,
+          "width": 904,
+          "height": 506,
+          "suggested_hold_ms": 4600,
+          "description": "Tobin explains what happened to his family",
+          "texts": [
+            {
+              "speaker": "tobin",
+              "style": "speech",
+              "text": "The Goblin Lord took our harvest! We'll starve!",
+              "image": "text/panel_05_text_1.png",
+              "x": 333,
+              "y": 553,
+              "width": 231,
+              "height": 209
+            }
+          ]
+        },
+        {
+          "id": "panel_06",
+          "image": "panels/panel_06.png",
+          "x": 946,
+          "y": 28,
+          "width": 946,
+          "height": 1024,
+          "suggested_hold_ms": 2150,
+          "description": "The Goblin Lord feasts on a throne of stolen vegetables",
+          "texts": [
+            {
+              "speaker": "goblin_lord",
+              "style": "shout",
+              "text": "MORE!",
+              "image": "text/panel_06_text_1.png",
+              "x": 1580,
+              "y": 45,
+              "width": 280,
+              "height": 150
+            }
+          ],
+          "music": "boss"
+        }
+      ]
+    },
+    {
+      "id": "page_3",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_07",
+          "image": "panels/panel_07.png",
+          "x": 28,
+          "y": 28,
+          "width": 764,
+          "height": 504,
+          "suggested_hold_ms": 4950,
+          "description": "The hero hands Tobin a spade",
+          "texts": [
+            {
+              "speaker": "hero",
+              "style": "speech",
+              "text": "Start a farm here. I'll bring your harvest back.",
+              "image": "text/panel_07_text_1.png",
+              "x": 310,
+              "y": 38,
+              "width": 240,
+              "height": 134
+            }
+          ],
+          "music": "town"
+        },
+        {
+          "id": "panel_08",
+          "image": "panels/panel_08.png",
+          "x": 28,
+          "y": 546,
+          "width": 764,
+          "height": 506,
+          "suggested_hold_ms": 3200,
+          "description": "Tobin waves goodbye from his new field",
+          "texts": [
+            {
+              "speaker": "tobin",
+              "style": "speech",
+              "text": "Don't forget the turnips!",
+              "image": "text/panel_08_text_1.png",
+              "x": 54,
+              "y": 569,
+              "width": 278,
+              "height": 153
+            }
+          ]
+        },
+        {
+          "id": "panel_09",
+          "image": "panels/panel_09.png",
+          "x": 806,
+          "y": 28,
+          "width": 1086,
+          "height": 1024,
+          "suggested_hold_ms": 2500,
+          "description": "The hero walks to the Goblin Lord's gate",
+          "texts": [
+            {
+              "speaker": "hero",
+              "style": "speech",
+              "text": "Dinner's over.",
+              "image": "text/panel_09_text_1.png",
+              "x": 869,
+              "y": 90,
+              "width": 282,
+              "height": 152
+            }
+          ],
+          "music": "dream"
+        }
+      ]
+    }
+  ]
+}

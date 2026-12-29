@@ -23,6 +23,8 @@ const ERUPTIONS := 5
 
 @export var specials: Array[String] = []
 @export var special_every := 4.0
+@export var helper := "skeleton" ## Whom it calls.
+@export var helper_health := 1.0 ## The share of their usual health they come with.
 
 var full_health := 1
 var helpers: Array[Monster] = []

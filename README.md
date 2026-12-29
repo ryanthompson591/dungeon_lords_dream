@@ -61,6 +61,7 @@ At first the dungeon can only hold skeletons, mages and chests, and doors and da
 | The Bone King's Hoard | when the town's gold is stolen, a morning after the mines are won, with a tavern open | Bone King, Bone Guard, ghoul, and 1 gold |
 | The raid across the bridge | with the lord's visit, after the hoard is won | Ser Osric as an ally, burster, 1 gold, and for now gravecaller, Archmage and Hollow King |
 | The Hollow King | when beaten in his own dungeon | stairs, everything on the second level, and the jaw trap |
+| The Goblin Lord's hall | when Tobin arrives, a morning after Act 2 has begun, with a tavern open | Goblin Lord, the mill, and 1 gold 50 silver |
 
 V in town chooses between the quests that are open. They work like the burning town. The raid can also be reached on foot, over the bridge.
 
@@ -75,6 +76,9 @@ starts the raid. Ser Osric fights beside the hero there whatever his level, and 
 
 Act 2 opens when he comes home from beating the Hollow King in his own dungeon: a title page, then "The Drums Below". From
 then on his house can be raised to a manor (75 hitpoints instead of 25), and with that the cottage, tavern and blacksmith to level 6.
+
+The next morning, if a tavern is open, Tobin arrives in "Turnip". The farm can be built from then on, and Tobin runs it: 25 hitpoints for
+the hero. Once the Goblin Lord is beaten and the harvest is home, a mill can be built. It earns 3 silver a day.
 
 Each night the dream first says what is new for the dungeon: monsters, bosses, and items that can now turn up in its chests.
 In the morning the town tells who has moved in, what the builders have finished, and what the store and the bank did.
@@ -192,10 +196,10 @@ and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn 
   on fire, and `scripts/burning_town.gd` has its rules.
 - `scripts/raid_map.gd`: the far bank with the raiders' camp, drawn as text. `scripts/raid_view.gd` draws it and `scripts/raid.gd` has its
   rules and what Ser Osric says. `outdoor_map.gd`, `outdoor_view.gd` and `outdoor_level.gd` hold what it shares with the burning town.
-- `scripts/valley.gd`: the quests, when each opens, and what it unlocks and pays. `scripts/quest_map.gd` has the maps of the mines and the
-  hoard, drawn as text, `scripts/quest_view.gd` their looks and `scripts/quest_level.gd` the rules all quests share.
-- `assets/intro`, `assets/burning_town`, `assets/rescue`, `assets/lord`, `assets/edric`, `assets/gold`, `assets/act_2` and `assets/drums` hold the comics that open the game, lead to the
-  burning town, follow Cinderbone's fall, bring the lord, bring Edric, tell of the stolen gold and open the second act. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
+- `scripts/valley.gd`: the quests, when each opens, and what it unlocks and pays. `scripts/quest_map.gd` has the maps of the mines, the
+  hoard and the Goblin Lord's hall, drawn as text (a quest with `"goblins": true` reads its letters as goblins, orcs and kobolds), `scripts/quest_view.gd` their looks and `scripts/quest_level.gd` the rules all quests share.
+- `assets/intro`, `assets/burning_town`, `assets/rescue`, `assets/lord`, `assets/edric`, `assets/gold`, `assets/act_2`, `assets/drums` and `assets/turnip` hold the comics that open the game, lead to the
+  burning town, follow Cinderbone's fall, bring the lord, bring Edric, tell of the stolen gold, open the second act and bring Tobin. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
 - `scripts/town_layout.gd`: the town's size, buildings, decorations, their prices and the road price. Each building's `work` is how
   long it takes to build, and `levels` is what it can be raised to. `scripts/townsfolk.gd` has how much each builder does a day.
 - `scripts/potions.gd`: what each potion costs and does.
@@ -218,7 +222,7 @@ and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn 
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, traps, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, lower_fights, raid, raid_fights
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, traps, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, lower_fights, raid, raid_fights, act2, turnip, goblin_fights
 ```
 
 On rare occasions a playthrough dies with "crashed with signal 11" in a thread that isn't the main one. That is the engine's sound

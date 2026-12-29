@@ -16,12 +16,20 @@ const JOBS := {
 	"master": {"name": "Masters", "one": "master builder", "models": ["builder"], "does": "", "counts_as": "builder"},
 	"shopkeeper": {"name": "Shopkeepers", "one": "shopkeeper", "models": ["townswoman"], "does": "Run the general store."},
 	"priest": {"name": "Priests", "one": "priest", "models": ["priest"], "does": "Tend the church."},
+	"farmer": {"name": "Farmers", "one": "farmer", "models": ["tobin"], "does": "Run the farm."},
 	"villager": {"name": "Villagers", "one": "villager", "models": ["farmer", "townswoman", "elder"], "does": "Farm, trade and pay taxes."},
 }
 const WORK := {"builder": 1, "journeyman": 2, "master": 3} # How much each kind of builder gets done in a day.
 const BECOMES := {"builder": "journeyman", "journeyman": "master"} # What someone rises to when their home has room for that instead.
 ## Whoever runs a building moves in the moment it opens. Everyone else comes a few at a time, overnight.
-const STAFF: Array[String] = ["smith", "keeper", "shopkeeper", "banker", "priest"]
+const STAFF: Array[String] = ["smith", "keeper", "shopkeeper", "banker", "priest", "farmer"]
+## Who the farmer always is, once there is a farm.
+const TOBIN := {"name": "Tobin Reed", "character": "tobin", "calling": "Farmer",
+	"says": ["Mind the turnips!", "They're coming up! Look!", "Nobody laughs at a turnip once it's in the soup."],
+	"talk": ["I still have the sword. I use it for the weeds.",
+		"Mother's coming to see it in the spring. I drew her a map. I drew the turnips bigger than they are.",
+		"You can have the pot, if you want a helmet. It's a good pot.",
+		"I was going to be a hero. Then I thought, somebody has to feed them."]}
 const NAMES: Array[String] = [
 	"Alder", "Anselm", "Bertha", "Cedany", "Corwin", "Dagny", "Edda", "Edric", "Elsbeth", "Fenn", "Gisla", "Godwin",
 	"Hale", "Ingram", "Jory", "Kester", "Leofric", "Linnet", "Luke", "Mabel", "Marrow", "Merek", "Nessa", "Odo",
@@ -48,6 +56,8 @@ static func create(id: int, job: String, home: String, people: Array) -> Diction
 	var models: Array = JOBS[job].models
 	var person := {"id": id, "job": job, "home": home, "model": models[id % models.size()],
 		"name": free.pick_random() if not free.is_empty() else NAMES.pick_random()}
+	if job == "farmer":
+		person.merge(TOBIN, true)
 	if job == "adventurer" and ResourceLoader.exists("res://scripts/adventurers.gd"):
 		load("res://scripts/adventurers.gd").introduce(person, people)
 	return person

@@ -27,6 +27,7 @@ const MONSTER_SCENES := {
 	"raider": preload("res://scenes/monsters/raider.tscn"),
 	"raider_archer": preload("res://scenes/monsters/raider_archer.tscn"),
 	"raid_captain": preload("res://scenes/monsters/raid_captain.tscn"),
+	"goblin_lord": preload("res://scenes/monsters/goblin_lord.tscn"),
 }
 
 var layout: DungeonLayout = Game.dungeon.level(Game.dungeon_level)
@@ -273,11 +274,12 @@ func _on_boss_called(boss: Boss, how_many: int) -> void:
 	var at := DungeonView.tile_at(boss.global_position)
 	var spots := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN].filter(func(side: Vector2i): return layout.is_floor(at + side) and not layout.things.has(at + side))
 	for side: Vector2i in spots.slice(0, how_many):
-		_send_help(boss, "skeleton", at + side)
+		_send_help(boss, boss.helper, at + side)
 
 
 func _send_help(boss: Boss, kind: String, tile: Vector2i) -> void:
 	var m: Monster = MONSTER_SCENES[kind].instantiate()
+	m.health = roundi(m.health * boss.helper_health)
 	m.position = DungeonView.tile_center(tile)
 	m.risen = true
 	_add_monster(m)

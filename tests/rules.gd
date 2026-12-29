@@ -443,7 +443,14 @@ func _check_unlocks() -> void:
 	t.settle(9)
 	check(t.unlock().is_empty() and "boss" in TownTech.missing("guild", t), "an open inn alone doesn't unlock the guild")
 	t.lord_visited = true
-	check(TownLayout.from_data(t.to_data()).lord_visited and t.unlock() == ["guild"] and t.unlocked.size() == TownLayout.BUILDINGS.size(), "the lord's visit does, the last one")
+	check(TownLayout.from_data(t.to_data()).lord_visited and t.unlock() == ["guild"], "the lord's visit does")
+	t.tobin_came = true
+	check(TownLayout.from_data(t.to_data()).tobin_came and t.unlock() == ["farm"], "Tobin's coming unlocks the farm")
+	t.build("farm", fire + Vector2i(13, 1))
+	t.finish_all()
+	check(t.unlock().is_empty(), "a farm alone brings no mill")
+	t.harvest_won = true
+	check(TownLayout.from_data(t.to_data()).harvest_won and t.unlock() == ["mill"] and t.unlocked.size() == TownLayout.BUILDINGS.size(), "winning the harvest back does, the last one")
 	t.demolish("cottage")
 	t.settle()
 	check(t.unlocked.has("guild") and t.unlock().is_empty(), "nothing locks again when people leave")

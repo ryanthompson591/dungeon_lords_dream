@@ -62,14 +62,45 @@ const MAPS := {
 		"##########...############",
 		"##########...############",
 	],
+	"goblin_hall": [
+		"#######...........#######",
+		"#######...........#######",
+		"#######.....L.....#######",
+		"#######...........#######",
+		"#######...........#######",
+		"##########.....##########",
+		"##########a...a##########",
+		"##########.....##########",
+		"###.....###...###.....###",
+		"###.o.......k.......s.###",
+		"###.....###...###.....###",
+		"####...###########...####",
+		"#####.#############.#####",
+		"#####.#############.#####",
+		"##.......#######.......##",
+		"##.g...g.#######.k...a.##",
+		"##.......#######.......##",
+		"#####.#############.#####",
+		"#####...............#####",
+		"#########..g.k..#########",
+		"##########.....##########",
+		"##########...############",
+		"##########...############",
+		"##########...############",
+		"##########...############",
+	],
 }
 const ARRIVAL_COLUMN := 10 # Where the bottom three rows, which are the dungeon's cave mouth, begin.
+## In the goblin quests some letters mean others.
+const GOBLINS := {"k": "kobold", "g": "goblin", "a": "goblin_archer", "o": "orc", "s": "orc_shaman", "L": "goblin_lord",
+	"1": "darts", "2": "jaws", "3": "spikes", "4": "rockfall", "5": "gas", "6": "flames", "7": "acid", "8": "lightning"}
 const DWELLERS := {"s": "skeleton", "m": "mage", "b": "boneling", "g": "ghoul", "d": "guard", "C": "captain", "K": "bone_king",
 	"1": "darts", "2": "jaws", "3": "spikes", "4": "rockfall", "5": "gas", "6": "flames", "7": "acid", "8": "lightning"}
 
 
 func _init(quest: String) -> void:
 	var map: Array = MAPS[quest]
+	var dwellers := GOBLINS if Valley.QUESTS[quest].get("goblins", false) else DWELLERS
 	for y in map.size():
 		for x in map[y].length():
 			var letter: String = map[y][x]
@@ -77,8 +108,8 @@ func _init(quest: String) -> void:
 			if letter == "#" or ENTRANCE.has_point(tile):
 				continue
 			tunnels[tile] = true
-			if DWELLERS.has(letter):
-				things[tile] = DWELLERS[letter]
+			if dwellers.has(letter):
+				things[tile] = dwellers[letter]
 
 
 ## Where a map's top left tile lies among the dungeon's.

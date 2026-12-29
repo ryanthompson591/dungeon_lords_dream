@@ -57,6 +57,8 @@ var deaths := 0
 var saw_fire := false # He has seen the cutscene that leads to the burning town.
 var beat_own_boss := false # He has beaten a boss in his own dungeon. The burning town's doesn't count.
 var met_edric := false # The cutscene after that has played.
+var met_tobin: bool: # Tobin has told him who took the harvest.
+	get: return town.tobin_came
 var heard_of_gold := false # He has seen the cutscene about the town's stolen gold.
 var lord_has_come: bool: # Lord Goldworth has been, and left his men across the river.
 	get: return town.lord_visited
@@ -133,7 +135,7 @@ func item(slot: String) -> Dictionary:
 
 func max_hitpoints() -> int:
 	var total := HITPOINTS + HITPOINTS_PER_LEVEL * (level - 1) + int(item("charm").get("hitpoints", 0))
-	return total + (int(TownLayout.at_level("house", town.level_of("house"), "hitpoints")) if town.is_working("house") else 0) + (MILITIA_HITPOINTS if town.knows("militia") else 0)
+	return total + (int(TownLayout.at_level("house", town.level_of("house"), "hitpoints")) if town.is_working("house") else 0) + (int(TownLayout.BUILDINGS.farm.hitpoints) if town.is_working("farm") else 0) + (MILITIA_HITPOINTS if town.knows("militia") else 0)
 
 
 ## Wounds last until he sleeps.
@@ -673,6 +675,9 @@ func wake_up() -> void:
 	elif goblins_are_coming():
 		save_game()
 		change_scene("res://scenes/act_2.tscn", "You wake.")
+	elif tobin_is_coming():
+		save_game()
+		change_scene("res://scenes/turnip.tscn", "You wake.")
 	elif lord_is_coming():
 		save_game() # Still as the end of the dream, so that loading it brings the lord.
 		change_scene("res://scenes/lord.tscn", "You wake.")
@@ -746,6 +751,17 @@ func hear_drums() -> void:
 func meet_wren() -> void:
 	town.goblins_came = true
 	town_message += "\nYour house can become a manor now. Choose Upgrade while building."
+	_enter("town", "")
+
+
+## Tobin comes to the tavern some morning after the second act has begun.
+func tobin_is_coming() -> bool:
+	return town.goblins_came and not town.tobin_came and town.has_open("tavern")
+
+
+func meet_tobin() -> void:
+	town.tobin_came = true
+	town_message += "\nThe Goblin Lord's hall is open to you. Press %s to go to the valley." % Ui.key("valley")
 	_enter("town", "")
 
 
@@ -923,6 +939,8 @@ func win_quest(id: String) -> void:
 		ore += quest.get("ore", 0)
 		if quest.has("pays"):
 			town_message = quest.thanks % Money.text(quest.pays)
+		if quest.has("brings"): # Something the town has been waiting for.
+			town.set(quest.brings, true)
 		if quest.has("ore"):
 			town_message = "You bring %d iron ore home for the blacksmith." % quest.ore
 		if quest.has("joins"):

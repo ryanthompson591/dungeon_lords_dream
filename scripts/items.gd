@@ -38,6 +38,7 @@ const ALL := {
 	"spear": {"name": "Kobold spear", "slot": "weapon", "tier": 3, "weight": 5, "cost": 2000, "damage": 42, "reach": 3.1, "time": 1.15, "model": "spear", "never_sold": true},
 	"war_staff": {"name": "Shaman's staff", "slot": "weapon", "tier": 3, "weight": 5, "cost": 2400, "damage": 36, "reach": 2.7, "time": 1.1, "mana": 60, "aid": 0.8, "model": "staff", "shade": Color("7fe0b0"), "never_sold": true},
 	"cleaver": {"name": "Goblin cleaver", "slot": "weapon", "tier": 3, "weight": 7, "cost": 2600, "damage": 52, "reach": 2.5, "time": 1.3, "aid": 0.8, "model": "cleaver", "never_sold": true},
+	"lords_club": {"name": "Goblin Lord's club", "slot": "weapon", "tier": 3, "weight": 14, "cost": 4200, "damage": 84, "reach": 2.9, "time": 1.75, "model": "club", "two_handed": true, "never_sold": true},
 	"round_shield": {"name": "Round shield", "slot": "shield", "tier": 1, "weight": 5, "cost": 400, "guard": 1, "model": "shield_round"},
 	"knight_shield": {"name": "Knight's shield", "slot": "shield", "tier": 2, "weight": 7, "cost": 900, "guard": 2, "model": "shield_badge"},
 	"spiked_shield": {"name": "Spiked shield", "slot": "shield", "tier": 3, "weight": 9, "cost": 1800, "guard": 3, "model": "shield_spikes"},
@@ -86,7 +87,7 @@ const MADE := {
 
 ## The Reverie one brings when it is sacrificed on the altar.
 const SACRIFICES := {
-	"dagger": 2, "copper_sword": 3, "sword": 3, "axe": 3, "mage_staff": 5, "ember_staff": 8, "star_staff": 13, "yew_bow": 4, "horn_bow": 7, "heartwood_bow": 12, "greatsword": 7, "greataxe": 12, "spear": 13, "war_staff": 14, "cleaver": 15,
+	"dagger": 2, "copper_sword": 3, "sword": 3, "axe": 3, "mage_staff": 5, "ember_staff": 8, "star_staff": 13, "yew_bow": 4, "horn_bow": 7, "heartwood_bow": 12, "greatsword": 7, "greataxe": 12, "spear": 13, "war_staff": 14, "cleaver": 15, "lords_club": 20,
 	"iron_sword": 7, "iron_axe": 7, "iron_bow": 9, "iron_staff": 9, "iron_greatsword": 11, "iron_greataxe": 15,
 	"round_shield": 3, "knight_shield": 7, "spiked_shield": 12, "goblin_shield": 14,
 	"leather": 4, "copper_plate": 4, "chain": 8, "plate": 13, "iron_armor": 11, "orc_plate": 17,

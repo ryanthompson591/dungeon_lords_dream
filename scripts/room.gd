@@ -32,6 +32,8 @@ func build(kind: String) -> void:
 		"store": _store()
 		"treasury": _treasury()
 		"bank": _bank()
+		"farm": _farm()
+		"mill": _mill()
 		_: _cottage()
 
 
@@ -180,6 +182,60 @@ func _cottage() -> void:
 	_place(Vector3(3.6, 0, 1.0), -1.2)
 	_place(Vector3(-1.2, 0, -1.5), 0.4)
 	_place(Vector3(1.6, 0, 1.6), 0.2)
+
+
+func _farm() -> void:
+	_shell(Vector2(12, 8.5), paint(0, Color("6e4a30"), 0.4, true), paint(2, Color("7a6440")))
+	# Hay along the back, and the harvest in front of it.
+	for i in 7:
+		box(Vector3(-4.8 + (i % 4) * 1.5, 0.85 * (i / 4), -3.4 + 0.1 * (i % 2)), Vector3(1.4, 0.85, 1.1), cloth(Color("b8973f")), false, 0.06 * (i % 3 - 1))
+	_solid(Vector3(-2.6, 0.9, -3.4), Vector3(6.0, 1.8, 1.3))
+	var crop := [Color("e8dcc4"), Color("d8701c"), Color("5c8a34"), Color("9a3a62")]
+	for bin in 3:
+		var at := Vector3(2.2 + bin * 1.35, 0, -3.2)
+		box(at, Vector3(1.2, 0.7, 1.2), _wood, true)
+		for i in 9:
+			var ball := SphereMesh.new()
+			ball.radius = 0.2
+			ball.height = 0.34
+			_show(ball, at + Vector3(-0.36 + (i % 3) * 0.36, 0.76, -0.36 + (i / 3) * 0.36), cloth(crop[bin]), Vector3(i, i * 2.0, 0))
+	_table(Vector3(3.6, 0, 0.6), Vector2(2.0, 1.2))
+	_candle(Vector3(3.2, 1.0, 0.5))
+	cylinder(Vector3(4.0, 1.0, 0.7), 0.26, 0.3, _iron) # His pot
+	_stool(Vector3(3.6, 0, 1.7))
+	_bed(Vector3(-4.6, 0, 0.6), Color("6a5a34"))
+	for at: Vector3 in [Vector3(5.1, 0, 2.8), Vector3(4.3, 0, 3.1)]:
+		_sack(at)
+	_barrel(Vector3(-5.0, 0, 3.2))
+	_lantern(Vector3(0.4, 3.0, 0.2))
+	staff = {"at": Vector3(1.2, 0, -1.6), "turn": 0.2, "anim": "Idle"}
+	things = {"staff": Vector3(1.2, 0, -0.6)}
+	_place(Vector3(-1.6, 0, -1.4), 0.4)
+	_place(Vector3(-1.2, 0, 1.8), 1.0)
+
+
+func _mill() -> void:
+	_shell(Vector2(10, 8), paint(2, Color("a99a78")), _wood)
+	# The stones on their stand, with the shaft from the sails coming down to them.
+	box(Vector3(0, 0, -1.9), Vector3(2.9, 0.7, 2.5), _upright, true)
+	cylinder(Vector3(0, 0.7, -1.9), 1.12, 0.28, _stone)
+	cylinder(Vector3(0, 1.0, -1.9), 1.05, 0.3, _stone)
+	cylinder(Vector3(0, 1.3, -1.9), 0.12, 2.3, _dark)
+	cylinder(Vector3(0, 2.7, -1.9), 0.95, 0.14, _wood)
+	for i in 10:
+		box(Vector3(cos(TAU * i / 10), 0, sin(TAU * i / 10)) * 1.0 + Vector3(0, 2.68, -1.9), Vector3(0.16, 0.18, 0.12), _dark, false, -TAU * i / 10)
+	box(Vector3(1.75, 0, -1.6), Vector3(0.6, 0.5, 1.0), _wood, true)
+	box(Vector3(1.75, 0.46, -1.6), Vector3(0.5, 0.06, 0.9), cloth(Color("e6dcc0")))
+	for at: Vector3 in [Vector3(-4.2, 0, -3.1), Vector3(-3.4, 0, -3.3), Vector3(-4.3, 0, -2.2), Vector3(4.2, 0, -3.0), Vector3(4.3, 0, -2.1)]:
+		_sack(at)
+	_table(Vector3(-3.4, 0, 1.4), Vector2(1.8, 1.2))
+	for i in 4:
+		box(Vector3(-4.0 + i * 0.4, 1.0, 1.4 + 0.1 * (i % 2)), Vector3(0.3, 0.18, 0.5), cloth(Color("b07a3c")), false, 0.2 * (i % 3 - 1))
+	_barrel(Vector3(4.1, 0, 2.8))
+	_lantern(Vector3(-2.2, 3.0, 0.3))
+	_lantern(Vector3(2.6, 3.0, 0.3))
+	_place(Vector3(3.0, 0, 0.4), -0.6)
+	_place(Vector3(-1.8, 0, 0.9), 0.5)
 
 
 func _inn() -> void:
