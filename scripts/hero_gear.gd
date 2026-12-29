@@ -17,6 +17,20 @@ static func dress(model: Node3D, show_weapon := true) -> void:
 	var weapon := Game.item("weapon")
 	hold(model.find_child("handslot_r", true, false), weapon.model if show_weapon else "", weapon.get("shade", Color.WHITE))
 	hold(model.find_child("handslot_l", true, false), Game.item("shield").get("model", "") if show_weapon and Game.guard() > 0 else "")
+	var helmet := Game.item("helmet")
+	hold(_head_of(model), helmet.get("model", ""), helmet.get("shade", Color.WHITE))
+
+
+## Where a helmet hangs. The model has no place for one, so this makes it the first time.
+static func _head_of(model: Node3D) -> Node3D:
+	var skeleton: Skeleton3D = model.find_child("Skeleton3D", true, false)
+	var head: BoneAttachment3D = skeleton.get_node_or_null("Helmet")
+	if head == null:
+		head = BoneAttachment3D.new()
+		head.name = "Helmet"
+		skeleton.add_child(head)
+		head.bone_name = "head"
+	return head
 
 
 ## Colours a model's own materials, or puts them back with white.

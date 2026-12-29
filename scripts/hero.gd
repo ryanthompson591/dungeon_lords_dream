@@ -143,7 +143,7 @@ func _physics_process(delta: float) -> void:
 	var move := Vector3.ZERO
 	match state:
 		State.MOVE:
-			move = wish * top_speed() * (1.0 + Game.item("charm").get("speed_bonus", 0.0))
+			move = wish * top_speed() * (1.0 + Game.bonus("speed_bonus"))
 			if wish.length() > 0.1:
 				_facing = wish.normalized()
 				_play("Running_B" if is_running() else "Running_A", clampf(wish.length(), 0.5, 1.0) * (1.4 if is_running() else 1.15))
@@ -366,7 +366,7 @@ func _try_attack() -> bool:
 
 
 func _swing_time(step: Dictionary) -> float:
-	return step.time * Game.item("weapon").time
+	return step.time * Game.item("weapon").time / (1.0 + Game.bonus("swing_bonus"))
 
 
 func _drink(id: String) -> void:

@@ -743,18 +743,60 @@ func _check_money() -> void:
 	Game._reset()
 
 
-func _check_items() -> void:
+## A helmet, gloves, boots, and more charms as he gains levels.
+func _check_places() -> void:
 	Game._reset()
+	for id: String in ["leather_cap", "leather", "leather_gloves", "leather_boots", "vigor_ring"]:
+		Game.gain_item(id)
+	check(Game.pack.count("dagger") == 0 and Game.pack.is_empty() and is_equal_approx(Game.protection(), 0.03 + 0.12 + 0.02 + 0.02), "he puts on one of each, and all of it stops damage")
+	Game.worn.helmet.plus = 2
+	check(is_equal_approx(Game.protection(), 0.21), "upgrades to a helmet count")
+	Game.gain_item("moon_pendant")
+	check(Game.pack.count("moon_pendant") == 1 and "level 4" in Game.wear(Game.pack.find("moon_pendant"), "", "charm_2"), "a second charm has to wait for level 4")
+	var mana := Game.max_mana()
+	check(Game.wear(Game.pack.find("moon_pendant")) == "" and Game.worn.charm.id == "moon_pendant" and Game.pack.count("vigor_ring") == 1 and Game.max_mana() == mana + 25, "but can take the place of the first")
+	Game.level = 4
+	check(Game.wear(Game.pack.find("vigor_ring")) == "" and Game.worn.charm_2.id == "vigor_ring" and Game.max_hitpoints() == 155, "then both work")
+	Game.pack.add("vigor_ring")
+	check(Game.wear(Game.pack.find("vigor_ring"), "", "charm") != "" and Game.worn.charm.id == "moon_pendant", "two of the same can't be worn")
+	Game.pack.add("leather_cap")
+	check(Game.wear(Game.pack.find("leather_cap"), "", "boots") != "", "a cap doesn't go on his feet")
+	Game.level = 20
+	var hits := Game.weapon_damage()
+	Game.gain_item("wolf_fang")
+	Game.gain_item("lucky_coin")
+	check(Items.PLACES.keys().filter(func(place): return Items.kind_of(place) == "charm").all(func(place): return not Game.worn[place].is_empty()) and Game.charm_bonus("gold_bonus") == 0.25 and Game.weapon_damage() == roundi(hits * 1.1), "at level 20 he wears four")
+	Game.found_this_run = ["wolf_fang"]
+	Game._lose_finds()
+	check(not Game.owns("wolf_fang") and Game.owns("lucky_coin"), "and can lose one of them")
+	Game.save_game()
+	var older := Saves.read(Game.save_path)
+	Game._reset()
+	check(Game.load_game() and Game.worn.charm_2.id == "vigor_ring" and Game.worn.helmet.plus == 2, "all of it survives saving")
+	older.worn = {"weapon": Stash.stack("sword"), "shield": {}, "armor": {}, "charm": Stash.stack("swift_boots")}
+	older.allies = {"wren": {"level": 5, "xp": 0, "worn": {"weapon": {}, "armor": {}, "charm": Stash.stack("swift_boots")}}}
+	_write(JSON.stringify(older))
+	check(Game.load_game() and Game.worn.boots.id == "swift_boots" and Game.worn.charm.is_empty() and Game.bonus("speed_bonus") == 0.15, "swift boots worn as a charm move to his feet")
+	check(Allies.worn("wren", "boots").id == "swift_boots" and Allies.worn("wren", "charm").is_empty(), "and to an ally's")
+	Game.worn.armor = Stash.stack("orc_plate", 1, 9)
+	Game.worn.helmet = Stash.stack("goblin_helm", 1, 9)
+	check(Game.protection() == Game.MOST_PROTECTION, "armor never stops everything")
+	Game._reset()
+
+
+func _check_items() -> void:
+	_check_places()
 	for id: String in Items.ALL.keys() + Potions.ALL.keys():
 		check(Items.info(id).weight > 0 and Items.describe(id) != "" and ResourceLoader.exists("res://assets/items/%s.png" % id), "%s has a weight, words and a picture" % id)
 	# The pack.
 	var limit := Game.pack_weight()
-	check(Game.pack.add("goblet", 13) == 13 and Game.pack.slots[0].n == 10 and Game.pack.slots[1].n == 3 and Game.pack.weight() == 26, "like things stack, ten to a slot")
-	check(Game.pack.add("idol", 5) == 2 and Game.pack.weight() == 36, "he can only carry so much")
+	check(Game.pack.add("goblet", 13) == 13 and Game.pack.slots[0].n == 10 and Game.pack.slots[1].n == 3 and Game.pack.weight() == 13, "like things stack, ten to a slot")
+	check(Game.pack.add("idol", 20) == 18 and Game.pack.weight() == 49, "he can only carry so much")
 	check(not Game.gain_item("greatsword") == false and Game.worn.weapon.id == "greatsword", "what he wears weighs nothing")
 	check(Game.take_off("weapon") != "" and Game.worn.weapon.id == "greatsword", "he is never without a weapon")
 	Game.worn.armor = Stash.stack("plate")
 	check(Game.take_off("armor") != "" and not Game.worn.armor.is_empty(), "armor too heavy for the pack stays on")
+	Game.pack.take(Game.pack.find("idol"), 2)
 	Game.pack.add("dagger", 1, 2)
 	check(Game.pack.slots[Game.pack.find("dagger")].plus == 0 and Game.pack.count("dagger") == 2, "an upgraded dagger is kept apart from a plain one")
 	check(Game.pack.weight() <= limit, "the pack is within its limit")
@@ -766,8 +808,8 @@ func _check_items() -> void:
 	check(a.move(0, b, 2, 3) == 3 and a.slots[0].n == 5 and b.slots[2].n == 3, "part of a stack can be moved")
 	check(a.move(0, b, 2, 99) == 5 and a.slots[0].is_empty() and b.slots[2].n == 8, "like stacks join")
 	check(a.move(1, b, 2, 99) == 1 and a.slots[1].id == "pelt" and b.slots[2].id == "ruby", "different ones trade places")
-	b.most_weight = func(): return 20
-	check(a.move(1, b, 0, 99) == 4 and b.weight() == 17 and a.slots[1].n == 4 and a.move(1, b, 0, 99) == -1, "only as much goes across as the other side can bear")
+	b.most_weight = func(): return 5
+	check(a.move(1, b, 0, 99) == 4 and b.weight() == 5 and a.slots[1].n == 4 and a.move(1, b, 0, 99) == -1, "only as much goes across as the other side can bear")
 	# The altar.
 	Game._reset()
 	var rng := RandomNumberGenerator.new()
