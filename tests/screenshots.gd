@@ -213,8 +213,9 @@ func _run(out: String, screen: String) -> void:
 					if t.kind != "lightning":
 						t._go_off()
 				await _seconds(0.75)
+				Engine.time_scale = 0.02 # Lightning is gone in a moment.
 				s.traps[7]._go_off()
-				await _seconds(0.08)
+				await _frames(4)
 		"traps_skill":
 			Game.sheet.open("Skills")
 			await _seconds(0.3)

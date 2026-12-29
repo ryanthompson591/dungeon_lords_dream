@@ -11,14 +11,16 @@ const LIGHT_REACH := 28.0 # Lights further than this from the hero are switched 
 const PIECES := "res://assets/props/%s.glb"
 const STAIRS_OUT := 0.92 # How far from the middle of their tile stairs stand, towards the wall.
 const SHAFT := Vector2(2.66, 1.26) # The opening in the floor for stairs down.
-## The second level is damp, and lit more by mushrooms than by torches.
-const DEEP_ROCK := Color(0.66, 0.84, 0.66)
-const DEEP_EARTH := Color(0.72, 0.9, 0.66)
+## The second level is built of brick, a little mossy, and lit more by mushrooms than by torches.
+const DEEP_BRICK := Color(0.92, 1.0, 0.88)
+const DEEP_PAVING := Color(0.86, 1.0, 0.84)
 const MUSHROOMS_EVERY := 3
 const FRAME_EVERY := 5 # Roughly how many straight tunnel tiles share one timber frame.
 
 @export var with_collision := true
 @export var with_torches := true
+## Brick walls and paved floors instead of rock and earth. The dungeon's second level always has them.
+@export var brick := false
 
 var layout: DungeonLayout
 var _lights: Array[OmniLight3D] = []
@@ -61,16 +63,18 @@ func build(new_layout: DungeonLayout) -> void:
 		remove_child(c)
 		c.queue_free()
 	_lights.clear()
-	_rock = TunnelMesh.new()
-	add_child(_rock)
 	var open := layout.floor_tiles()
 	var is_first := layout.number == 1
+	var is_brick := brick or not is_first
+	_rock = TunnelMesh.new("brick" if is_brick else "rock")
+	add_child(_rock)
 	for tile: Vector2i in open:
 		if _has_torch(tile):
 			_add_torch(tile)
 		elif with_torches and not is_first and posmod(hash(tile), MUSHROOMS_EVERY) == 0:
 			_add_mushrooms(tile)
-		_add_timber(tile)
+		if not is_brick: # Brick needs no propping up.
+			_add_timber(tile)
 		if with_collision:
 			for side in DungeonLayout.SIDES:
 				if not layout.is_floor(tile + side):
@@ -85,7 +89,7 @@ func build(new_layout: DungeonLayout) -> void:
 	if is_first:
 		_furnish_cave_mouth()
 	else:
-		_rock.tint(DEEP_ROCK, DEEP_EARTH)
+		_rock.tint(DEEP_BRICK, DEEP_PAVING)
 	if with_collision:
 		_solid(tile_center(Vector2i(DungeonLayout.SIZE.x / 2, DungeonLayout.SIZE.y / 2)) + Vector3.DOWN * 0.5, Vector3(DungeonLayout.SIZE.x + 2, 0, DungeonLayout.SIZE.y + 2) * TILE + Vector3.UP)
 
