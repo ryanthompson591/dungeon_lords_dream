@@ -157,7 +157,7 @@ and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn 
   Inspector on its scene in `scenes/monsters`. `scripts/boss.gd` has the bosses' special attacks.
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
 - `scripts/dungeon.gd`: the levels of the dungeon, how many there can be, and the stairs that join them. A monster lives on the first level unless
-  it has a `"level"` in `dungeon_layout.gd`, and one on level 0 is only met on quests. `scripts/dungeon_view.gd` has the second level's colors and mushrooms.
+  it has a `"level"` in `dungeon_layout.gd`, and one on level 0 is only met on quests. `scripts/dungeon_view.gd` has the second level's colors and mushrooms. Its brick walls are a look in `scripts/tunnel_mesh.gd`: set `brick = true` on any `DungeonView` to build with them.
 - `scripts/burning_map.gd`: the burning town's streets, buildings and monsters, drawn as text. `scripts/burning_view.gd` sets it
   on fire, and `scripts/burning_town.gd` has its rules.
 - `scripts/raid_map.gd`: the far bank with the raiders' camp, drawn as text. `scripts/raid_view.gd` draws it and `scripts/raid.gd` has its
@@ -197,7 +197,7 @@ mixer, which can't always keep up with frames as short as `--fixed-fps` makes th
 ## Art
 
 The Dreamer, townsfolk, monsters, tunnels, props, town buildings, trees and rocks are sculpted by the scripts in `tools/art`
-(`hero.py`, `villagers.py`, `monsters.py`, `warrens.py` for the goblins, orcs, kobolds and trolls, `tunnels.py`, `props.py`, `buildings.py`, `wilds.py`). To change one, edit the script and run it with Python after
+(`hero.py`, `villagers.py`, `monsters.py`, `warrens.py` for the goblins, orcs, kobolds and trolls, `tunnels.py`, `bricks.py` for the brick halls, `props.py`, `buildings.py`, `wilds.py`). To change one, edit the script and run it with Python after
 `pip install numpy scipy scikit-image pillow bpy`. `tests/art_scene.tscn`, `tests/art_poses.tscn`, `tests/art_people.tscn` and `tests/art_buildings.tscn` take pictures of
 the results, and `tests/art_roll.tscn` of the roll, which is posed in `scripts/hero_roll.gd`. After importing a new model, run `tools/art/shrink_imports.sh` and import again to keep the game small.
 `tools/art/trim_moves.py` leaves out animations of townsfolk and monsters that nothing plays: run it after sculpting one, and after giving one a new animation, sculpt it again first.
