@@ -1,7 +1,7 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
 ## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, lord, edric, title, valley, mines, mines_boss, hoard, hoard_boss, load, save, pause, start, intro, dream, dream_monsters, dream_bosses, dream_bosses_open, dream_special, news, news_later, morning, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, sites, raising, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
-## and the inside of each building: blacksmith, forge, making, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight, ally_sheet what one wears.
+## and the inside of each building: blacksmith, forge, buying, making, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight, ally_sheet what one wears.
 ## drops, found, looting, altar, pack, iron_armor (worn), shop and vault show things being moved, and altar_room where the altar stands
 
 func _ready() -> void:
@@ -78,7 +78,7 @@ func _run(out: String, screen: String) -> void:
 			Game.offered[id] = 1
 		for it: Array in [["plate", 1], ["crown", 2], ["idol", 4], ["candlestick", 7], ["greataxe", 1], ["necklace", 1], ["potion", 6]]:
 			Game.treasury.add(it[0], it[1])
-	if screen in ["store", "treasury", "shop", "vault", "blacksmith", "forge", "making", "tavern", "talk", "keeper", "house", "laura", "laura_up", "laura_close", "inn", "church", "guild", "roster", "bank", "savings", "cottage"]:
+	if screen in ["store", "treasury", "shop", "vault", "blacksmith", "forge", "buying", "making", "tavern", "talk", "keeper", "house", "laura", "laura_up", "laura_close", "inn", "church", "guild", "roster", "bank", "savings", "cottage"]:
 		var fire := TownLayout.CAMPFIRE
 		for x in range(0, 18):
 			Game.town.roads[fire + Vector2i(x, 1)] = true
@@ -94,9 +94,9 @@ func _run(out: String, screen: String) -> void:
 		if screen.begins_with("laura"):
 			Game.laura_home = true
 			Game.laura_up = screen == "laura_up"
-		Game.inside = {"laura": "house", "laura_up": "house", "laura_close": "house", "forge": "blacksmith", "making": "blacksmith", "talk": "tavern", "keeper": "tavern", "roster": "guild", "shop": "store", "vault": "treasury", "savings": "bank"}.get(screen, screen)
-		screen = {"forge": "forge", "making": "making", "talk": "talk", "keeper": "keeper", "laura_close": "laura_close", "roster": "roster", "shop": "shop", "vault": "vault", "savings": "savings"}.get(screen, "interior")
-	var scene: String = {"mines": "iron_mines", "mines_boss": "iron_mines", "hoard": "bone_hoard", "hoard_boss": "bone_hoard", "valley": "town", "making": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "news": "dream", "news_later": "dream", "morning": "town", "dream_bosses_open": "dream", "dream_special": "dream", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "drops": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "ally_sheet": "crawl", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
+		Game.inside = {"laura": "house", "laura_up": "house", "laura_close": "house", "forge": "blacksmith", "making": "blacksmith", "buying": "blacksmith", "talk": "tavern", "keeper": "tavern", "roster": "guild", "shop": "store", "vault": "treasury", "savings": "bank"}.get(screen, screen)
+		screen = {"forge": "forge", "making": "making", "buying": "buying", "talk": "talk", "keeper": "keeper", "laura_close": "laura_close", "roster": "roster", "shop": "shop", "vault": "vault", "savings": "savings"}.get(screen, "interior")
+	var scene: String = {"mines": "iron_mines", "mines_boss": "iron_mines", "hoard": "bone_hoard", "hoard_boss": "bone_hoard", "valley": "town", "making": "interior", "buying": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "news": "dream", "news_later": "dream", "morning": "town", "dream_bosses_open": "dream", "dream_special": "dream", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "drops": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "ally_sheet": "crawl", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
 	if scene == "dream" and not screen.begins_with("news"):
 		Game.announced = Game.known_to_dungeon()
 	if screen == "news":
@@ -266,12 +266,17 @@ func _run(out: String, screen: String) -> void:
 			s._hold()
 			s._trade()
 			await _seconds(0.5)
+		"buying":
+			s._hold()
+			s._trade()
+			s._smithy._open_tab(Smithy.BUY)
+			await _seconds(0.5)
 		"making":
 			s._hold()
 			Game.ore = 11
 			Game.pack.add("iron", 3)
 			s._trade()
-			s._smithy._open_tab(Smithy.MAKE)
+			s._smithy._open_tab(Smithy.FORGE)
 			await _seconds(0.5)
 		"talk":
 			await _stand(s.room.seats[0].at + Vector3(0.6, 0, 1.0))

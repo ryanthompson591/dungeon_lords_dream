@@ -29,6 +29,12 @@ const ALL := {
 	"axe": {"name": "Woodsman's axe", "slot": "weapon", "tier": 1, "weight": 5, "cost": 400, "damage": 30, "reach": 2.3, "time": 1.3, "model": "axe_1handed"},
 	"greatsword": {"name": "Greatsword", "slot": "weapon", "tier": 2, "weight": 8, "cost": 900, "damage": 40, "reach": 3.1, "time": 1.45, "model": "sword_2handed", "two_handed": true},
 	"greataxe": {"name": "Giant's axe", "slot": "weapon", "tier": 3, "weight": 10, "cost": 1800, "damage": 60, "reach": 2.9, "time": 1.75, "model": "axe_2handed", "two_handed": true},
+	"iron_sword": {"name": "Iron sword", "slot": "weapon", "tier": 2, "weight": 4, "cost": 900, "damage": 28, "reach": 2.5, "time": 1.0, "model": "sword_1handed", "shade": Color(0.5, 0.54, 0.64), "never_sold": true},
+	"iron_axe": {"name": "Iron axe", "slot": "weapon", "tier": 2, "weight": 6, "cost": 900, "damage": 40, "reach": 2.3, "time": 1.3, "model": "axe_1handed", "shade": Color(0.5, 0.54, 0.64), "never_sold": true},
+	"iron_bow": {"name": "Iron-bound bow", "slot": "weapon", "tier": 2, "weight": 4, "cost": 1300, "aid": 0.55, "allies_only": true, "model": "bow", "shade": Color(1.1, 1.5, 2.3), "never_sold": true},
+	"iron_staff": {"name": "Iron-shod staff", "slot": "weapon", "tier": 2, "weight": 5, "cost": 1300, "damage": 32, "reach": 2.7, "time": 1.1, "mana": 35, "aid": 0.55, "model": "staff", "shade": Color(1.1, 1.5, 2.3), "never_sold": true},
+	"iron_greatsword": {"name": "Iron greatsword", "slot": "weapon", "tier": 3, "weight": 10, "cost": 1700, "damage": 54, "reach": 3.1, "time": 1.45, "model": "sword_2handed", "shade": Color(0.5, 0.54, 0.64), "two_handed": true, "never_sold": true},
+	"iron_greataxe": {"name": "Iron greataxe", "slot": "weapon", "tier": 3, "weight": 13, "cost": 2400, "damage": 78, "reach": 2.9, "time": 1.75, "model": "axe_2handed", "shade": Color(0.5, 0.54, 0.64), "two_handed": true, "never_sold": true},
 	"round_shield": {"name": "Round shield", "slot": "shield", "tier": 1, "weight": 5, "cost": 400, "guard": 1, "model": "shield_round"},
 	"knight_shield": {"name": "Knight's shield", "slot": "shield", "tier": 2, "weight": 7, "cost": 900, "guard": 2, "model": "shield_badge"},
 	"spiked_shield": {"name": "Spiked shield", "slot": "shield", "tier": 3, "weight": 9, "cost": 1800, "guard": 3, "model": "shield_spikes"},
@@ -60,19 +66,23 @@ const UPGRADES := {
 	"armor": {"adds": 0.04, "cost": 500},
 }
 
-## What the blacksmith can make from the ore he has bought: how much of it that takes, his price for the work, and the
-## level he must be. Upgrades take ore too, after the first: see Game.upgrade_ore.
+## What the blacksmith can make from iron ore: how much of it that takes, his price for the work, and the level he must be.
+## Nobody else has any of it, but what is sacrificed can turn up in the dungeon. He sells other weapons ready-made: see
+## Game.smith_sells. Upgrades take ore too, after the first: see Game.upgrade_ore.
 const MADE := {
-	"sword": {"ore": 2, "cost": 300, "level": 1},
-	"axe": {"ore": 2, "cost": 300, "level": 1},
-	"greatsword": {"ore": 5, "cost": 700, "level": 2},
+	"iron_sword": {"ore": 3, "cost": 500, "level": 1},
+	"iron_axe": {"ore": 3, "cost": 500, "level": 1},
+	"iron_bow": {"ore": 4, "cost": 800, "level": 2},
+	"iron_staff": {"ore": 4, "cost": 800, "level": 2},
+	"iron_greatsword": {"ore": 6, "cost": 1000, "level": 2},
 	"iron_armor": {"ore": 10, "cost": 1200, "level": 2},
-	"greataxe": {"ore": 12, "cost": 1600, "level": 3},
+	"iron_greataxe": {"ore": 12, "cost": 1600, "level": 3},
 }
 
 ## The Reverie one brings when it is sacrificed on the altar.
 const SACRIFICES := {
 	"dagger": 2, "copper_sword": 3, "sword": 3, "axe": 3, "mage_staff": 5, "ember_staff": 8, "star_staff": 13, "yew_bow": 4, "horn_bow": 7, "heartwood_bow": 12, "greatsword": 7, "greataxe": 12,
+	"iron_sword": 7, "iron_axe": 7, "iron_bow": 9, "iron_staff": 9, "iron_greatsword": 11, "iron_greataxe": 15,
 	"round_shield": 3, "knight_shield": 7, "spiked_shield": 12,
 	"leather": 4, "copper_plate": 4, "chain": 8, "plate": 13, "iron_armor": 11,
 	"lucky_coin": 4, "swift_boots": 4, "vigor_ring": 7, "dream_shard": 10,
