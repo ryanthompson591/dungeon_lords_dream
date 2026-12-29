@@ -2542,6 +2542,7 @@ func _compare(called: String, weapon: String, level: int, rounds: int, build: Ca
 			Game.level = level
 			Game.gain_item(weapon)
 			Game.met_edric = true # If both fall at once, he should still wake in town.
+			Game.town.goblins_came = true
 			_gifted = gifted
 			build.call()
 			Game.phase = "crawl"
