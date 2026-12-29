@@ -374,8 +374,15 @@ func _run(out: String, screen: String) -> void:
 			Game.town.build("church", TownLayout.CAMPFIRE + Vector2i(-3, -1))
 			Game.town.do_work(2)
 			Game.town.raise("blacksmith")
+			s._crowd._begun = false # As if he had just walked in.
+			for id: int in s._crowd._walkers.keys():
+				s._crowd._walkers[id].free()
+				s._crowd._walkers.erase(id)
 			s._show_town()
 			await _stand(Vector3(1, 0, 4))
+			var site: Vector3 = TownLayout.building_center(Game.town.buildings["blacksmith"])
+			await _stand(site + Vector3(1.2, 0, 5.4))
+			await _seconds(2.2)
 		"raising":
 			s.start_building()
 			s.choose_tool("upgrade")

@@ -871,6 +871,29 @@ func _people() -> void:
 	_expect(town.tool == "road" and town._panel.after("fountain", -1) in TownLayout.BUILDINGS and town._panel.after("erase", 1) == "road", "keys and shoulder buttons go through both tabs")
 	town.stop_building()
 
+	# Builders go to whatever is being built, and back to their old ways when it is done.
+	Game.town.raise("blacksmith")
+	town._show_town()
+	var sent: Dictionary = Game.town.builders_at_work()
+	_expect(sent.size() == 2, "both builders have work")
+	for id: int in sent:
+		var b: Villager = town._crowd._walkers[id]
+		for i in 6000:
+			if b.at_site():
+				break
+			b._process(0.05)
+		_expect(b.at_site() and b._hammer.visible, "%s walks to the building site, hammer in hand" % b.person.name)
+		b._build(0.05)
+		_expect(b._anim.current_animation == "1H_Melee_Attack_Chop", "and works")
+	_expect(town._crowd.site_line(Game.town.builders()[0]) == SmallTalk.BUILDING_HINT, "a builder at work gives the hint first")
+	town._show_town()
+	_expect(sent.keys().all(func(id: int): return town._crowd._walkers[id].at_site()), "building something else doesn't send them away")
+	Game.town.finish_all()
+	town._show_town()
+	_expect(sent.keys().all(func(id: int): return town._crowd._walkers[id].site.is_empty() and not town._crowd._walkers[id]._hammer.visible), "they stop when it is finished")
+	for id: int in sent: # Back on the road, as the walk from the site to it would count as straying below.
+		town._crowd._walkers[id].position = town._crowd._start()
+
 	# Twenty minutes of village life, as fast as it will go.
 	town.hero.position = TownLand.CAVE + Vector3(0, 0, 4)
 	var walkers: Array = town._crowd._walkers.values()

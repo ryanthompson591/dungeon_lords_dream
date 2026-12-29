@@ -164,6 +164,8 @@ func _check_builders() -> void:
 	check(t.finished == ["cottage"] and t.is_working("cottage") and t.level_of("cottage") == 1 and t.people_with("builder").size() == 1, "the finished cottage brings its builder first")
 	check(t.work_a_day() == 1 and t.why_not_raise("cottage", 767) != "" and t.why_not_raise("cottage", 768) == "" and t.raise("cottage") == -768, "raising a level costs gold")
 	check(t.level_of("cottage") == 1 and t.is_working("cottage"), "it stays open meanwhile")
+	var only: int = t.people_with("builder")[0].id
+	check(t.works.size() == 2 and t.builders_at_work() == {only: t.works[0].key}, "one builder is at the site that comes first")
 	check(t.do_work(4) == ["house"], "left-over work goes to the next in line")
 	check(t.do_work(2) == ["cottage"] and t.level_of("cottage") == 2, "then the cottage is level 2")
 	t.settle(9)

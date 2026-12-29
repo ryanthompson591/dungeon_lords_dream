@@ -57,6 +57,7 @@ const BUILDINGS := {
 	"guild": {"name": "Adventurers guild", "cost": 2000, "work": 6, "tall": 7.0, "people": {"adventurer": 4},
 		"does": "Recruit allies. +1 Reverie for each kill."},
 }
+const BUILDERS_A_SITE := 2 # The most who are seen working at one.
 const WORK_ALONE := 1 # What the hero gets done in a day while the town has no builder.
 
 ## Pretty things that cover one tile. Townsfolk stop at the ones beside a road. Clearing one gives back its price.
@@ -342,6 +343,16 @@ func raise(key: String) -> int:
 
 func builders() -> Array:
 	return people.filter(func(p: Dictionary): return Townsfolk.WORK.has(p.job))
+
+
+## Which building site each builder stands at, by their id. They share out between the sites, what was begun first
+## coming first, and those there is no place for have the day off.
+func builders_at_work() -> Dictionary:
+	var out := {}
+	var them := builders()
+	for i in mini(them.size(), works.size() * BUILDERS_A_SITE):
+		out[them[i].id] = works[i % works.size()].key
+	return out
 
 
 ## How much the builders get done in a day. With none in town, the hero does what he can.

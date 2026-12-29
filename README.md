@@ -87,7 +87,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 ## Buildings
 
 A new building is a building site until the builders finish it. They work each night, on whatever was begun first: an apprentice
-does 1 work, a journeyman 2 and a master 3. Until the town has a builder, the hero does 1 himself. The Upgrade tool raises a
+does 1 work, a journeyman 2 and a master 3. By day they are at the sites, two at each at most. Until the town has a builder, the hero does 1 himself. The Upgrade tool raises a
 building a level, and it stays open meanwhile:
 
 | Level | Cottage | Tavern sells each day | Blacksmith upgrades |

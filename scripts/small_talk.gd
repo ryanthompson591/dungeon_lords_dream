@@ -62,16 +62,20 @@ const BY_JOB := {
 	],
 }
 
+## Said by builders at a building site, every other time one of them speaks. The first to speak there says it.
+const BUILDING_HINT := "With more or better cottages we can build faster."
+
 ## Said while they are busy with something in the street.
 const AT := {
 	"fountain": ["One coin, one wish. I won't tell you which.", "Cold water. Good for thinking.", "I've wished for the same thing three days running."],
 	"bench": ["Sit a while. It'll all still be there.", "Best seat in town.", "My feet have opinions about these hills."],
 	"sign": ["So that's where it is.", "Someone's finally put up a sign.", "Left at the mud, right at the other mud."],
+	"site": ["Mind your head. And your feet.", "It'll stand when I'm done. Probably before.", "Hand me that plank, would you? No, the straight one."],
 	"tree": ["Something's nesting up there. Hear it?", "Nice bit of shade.", "It'll outlive us all, that one."],
 }
 
 
-## The next thing a person says. Doing is the decoration they are busy with, or "".
+## The next thing a person says. Doing is the decoration they are busy with, "site" for a builder at work, or "".
 static func line(person: Dictionary, doing := "") -> String:
 	var own: Array = person.get("says", [])
 	if not own.is_empty():
