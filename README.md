@@ -124,7 +124,11 @@ What he puts in the treasury is safe there, and weighs nothing on him.
 
 From level 10 one ally can follow him into the dungeon and the burning town, two from level 30 and three from level 50. A healer
 slowly heals him, a ranger shoots and a mage casts, all from behind him: monsters hunt only the hero, though a stray blow hurts
-anyone. An ally who goes down is out until he sleeps. The guild's roster is where they are recruited, chosen, trained and equipped.
+anyone. An ally who goes down is out until he sleeps. The guild's roster is where they are recruited and
+chosen. They join at half the hero's level, and learn as much as he does from each monster that falls while they stand.
+
+He can hand them a weapon, armor and a charm out of his pack, at the roster or on the character sheet, also in the dungeon. Healers
+and mages use staffs, and rangers bows. Those turn up like any other gear.
 
 ## Where to change things
 
@@ -138,7 +142,7 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
   whatever that newly allows. Call `Game._tell` during the night to add a line to the morning news.
 - `scripts/skills.gd`: every skill and spell, the level each comes at, and its numbers. `scripts/hero.gd` plays them out.
 - `scripts/adventurers.gd`: the named adventurers, their stories, advice and gifts.
-- `scripts/allies.gd`: how many allies he may take, what each kind does, and what their training and gear cost and add. `scripts/ally.gd`
+- `scripts/allies.gd`: how many allies he may take, what each kind does, and what levels and gear add. `scripts/gear_view.gd` is where gear is handed over. `scripts/ally.gd`
   plays them out. Give an adventurer an `"ally"` in `adventurers.gd` to let the guild recruit them.
 - `scripts/room.gd` builds the inside of each building, and `scripts/interior.gd` decides who is there and what they do.
 - `scripts/hero.gd` and `scripts/monster.gd`: speed, health and attack timing. Each monster's numbers are in the
