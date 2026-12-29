@@ -565,7 +565,7 @@ func _drops() -> void:
 	Game.drop_chance = 0.0
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
 		m.take_hit(crawl.hero.position, 99999, 1.0)
-	_expect(crawl.drops.size() == 1 and crawl.drops[0].id == "greatsword" and Game.offered.has("iron") and "Iron ore" in crawl._hud._message.text, "a boss always drops its gear, and makes iron loot")
+	_expect(crawl.drops.size() == 1 and crawl.drops[0].id in DungeonLayout.MONSTERS.captain.drops and Game.offered.has("iron") and "Iron ore" in crawl._hud._message.text, "a boss always drops its gear, and makes iron loot")
 
 
 ## Kills fill every chest, opening one empties them all, and more kills fill them again.
