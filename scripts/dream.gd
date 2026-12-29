@@ -104,6 +104,7 @@ func choose_tool(which: String) -> void:
 		DungeonLayout.DOOR: _panel.say("Door. Only the hero can open it. Monsters behind it wait until he does, and then it stays open.")
 		DungeonLayout.STAIRS_DOWN: _panel.say("Stairs down to %s. The way back up comes with them." % Dungeon.name_of(level + 1))
 		DungeonLayout.STAIRS_UP: _panel.say("Stairs up to %s. They come out right above this spot, even inside solid rock." % Dungeon.name_of(level - 1))
+		_ when Traps.is_trap(tool): _show_trap_tip()
 		_: _show_monster_tip()
 	_paint()
 
@@ -159,6 +160,15 @@ func _show_monster_tip() -> void:
 	_panel.say("%s%s. %s  Adds %s to the chests, %d experience.%s" % [where, it.name, it.does, Money.text(roundi(it.coins * worth) * pack), roundi(it.xp * worth) * pack, need])
 
 
+func _show_trap_tip() -> void:
+	var it: Dictionary = Traps.ALL[tool]
+	var steps := _steps[level - 1]
+	var depth := DungeonLayout.depth_at(steps.get(cursor, 0))
+	var pay: Dictionary = Traps.PAY[it.tier]
+	var worth := DungeonLayout.worth_at(depth)
+	_panel.say("%s%s, %s. %s  Disarming it adds %s to the chests, %d experience." % ["Depth %d: " % depth if steps.has(cursor) else "", it.name, Traps.TIERS[it.tier].to_lower(), it.does, Money.text(roundi(pay.coins * worth)), roundi(pay.xp * worth)])
+
+
 func use_tool() -> void:
 	if tool == ERASE:
 		_erase()
@@ -168,7 +178,7 @@ func use_tool() -> void:
 		_complain(why)
 		return
 	Game.reverie += _layout().dig(cursor) if tool == DIG else Game.dungeon.place(level, tool, cursor)
-	Sfx.play("dig" if tool == DIG else "put" if tool in [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP] else "summon")
+	Sfx.play("dig" if tool == DIG else "put" if tool in [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP] or Traps.is_trap(tool) else "summon")
 	_refresh()
 	if DungeonLayout.is_stairs(tool):
 		_hint.text = "They come out on %s. Press %s to go there." % [Dungeon.name_of(Dungeon.beyond(tool, level)), Ui.key("other_level")]
@@ -274,6 +284,8 @@ func _about(kind: String) -> String:
 		DungeonLayout.DOOR: return "Only the hero can open it."
 		DungeonLayout.STAIRS_DOWN: return "Dig a second level below the first."
 		DungeonLayout.STAIRS_UP: return "Another way out of the second level."
+	if Traps.is_trap(kind):
+		return Traps.ALL[kind].does
 	return ("Boss. " if DungeonLayout.is_boss(kind) else "") + DungeonLayout.MONSTERS[kind].does
 
 
@@ -339,6 +351,8 @@ func _paint() -> void:
 	var marks := []
 	if DungeonLayout.MONSTERS.has(tool) and not _is_locked():
 		_show_monster_tip()
+	elif Traps.is_trap(tool) and not _is_locked():
+		_show_trap_tip()
 	var layout := _layout()
 	if tool == DungeonLayout.STAIRS_UP and not _is_locked():
 		for t: Vector2i in Game.dungeon.level(level - 1).floor_tiles():
@@ -362,6 +376,15 @@ func _show_thing(tile: Vector2i, kind: String) -> void:
 		door.rotation.y = _layout().door_turn(tile)
 		_content.add_child(door)
 		return
+	if Traps.is_trap(kind):
+		var trap := Trap.new()
+		trap.setup(kind, 1, true)
+		trap.position = DungeonView.tile_center(tile)
+		trap.rotation.y = _layout().trap_turn(tile)
+		trap.scale = Vector3.ONE * 1.3
+		_content.add_child(trap)
+		_mark_monster(tile, Traps.ALL[kind], 0.36)
+		return
 	var it: Dictionary = DungeonLayout.MONSTERS.get(kind, {})
 	var is_chest := it.is_empty()
 	var m: Node3D = load("res://assets/props/chest.glb" if is_chest else "res://assets/characters/%s.glb" % it.model).instantiate()
@@ -378,7 +401,7 @@ func _show_thing(tile: Vector2i, kind: String) -> void:
 		anim.play("Idle_Combat")
 
 
-func _mark_monster(tile: Vector2i, it: Dictionary) -> void:
+func _mark_monster(tile: Vector2i, it: Dictionary, words := 0.5) -> void:
 	var disc := MeshInstance3D.new()
 	disc.mesh = CylinderMesh.new()
 	disc.mesh.top_radius = 1.45
@@ -387,7 +410,7 @@ func _mark_monster(tile: Vector2i, it: Dictionary) -> void:
 	disc.material_override = Fx.flat(Color(it.color, 0.55))
 	disc.position = DungeonView.tile_center(tile) + Vector3.UP * 0.15
 	_content.add_child(disc)
-	_label(it.name, DungeonView.tile_center(tile) + Vector3(0, 0, 1.9), 0.5)
+	_label(it.name, DungeonView.tile_center(tile) + Vector3(0, 0, 1.9), words)
 
 
 func _label(text: String, at: Vector3, size := 1.0) -> void:

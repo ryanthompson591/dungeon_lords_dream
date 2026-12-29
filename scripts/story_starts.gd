@@ -4,6 +4,7 @@ class_name StoryStarts
 ##   dig_below and place_below: the same for the second level.
 ##   roads and build: counted from the campfire.
 ##   won: quests of the valley. own_boss: he has beaten a boss in his own dungeon.
+##   trap_xp: what traps have taught him.   goblin_wins: goblin levels beaten.
 ##   levels: what buildings have been raised to.
 ## The rules test checks that a player could have built each of them.
 
@@ -17,14 +18,14 @@ const ALL: Array[Dictionary] = [
 		"roads": [Rect2i(-4, 1, 8, 1), Rect2i(-4, 2, 1, 2)],
 		"build": {"cottage": Vector2i(-6, 2), "house": Vector2i(1, -1)}},
 	{"name": "The path south opens", "does": "Ready to walk to the burning town.",
-		"day": 7, "level": 5, "money": 1800, "reverie": 25, "slain": 34, "potions": 3,
+		"day": 7, "level": 5, "trap_xp": 3, "money": 1800, "reverie": 25, "slain": 34, "potions": 3,
 		"gear": ["leather", "lucky_coin"],
-		"place": {Vector2i(-2, -13): "mage", Vector2i(2, -13): "skeleton", Vector2i(0, -10): "door"},
+		"place": {Vector2i(-2, -13): "mage", Vector2i(2, -13): "skeleton", Vector2i(0, -10): "door", Vector2i(2, -7): "darts", Vector2i(0, -8): "darts"},
 		"roads": [Rect2i(-4, 2, 1, 7)],
 		"build": {"cottage": Vector2i(-3, 4)},
 		"learned": ["paving"]},
 	{"name": "Laura is home", "does": "The burning town is beaten. Build an inn, and beat a boss in your own dungeon.",
-		"day": 11, "level": 8, "money": 2600, "reverie": 90, "slain": 70, "potions": 3, "beaten": ["cinderbone"], "won": ["burning_town"],
+		"day": 11, "level": 8, "trap_xp": 4, "money": 2600, "reverie": 90, "slain": 70, "potions": 3, "beaten": ["cinderbone"], "won": ["burning_town"],
 		"gear": ["round_shield", "axe", "knight_shield", "chain"],
 		"dig": [Rect2i(0, -20, 1, 6), Rect2i(-3, -23, 7, 3)],
 		"place": {Vector2i(0, -17): "boneling", Vector2i(-2, -22): "mage", Vector2i(3, -23): "chest"},
@@ -32,13 +33,13 @@ const ALL: Array[Dictionary] = [
 		"levels": {"cottage": 2},
 		"learned": ["signposts"]},
 	{"name": "The iron mines", "does": "Edric has come, and the valley has a quest for you.",
-		"day": 13, "level": 9, "money": 3200, "reverie": 60, "slain": 85, "potions": 3, "own_boss": true,
+		"day": 13, "level": 9, "trap_xp": 4, "money": 3200, "reverie": 60, "slain": 85, "potions": 3, "own_boss": true,
 		"sharpened": {"axe": 1},
 		"build": {"blacksmith": Vector2i(2, 2)},
 		"learned": ["forge"],
 		"place": {Vector2i(0, -22): "cinderbone"}},
 	{"name": "The guild is open", "does": "The lord has come and gone. Recruit a first ally.",
-		"day": 15, "level": 10, "money": 4000, "ore": 5, "reverie": 60, "slain": 105, "potions": 3, "beaten": ["captain", "bone_king"], "won": ["iron_mines", "bone_hoard"], "lord": true,
+		"day": 15, "level": 10, "trap_xp": 5, "money": 4000, "ore": 5, "reverie": 60, "slain": 105, "potions": 3, "beaten": ["captain", "bone_king"], "won": ["iron_mines", "bone_hoard"], "lord": true,
 		"gear": ["vigor_ring"], "sharpened": {"axe": 2, "chain": 1},
 		"place": {Vector2i(0, -22): "captain", Vector2i(-2, -13): "ghoul", Vector2i(2, -13): "guard"},
 		"roads": [Rect2i(4, 1, 6, 1)],
@@ -46,7 +47,7 @@ const ALL: Array[Dictionary] = [
 		"levels": {"tavern": 2, "blacksmith": 2},
 		"learned": ["masonry", "market"]},
 	{"name": "All four spells", "does": "One ally, and the falling star.",
-		"day": 24, "level": 18, "money": 7000, "ore": 8, "reverie": 110, "slain": 210, "potions": 3, "beaten": ["archmage"],
+		"day": 24, "level": 18, "trap_xp": 6, "money": 7000, "ore": 8, "reverie": 110, "slain": 210, "potions": 3, "beaten": ["archmage"],
 		"gear": ["greatsword", "swift_boots", "dream_shard"], "sharpened": {"axe": 3, "chain": 2, "knight_shield": 1},
 		"allies": ["sister_anwen"], "training": 2,
 		"dig": [Rect2i(-18, -14, 11, 1), Rect2i(-21, -15, 3, 3)],
@@ -55,7 +56,7 @@ const ALL: Array[Dictionary] = [
 		"levels": {"cottage": 3, "cottage#2": 2},
 		"learned": ["militia", "brewing"]},
 	{"name": "Two allies", "does": "The best gear, and every boss to fight.",
-		"day": 40, "level": 30, "money": 15000, "ore": 15, "reverie": 160, "slain": 430, "potions": 3, "beaten": ["king"],
+		"day": 40, "level": 30, "trap_xp": 8, "money": 15000, "ore": 15, "reverie": 160, "slain": 430, "potions": 3, "beaten": ["king"],
 		"gear": ["greataxe", "spiked_shield", "plate"], "sharpened": {"greataxe": 2, "axe": 4, "plate": 2, "spiked_shield": 1},
 		"allies": ["maelis"], "training": 5, "pieces": 2,
 		"dig": [Rect2i(9, -11, 11, 1), Rect2i(20, -12, 3, 3)],
@@ -63,15 +64,16 @@ const ALL: Array[Dictionary] = [
 		"levels": {"tavern": 3, "blacksmith": 3, "cottage#2": 3},
 		"learned": ["shrine", "lofts"]},
 	{"name": "The second level", "does": "The Hollow King has fallen, and stairs lead down to goblins, orcs and kobolds.",
-		"day": 42, "level": 31, "money": 15000, "ore": 15, "reverie": 160, "slain": 450, "potions": 3,
+		"day": 42, "level": 31, "trap_xp": 8, "money": 15000, "ore": 15, "reverie": 160, "slain": 450, "potions": 3,
 		"sharpened": {"greataxe": 3, "plate": 3}, "training": 5, "pieces": 2,
 		"place": {Vector2i(-2, -7): "stairs_down"},
 		"dig_below": [Rect2i(-2, -11, 1, 4), Rect2i(-5, -15, 7, 4), Rect2i(2, -13, 9, 1), Rect2i(11, -15, 4, 4)],
-		"place_below": {Vector2i(-4, -13): "goblin", Vector2i(0, -13): "kobold", Vector2i(6, -13): "door", Vector2i(12, -14): "goblin_archer", Vector2i(13, -12): "orc", Vector2i(-2, -15): "chest", Vector2i(14, -15): "chest"}},
-	{"name": "Three allies", "does": "Level 50, with a full company.",
-		"day": 65, "level": 50, "money": 30000, "ore": 25, "reverie": 250, "slain": 800, "potions": 3,
+		"place_below": {Vector2i(-4, -13): "goblin", Vector2i(0, -13): "kobold", Vector2i(6, -13): "door", Vector2i(12, -14): "goblin_archer", Vector2i(13, -12): "orc", Vector2i(-2, -15): "chest", Vector2i(14, -15): "chest", Vector2i(-2, -10): "jaws", Vector2i(9, -13): "jaws"}},
+	{"name": "Three allies", "does": "Level 50, with a full company, and every kind of trap to try.",
+		"day": 65, "level": 50, "trap_xp": 14, "goblin_wins": 4, "money": 30000, "ore": 25, "reverie": 250, "slain": 800, "potions": 3,
 		"sharpened": {"greataxe": 4, "plate": 4, "spiked_shield": 3},
-		"allies": ["wren"], "training": 8, "pieces": 3},
+		"allies": ["wren"], "training": 8, "pieces": 3,
+		"place_below": {Vector2i(-4, -15): "rockfall", Vector2i(1, -15): "gas", Vector2i(3, -13): "spikes", Vector2i(5, -13): "flames", Vector2i(11, -13): "acid", Vector2i(14, -13): "lightning"}},
 ]
 
 
@@ -125,6 +127,9 @@ static func begin(number: int) -> void:
 	for what: String in ["day", "level", "money", "reverie", "slain"]:
 		Game.set(what, last[what])
 	Game.ore = last.get("ore", 0)
+	Game.trap_xp = last.get("trap_xp", 0)
+	Game.goblin_wins = last.get("goblin_wins", 0)
+	Game.unlock(Traps.brought_by(Game.goblin_wins))
 	for kind: String in Game.layout.things.values():
 		if DungeonLayout.MONSTERS.has(kind) and (not DungeonLayout.is_boss(kind) or kind in Game.bosses_beaten):
 			for id: String in DungeonLayout.MONSTERS[kind].drops: # As if he had sacrificed one of each.

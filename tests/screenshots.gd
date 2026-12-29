@@ -1,6 +1,6 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
-## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, lord, edric, title, valley, mines, mines_boss, hoard, hoard_boss, load, save, pause, start, intro, dream, dream_monsters, dream_bosses, dream_bosses_open, dream_special, news, news_later, morning, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, sites, raising, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
+## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, lord, edric, title, valley, mines, mines_boss, hoard, hoard_boss, load, save, pause, start, intro, dream, dream_monsters, dream_bosses, dream_bosses_open, dream_special, dream_traps, traps, traps_off, traps_skill, news, news_later, morning, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, sites, raising, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
 ## and the inside of each building: blacksmith, forge, making, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight.
 ## drops, found, looting, altar, pack, iron_armor (worn), shop and vault show things being moved, and altar_room where the altar stands
 
@@ -35,6 +35,18 @@ func _run(out: String, screen: String) -> void:
 		Game.layout.place("captain" if screen == "drops" else screen, Vector2i(15, 5) + off)
 	if screen in LOWER:
 		_dig_lower(off)
+	if screen in ["dream_traps", "traps", "traps_off"]:
+		for x in range(8, 23):
+			for y in [12, 13]:
+				Game.layout.dig(Vector2i(x, y) + off)
+		for tile in Game.layout.things.keys():
+			if tile.y - off.y in [11, 12, 13]:
+				Game.layout.things.erase(tile)
+		for i in Traps.ALL.size():
+			Game.layout.things[Vector2i(13 + i % 4, 11 + i / 4) + off] = Traps.ALL.keys()[i]
+		Game.unlock(Valley.SECOND_NIGHT + Valley.SECOND_LEVEL + Traps.brought_by(2))
+	if screen.begins_with("traps"):
+		Game.trap_xp = 14
 	Game.level = 2
 	Game.xp = 25
 	Game.money = 13460
@@ -100,7 +112,7 @@ func _run(out: String, screen: String) -> void:
 			Game.laura_up = screen == "laura_up"
 		Game.inside = {"laura": "house", "laura_up": "house", "laura_close": "house", "forge": "blacksmith", "making": "blacksmith", "talk": "tavern", "keeper": "tavern", "roster": "guild", "shop": "store", "vault": "treasury", "savings": "bank"}.get(screen, screen)
 		screen = {"forge": "forge", "making": "making", "talk": "talk", "keeper": "keeper", "laura_close": "laura_close", "roster": "roster", "shop": "shop", "vault": "vault", "savings": "savings"}.get(screen, "interior")
-	var scene: String = {"mines": "iron_mines", "mines_boss": "iron_mines", "hoard": "bone_hoard", "hoard_boss": "bone_hoard", "valley": "town", "making": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "news": "dream", "news_later": "dream", "morning": "town", "dream_bosses_open": "dream", "dream_special": "dream", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "drops": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
+	var scene: String = {"mines": "iron_mines", "mines_boss": "iron_mines", "hoard": "bone_hoard", "hoard_boss": "bone_hoard", "valley": "town", "making": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "news": "dream", "news_later": "dream", "morning": "town", "dream_bosses_open": "dream", "dream_special": "dream", "dream_traps": "dream", "traps": "crawl", "traps_off": "crawl", "traps_skill": "crawl", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "drops": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
 	scene = LOWER.get(screen, scene)
 	if screen.begins_with("lower"):
 		Game.dungeon_level = 2
@@ -181,6 +193,33 @@ func _run(out: String, screen: String) -> void:
 			s._show_counts()
 			s._panel._show_name(s._panel.tabs[DreamPanel.SPECIAL] if screen == "dream_special" else s._panel.buttons[s.tool])
 			await _frames(5)
+		"dream_traps":
+			s.choose_tool("spikes")
+			s._show_counts()
+			s._zoom_by(0.6)
+			await _frames(5)
+		"traps", "traps_off":
+			s.hero.max_hitpoints = 999
+			s.hero.hitpoints = 999
+			await _stand(DungeonView.tile_center(Vector2i(15, 12) + off) + Vector3(-2, 0, 1.6))
+			for t: Trap in s.traps:
+				if not t.found:
+					t.find(true)
+			if screen == "traps_off":
+				for t: Trap in s.traps:
+					t._works.visible = true
+					if t.kind == "rockfall":
+						t._drop_rocks()
+					if t.kind != "lightning":
+						t._go_off()
+				await _seconds(0.75)
+				s.traps[7]._go_off()
+				await _seconds(0.08)
+		"traps_skill":
+			Game.sheet.open("Skills")
+			await _seconds(0.3)
+			Game.sheet._pages.Skills.scroll_vertical = 330
+			await _frames(3)
 		"zoo":
 			s.hero.max_hitpoints = 9999
 			s.hero.hitpoints = 9999

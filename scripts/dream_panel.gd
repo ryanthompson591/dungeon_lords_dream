@@ -11,11 +11,12 @@ const MONSTERS := "Monsters"
 const BOSSES := "Bosses"
 const SPECIAL := "Special"
 const DIGGING := "Digging"
+const TRAPS := "Traps"
 const BUTTON := 72.0
 const ICON := 56
 const GAP := 6
 
-var categories := {MONSTERS: [], BOSSES: [], SPECIAL: [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP], DIGGING: [DIG, ERASE]} # Name -> its tools
+var categories := {MONSTERS: [], BOSSES: [], SPECIAL: [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP], DIGGING: [DIG, ERASE], TRAPS: Traps.ALL.keys()} # Name -> its tools
 var tabs := {} # Category -> Button
 var buttons := {} # Tool -> Button
 var open_category := ""
@@ -128,6 +129,10 @@ func _picture(tool: String) -> Control:
 			return ModelIcon.make(door, ICON, Vector3(0.35, 0.25, 1), Rect2(0, 1.4, 0, 3.6))
 		DungeonLayout.STAIRS_DOWN: return ModelIcon.make(load("res://assets/props/stairs_down.glb").instantiate(), ICON, Vector3(0.1, 1.9, 1), Rect2(0, -0.2, 0, 2.6))
 		DungeonLayout.STAIRS_UP: return ModelIcon.make(load("res://assets/props/stairs_up.glb").instantiate(), ICON, Vector3(0.4, 0.5, 1), Rect2(0, 0.95, 0, 3.1))
+	if Traps.is_trap(tool):
+		var trap := Trap.new()
+		trap.setup(tool, 1, true)
+		return ModelIcon.make(trap, ICON, Vector3(0.35, 0.95, 1), Rect2(0, 0.25, 0, 3.1))
 	var it: Dictionary = DungeonLayout.MONSTERS[tool]
 	var back := Control.new()
 	back.custom_minimum_size = Vector2.ONE * ICON
@@ -151,7 +156,7 @@ func name_of(tool: String) -> String:
 		DungeonLayout.DOOR: return "Door"
 		DungeonLayout.STAIRS_DOWN: return "Stairs down"
 		DungeonLayout.STAIRS_UP: return "Stairs up"
-	return DungeonLayout.MONSTERS[tool].name
+	return Traps.ALL[tool].name if Traps.is_trap(tool) else DungeonLayout.MONSTERS[tool].name
 
 
 ## Marks what can't be paid for, and greys out what he can't dream of yet.

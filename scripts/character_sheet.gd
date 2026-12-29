@@ -216,7 +216,9 @@ func _skill_row(id: String) -> Control:
 		words.add_child(_line(it.does[now - 1], 17, Ui.PARCHMENT))
 	elif it.has("start"):
 		words.add_child(_line(it.start, 17, Color("9a93b5")))
-	if now < Skills.MOST_RANK:
+	if now < Skills.MOST_RANK and Skills.is_from_traps(id):
+		words.add_child(_line("Taught by traps %d of %d: %s" % [Game.trap_xp, it.at[now], it.does[now]], 17, Color("9a93b5")))
+	elif now < Skills.MOST_RANK:
 		words.add_child(_line("At level %d: %s" % [it.at[now], it.does[now]], 17, Color("9a93b5")))
 	return row
 

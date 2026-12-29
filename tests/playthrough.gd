@@ -71,6 +71,7 @@ func _run(mode: String) -> void:
 		"newfoes": await _duels(NEW_FOES)
 		"skills": await _skills()
 		"stairs": await _stairs()
+		"traps": await _traps()
 		"lower_fights": await _lower_fights()
 		"gifted": await _compare_gifted()
 		"people": await _people()
@@ -1798,6 +1799,135 @@ func _stairs() -> void:
 	Game.sleep()
 	await _scene("Dream")
 	_expect(Game.today.slain.is_empty() and Game.today.dropped.is_empty(), "sleep brings everything back")
+
+
+## One trap after another along a tunnel: hurt by them, learning, disarming, and what they do to others.
+func _traps() -> void:
+	# In the dream.
+	Game._reset()
+	Game.unlock(Valley.SECOND_NIGHT)
+	Game.reverie = 60
+	for y in range(8, 17):
+		Game.layout.dig(_at(15, y))
+	Game.layout.place("skeleton", _at(15, 8))
+	Game.phase = "dream"
+	Game.save_game()
+	Game.continue_game()
+	await _scene("Dream")
+	var dream = get_tree().current_scene
+	await _dream_up(KEY_5, KEY_1, _at(15, 13))
+	_expect(Game.layout.things.get(_at(15, 13), "") == "darts" and Game.reverie == 57, "a dart trap is placed with the keys")
+	await _dream_up(KEY_5, KEY_6, _at(15, 12))
+	_expect(not Game.layout.things.has(_at(15, 12)) and "3 more goblin levels" in dream._hint.text and "Flame trap" in dream._hint.text, "flames are locked: %s" % dream._hint.text)
+	# Every kind hurts him once, and teaches him.
+	for kind: String in Traps.ALL:
+		var hero: Hero = await _trapped([kind])
+		var crawl = get_tree().current_scene
+		var trap: Trap = crawl.traps[0]
+		await _walk(DungeonView.tile_center(_at(15, 14)))
+		_expect(not trap.found and hero.hitpoints == hero.max_hitpoints and crawl._trap_in_reach() == null, "%s: he doesn't find it" % kind)
+		await _walk(trap.position + Vector3(0, 0, 0.7))
+		await _seconds(0.7)
+		var lost := hero.max_hitpoints - hero.hitpoints
+		_expect(absi(lost - trap.damage) <= trap.burns + 1 and Game.trap_xp == trap.about.tier, "%s hurts him for %d, and teaches him %d" % [kind, lost, Game.trap_xp])
+		if kind == "jaws":
+			var here := hero.position
+			_steer(Vector3.FORWARD)
+			await _seconds(0.3)
+			_expect(hero.position.distance_to(here) < 0.05, "and it holds him")
+			await _seconds(1.2)
+			_expect(hero.position.distance_to(here) > 0.5, "for a while")
+			_steer(Vector3.ZERO)
+		if trap.about.has("lasts"):
+			await _seconds(0.6)
+			_expect(hero.max_hitpoints - hero.hitpoints > lost, "standing in it goes on hurting")
+			await _walk(DungeonView.tile_center(_at(15, 15)))
+			var now := hero.hitpoints
+			await _seconds(trap.about.lasts)
+			_expect(hero.hitpoints == now, "and stepping out of it helps")
+		_expect(Game.trap_xp == trap.about.tier and trap.state == Trap.State.DONE and Game.today.traps.size() == 1, "it teaches him once, and is done for the day")
+		await _walk(trap.position)
+		await _seconds(0.5)
+		_expect(Game.trap_xp == trap.about.tier, "stepping on it again does nothing")
+	# Rolling over one.
+	var roller: Hero = await _trapped(["spikes"])
+	await _walk(DungeonView.tile_center(_at(15, 13)) + Vector3(0, 0, 1.2))
+	_steer(Vector3.FORWARD)
+	await _tap(KEY_SPACE)
+	await _seconds(0.6)
+	_steer(Vector3.ZERO)
+	_expect(roller.hitpoints == roller.max_hitpoints and get_tree().current_scene.traps[0].state == Trap.State.DONE and Game.trap_xp == 0, "he can roll over a trap unhurt, and learns nothing")
+	# Edging past one.
+	roller = await _trapped(["acid"])
+	for spot: Vector3 in [Vector3(1.1, 0, 2.5), Vector3(1.1, 0, -2.5)]:
+		await _walk(DungeonView.tile_center(_at(15, 13)) + spot)
+	_expect(get_tree().current_scene.traps[0].is_armed() and roller.position.z < DungeonView.tile_center(_at(15, 13)).z - 1.5, "there is room to edge past one")
+	# Disarming.
+	roller = await _trapped(["darts", "spikes"], 4)
+	var place = get_tree().current_scene
+	await _walk(DungeonView.tile_center(_at(15, 13)) + Vector3(0, 0, 1.8))
+	_expect(place.traps[0].found and place._trap_in_reach() == place.traps[0], "with the skill he finds it in time")
+	await _tap(KEY_E)
+	await _seconds(1.7)
+	_expect(place.traps[0].state == Trap.State.DONE and roller.state == Hero.State.MOVE and place.chest_coins == 30 and Game.xp == 3 and roller.hitpoints == roller.max_hitpoints, "he disarms it, and it pays")
+	await _walk(DungeonView.tile_center(_at(15, 11)) + Vector3(0, 0, 1.8))
+	await _tap(KEY_E)
+	await _seconds(1.7)
+	_expect(place.traps[1].is_armed() and place.traps[1].found and not place.traps[1].can_disarm(), "but spikes are beyond him")
+	await _leave()
+	await _into_cave()
+	place = get_tree().current_scene
+	_expect(not place.traps[0].is_armed() and place.traps[1].is_armed(), "the same day, the dungeon remembers which are done")
+	# Monsters.
+	roller = await _trapped(["lightning"])
+	place = get_tree().current_scene
+	var foes: Array = get_tree().get_nodes_in_group("enemies")
+	foes[0].position = DungeonView.tile_center(_at(15, 12))
+	_hold_still(foes)
+	await _seconds(0.3)
+	_expect(place.traps[0].is_armed(), "monsters don't set one off")
+	await _walk(place.traps[0].position + Vector3(0, 0, 0.7))
+	await _seconds(0.5)
+	_expect(foes[0].health < 1000, "but lightning leaps on to them")
+	# The goblins' lessons.
+	Game._reset()
+	Game.level = 40
+	Game.gain_item("greataxe")
+	Game.unlock(Valley.SECOND_LEVEL)
+	for y in range(10, 17):
+		Game.layout.dig(_at(15, y))
+	Game.dungeon.place(1, "stairs_down", _at(15, 10))
+	for y in range(5, 10):
+		Game.dungeon.level(2).dig(_at(15, y))
+	for y in [5, 6, 7, 8]:
+		Game.dungeon.place(2, "goblin", _at(15, y))
+	Game.dungeon_level = 2
+	Game.came_by = _at(15, 10)
+	Game.phase = "crawl"
+	get_tree().change_scene_to_file("res://scenes/crawl.tscn")
+	await _scene("Crawl")
+	for m: Monster in get_tree().get_nodes_in_group("enemies"):
+		_expect(Game.goblin_wins == 0, "not beaten yet")
+		m.take_hit(Vector3.ZERO, 99999, 0.0)
+	await _frames(3)
+	_expect(Game.goblin_wins == 1 and Game.is_unlocked("spikes") and "Spike trap".to_lower() in get_tree().current_scene._hud._message.text, "clearing the second level brings new traps")
+
+
+## In the crawl, with traps every other tile from (15, 13) on and a sleeping skeleton at the end.
+func _trapped(kinds: Array, trap_xp := 0) -> Hero:
+	Game._reset()
+	Game.trap_xp = trap_xp
+	Game.level = 12
+	for y in range(6, 17):
+		Game.layout.dig(_at(15, y))
+	for i in kinds.size():
+		Game.layout.place(kinds[i], _at(15, 13 - i * 2))
+	Game.layout.place("skeleton", _at(15, 6))
+	Game.phase = "crawl"
+	get_tree().change_scene_to_file("res://scenes/crawl.tscn")
+	await _frames(3)
+	await _scene("Crawl")
+	return get_tree().current_scene.hero
 
 
 ## Waits until he has come to another level of the dungeon.
