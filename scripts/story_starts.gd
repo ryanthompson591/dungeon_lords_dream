@@ -17,22 +17,24 @@ const ALL: Array[Dictionary] = [
 		"build": {"cottage": Vector2i(-6, 2), "house": Vector2i(1, -1)}},
 	{"name": "The path south opens", "does": "Ready to walk to the burning town.",
 		"day": 7, "level": 5, "money": 1800, "reverie": 25, "slain": 34, "potions": 3,
-		"gear": ["round_shield", "leather", "lucky_coin"], "sharpened": {"sword": 1}, "skills": {"roll": 1, "whirl": 1, "block": 1},
+		"gear": ["leather", "lucky_coin"], "skills": {"roll": 1, "whirl": 1},
 		"place": {Vector2i(-2, -13): "mage", Vector2i(2, -13): "skeleton", Vector2i(0, -10): "door"},
 		"roads": [Rect2i(-4, 2, 1, 7)],
-		"build": {"cottage": Vector2i(-3, 4), "blacksmith": Vector2i(2, 2), "tavern": Vector2i(-3, 2), "store": Vector2i(-1, 2)},
-		"learned": ["paving", "signposts"]},
-	{"name": "Laura is home", "does": "The burning town is beaten. Build an inn, and place a boss.",
+		"build": {"cottage": Vector2i(-3, 4)},
+		"learned": ["paving"]},
+	{"name": "Laura is home", "does": "The burning town is beaten. Build an inn, and beat a boss in your own dungeon.",
 		"day": 11, "level": 8, "money": 2600, "reverie": 90, "slain": 70, "potions": 3, "beaten": ["cinderbone"], "won": ["burning_town"],
-		"gear": ["axe", "knight_shield", "chain"], "sharpened": {"axe": 1}, "skills": {"roll": 2, "whirl": 2, "block": 2},
+		"gear": ["round_shield", "axe", "knight_shield", "chain"], "skills": {"roll": 2, "whirl": 2, "block": 2},
 		"dig": [Rect2i(0, -20, 1, 6), Rect2i(-3, -23, 7, 3)],
 		"place": {Vector2i(0, -17): "boneling", Vector2i(-2, -22): "mage", Vector2i(3, -23): "chest"},
-		"build": {"cottage": Vector2i(-3, 6), "church": Vector2i(-3, -1), "bank": Vector2i(3, -1), "treasury": Vector2i(-6, 7)},
+		"build": {"tavern": Vector2i(-3, 2), "store": Vector2i(-1, 2), "cottage": Vector2i(-3, 6), "church": Vector2i(-3, -1), "bank": Vector2i(3, -1), "treasury": Vector2i(-6, 7)},
 		"levels": {"cottage": 2},
-		"learned": ["forge"]},
+		"learned": ["signposts"]},
 	{"name": "The iron mines", "does": "Edric has come, and the valley has a quest for you.",
 		"day": 13, "level": 9, "money": 3200, "reverie": 60, "slain": 85, "potions": 3, "own_boss": true,
-		"skills": {"roll": 3, "whirl": 2, "block": 2},
+		"sharpened": {"axe": 1}, "skills": {"roll": 3, "whirl": 2, "block": 2},
+		"build": {"blacksmith": Vector2i(2, 2)},
+		"learned": ["forge"],
 		"place": {Vector2i(0, -22): "cinderbone"}},
 	{"name": "The guild is open", "does": "The lord has come and gone. Recruit a first ally.",
 		"day": 15, "level": 10, "money": 4000, "ore": 5, "reverie": 60, "slain": 105, "potions": 3, "beaten": ["captain", "bone_king"], "won": ["iron_mines", "bone_hoard"], "lord": true,
@@ -127,6 +129,7 @@ static func begin(number: int) -> void:
 	Game.saw_fire = Game.burning_town_is_beaten()
 	Game.laura_home = Game.saw_fire
 	Game.town.laura_saved = Game.laura_home
+	Game.town.smith_came = Game.met_edric
 	Game.laura_up = Game.town.lord_visited
 	Game.town.settle(Game.town.places().size())
 	Game.town.unlock()

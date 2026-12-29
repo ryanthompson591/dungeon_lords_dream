@@ -847,6 +847,11 @@ func _people() -> void:
 	town.start_building()
 	town.stop_building()
 	await _frames(2)
+	_expect(not Game.town.unlocked.has("tavern") and not town._banner.visible, "but no tavern before the burning town is beaten")
+	Game.town.laura_saved = true
+	town.start_building()
+	town.stop_building()
+	await _frames(2)
 	_expect(Game.town.unlocked.has("tavern") and town._banner.visible, "the tavern unlocks, with an announcement")
 	town.start_building()
 	_expect("tavern" in town._panel.tools(), "the tavern is in the build panel now")
@@ -870,6 +875,29 @@ func _people() -> void:
 	await _tap(KEY_1)
 	_expect(town.tool == "road" and town._panel.after("fountain", -1) in TownLayout.BUILDINGS and town._panel.after("erase", 1) == "road", "keys and shoulder buttons go through both tabs")
 	town.stop_building()
+
+	# Builders go to whatever is being built, and back to their old ways when it is done.
+	Game.town.raise("blacksmith")
+	town._show_town()
+	var sent: Dictionary = Game.town.builders_at_work()
+	_expect(sent.size() == 2, "both builders have work")
+	for id: int in sent:
+		var b: Villager = town._crowd._walkers[id]
+		for i in 6000:
+			if b.at_site():
+				break
+			b._process(0.05)
+		_expect(b.at_site() and b._hammer.visible, "%s walks to the building site, hammer in hand" % b.person.name)
+		b._build(0.05)
+		_expect(b._anim.current_animation == "1H_Melee_Attack_Chop", "and works")
+	_expect(town._crowd.site_line(Game.town.builders()[0]) == SmallTalk.BUILDING_HINT, "a builder at work gives the hint first")
+	town._show_town()
+	_expect(sent.keys().all(func(id: int): return town._crowd._walkers[id].at_site()), "building something else doesn't send them away")
+	Game.town.finish_all()
+	town._show_town()
+	_expect(sent.keys().all(func(id: int): return town._crowd._walkers[id].site.is_empty() and not town._crowd._walkers[id]._hammer.visible), "they stop when it is finished")
+	for id: int in sent: # Back on the road, as the walk from the site to it would count as straying below.
+		town._crowd._walkers[id].position = town._crowd._start()
 
 	# Twenty minutes of village life, as fast as it will go.
 	town.hero.position = TownLand.CAVE + Vector3(0, 0, 4)
@@ -1477,7 +1505,7 @@ func _burning() -> void:
 	await _cursor_to(_at(15, 10))
 	await _tap(KEY_SPACE)
 	_expect("cinderbone" in Game.layout.things.values(), "now it can be placed")
-	_expect(Game.is_unlocked("boneling") and not Game.is_unlocked("captain") and not Game.is_unlocked("warrior"), "and so can the bonelings from there, but nothing he hasn't met")
+	_expect(Game.is_unlocked("boneling") and Game.is_unlocked("warrior") and not Game.is_unlocked("captain") and not Game.is_unlocked("burster"), "and so can the bonelings and warriors from there, but nothing he hasn't met")
 	Game.enter_dungeon()
 	await _scene("Crawl")
 	_expect(get_tree().get_nodes_in_group("enemies").any(func(m): return m is Cinderbone), "it waits in his own dungeon")
@@ -1597,7 +1625,7 @@ func _lord() -> void:
 	await _watch(10)
 	await _scene("Town")
 	var town = get_tree().current_scene
-	_expect(Game.town.unlocked.has("guild") and town._banner.visible and Game.is_unlocked("warrior") and Game.is_unlocked("king"), "then the guild unlocks, with an announcement, and so do more monsters")
+	_expect(Game.town.unlocked.has("guild") and town._banner.visible and Game.is_unlocked("burster") and Game.is_unlocked("king"), "then the guild unlocks, with an announcement, and so do more monsters")
 	_expect(Game.laura_up, "and Laura is up")
 	Game.continue_game()
 	await _scene("Town")
@@ -1629,6 +1657,7 @@ func _edric() -> void:
 	await _watch(9)
 	await _scene("Town")
 	_expect(Game.met_edric and Game.load_game() and Game.met_edric, "he is back in town, and it is remembered")
+	_expect("cottage" in TownTech.missing("blacksmith", Game.town), "and a blacksmith needs only a cottage now")
 	Game.enter_dungeon()
 	await _scene("Crawl")
 	Game.return_with_money(0)

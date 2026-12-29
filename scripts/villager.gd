@@ -12,12 +12,15 @@ const PATIENCE := 4.0 # Seconds they stand and look before going on their way.
 const FORGET := 9.0 # How far away the hero goes before they will speak to him again.
 const SIDE := 0.7 # They keep to the right side of the road.
 const CURIOSITY := 0.6 # How often they stop at a decoration they pass.
+const BLOW := 1.5 # Seconds from one blow of a builder's hammer to the next.
+const REST := 2.6 # And how long they look at it after three.
 const HEAD := 3.35 # Where speech comes from.
 
 var person: Dictionary
 var crowd: TownCrowd
 var indoors := true
 var stop := {} # The decoration they are heading for or busy with. See TownCrowd.stop_beside.
+var site := {} # Where a builder works today: "at", and which way to "look". See TownCrowd.
 
 var _path: Array[Vector3] = []
 var _errands := 0 # Places still to visit before going home.
@@ -28,6 +31,8 @@ var _wait := 0.0
 var _looked := 0.0
 var _spoken := false
 var _last_stop := Vector2i(-1, -1)
+var _clock := 0.0 # Seconds of hammering, counted over and over.
+var _hammer: Node3D
 var _model: Node3D
 var _anim: AnimationPlayer
 var _name := Label3D.new()
@@ -62,7 +67,7 @@ func begin(outside: bool, seconds: float) -> void:
 func _process(delta: float) -> void:
 	if indoors:
 		_wait -= delta
-		if _wait <= 0.0:
+		if _wait <= 0.0 or not site.is_empty():
 			_come_out()
 		return
 	_out_for += delta
@@ -81,6 +86,9 @@ func _process(delta: float) -> void:
 		_turn(to_hero, delta)
 		_play("Idle")
 		return
+	if at_site():
+		_build(delta)
+		return
 	if _wait > 0.0:
 		_wait -= delta
 		return
@@ -95,6 +103,8 @@ func _process(delta: float) -> void:
 			_use_stop()
 		elif _going_home and _path.is_empty():
 			_go_in()
+		elif not site.is_empty():
+			pass
 		elif _look_around():
 			pass
 		elif _path.is_empty():
@@ -115,6 +125,9 @@ func show_name(on: bool) -> void:
 func rethink() -> void:
 	_path.clear()
 	_going_home = false
+	if not site.is_empty():
+		_wait = 0.0
+	_hold_hammer()
 	if _busy:
 		_model.position = Vector3.ZERO
 		_play("Idle")
@@ -129,7 +142,7 @@ func can_speak() -> bool:
 
 func speak(layer: Node) -> void:
 	_spoken = true
-	SpeechBubble.say(layer, self, SmallTalk.line(person, stop.kind if _busy else ""), HEAD)
+	SpeechBubble.say(layer, self, crowd.site_line(person) if at_site() else SmallTalk.line(person, stop.kind if _busy else ""), HEAD)
 
 
 # --- Coming and going --------------------------------------------------------
@@ -156,8 +169,11 @@ func _go_in() -> void:
 	_wait = _out_for * (1.0 / TIME_OUT - 1.0) * randf_range(0.85, 1.15)
 
 
-## Picks somewhere to go: a few places first, and then home.
+## Picks somewhere to go: to work if there is any, or else a few places first, and then home.
 func _choose() -> void:
+	if not site.is_empty():
+		_path = crowd.way_to_spot(position, site.at, SIDE)
+		return
 	if _errands <= 0 and crowd.has_door(person.home):
 		var door := crowd.door(person.home)
 		_path = crowd.way(position, door[0], SIDE)
@@ -168,6 +184,38 @@ func _choose() -> void:
 	if _path.is_empty():
 		_wait = randf_range(2.0, 5.0)
 		_errands -= 1
+
+
+# --- Building ----------------------------------------------------------------
+
+func at_site() -> bool:
+	return not site.is_empty() and not indoors and Hero._flat(site.at - position).length() < 0.1
+
+
+## Three blows, then a look at the result.
+func _build(delta: float) -> void:
+	_turn(site.look, delta)
+	var before := _clock
+	_clock = fmod(_clock + delta, BLOW * 3 + REST)
+	if _clock >= BLOW * 3:
+		_play("Idle")
+		return
+	if before > _clock or floori(before / BLOW) != floori(_clock / BLOW) or before == 0.0:
+		_anim.play("1H_Melee_Attack_Chop", 0.15, 0.8)
+	elif fmod(before, BLOW) < BLOW / 2 and fmod(_clock, BLOW) >= BLOW / 2:
+		var at: Vector3 = position + site.look * 0.8 + Vector3.UP * 1.1
+		Fx.burst(crowd, at, Color("d9c7a0"), 6, 2.4, 0.06)
+		if position.distance_to(crowd.hero.position) < 12.0:
+			Sfx.play_at("hammer", at, -12.0)
+
+
+## Builders carry a hammer while there is work for them.
+func _hold_hammer() -> void:
+	if _hammer == null and _model and not site.is_empty():
+		_hammer = load("res://assets/weapons/smith_hammer.glb").instantiate()
+		_model.find_child("handslot_r", true, false).add_child(_hammer)
+	if _hammer:
+		_hammer.visible = not site.is_empty()
 
 
 # --- Decorations -------------------------------------------------------------
@@ -242,12 +290,14 @@ func _leave_stop() -> void:
 func _dress() -> void:
 	if _model:
 		_anim.active = true
+		_hold_hammer()
 		return
 	_model = Townsfolk.make_model(person)
 	add_child(_model)
 	_anim = _model.find_child("AnimationPlayer", true, false)
 	Fx.loop(_anim, ["Idle", "Walking_A", "Sit_Chair_Idle"])
 	_play("Idle")
+	_hold_hammer()
 
 
 func _turn(to: Vector3, delta: float) -> void:

@@ -6,26 +6,29 @@ class_name TownTech
 ##   waits_for: for a step that a cutscene unlocks, what the town must have seen. story: how to get there.
 ##   people: residents needed.   at: column and row on the town screen.
 
+const SOUTH_FIRST := "Needs the burning town beaten. The path south opens at level 5, once you have a house."
+
+## At first there are only the cottage and the house. The rest waits for the burning town or for a later cutscene.
 const ALL := {
 	"cottage": {"after": "", "people": 0, "at": Vector2i(0, 0)},
 	"paving": {"name": "Paved roads", "after": "cottage", "cost": 600, "people": 2, "at": Vector2i(1, 0), "does": "You move 30% faster on roads."},
 	"masonry": {"name": "Masonry", "after": "paving", "cost": 1600, "people": 6, "at": Vector2i(2, 0), "does": "Buildings cost 15% less."},
 	"lofts": {"name": "Lofts", "after": "masonry", "cost": 2600, "people": 12, "at": Vector2i(3, 0), "does": "Room for 2 more people in every cottage."},
-	"tavern": {"after": "cottage", "people": 2, "at": Vector2i(1, 1)},
+	"tavern": {"after": "cottage", "people": 2, "waits_for": "laura_saved", "story": SOUTH_FIRST, "at": Vector2i(1, 1)},
 	"signposts": {"name": "Signposts", "after": "tavern", "cost": 500, "people": 4, "at": Vector2i(2, 1), "does": "2 more people arrive each night."},
 	"market": {"name": "Market day", "after": "signposts", "cost": 1400, "people": 6, "at": Vector2i(3, 1), "does": "Everyone pays twice the tax."},
 	"brewing": {"name": "Strong brews", "after": "market", "cost": 2400, "people": 12, "at": Vector2i(4, 1), "does": "Potions heal 25 more."},
-	"store": {"after": "", "people": 3, "at": Vector2i(0, 2)},
-	"bank": {"after": "cottage", "people": 4, "at": Vector2i(1, 2)},
-	"inn": {"after": "", "people": 0, "waits_for": "laura_saved", "story": "Needs the burning town beaten. The path south opens at level 5, once you have a house.", "at": Vector2i(2, 2)},
+	"store": {"after": "", "people": 3, "waits_for": "laura_saved", "story": SOUTH_FIRST, "at": Vector2i(0, 2)},
+	"bank": {"after": "cottage", "people": 4, "waits_for": "laura_saved", "story": SOUTH_FIRST, "at": Vector2i(1, 2)},
+	"inn": {"after": "", "people": 0, "waits_for": "laura_saved", "story": SOUTH_FIRST, "at": Vector2i(2, 2)},
 	"guild": {"after": "inn", "people": 0, "waits_for": "lord_visited", "story": "Needs the Bone King's Hoard won, an open inn and a boss in your dungeon. Then sleep.", "at": Vector2i(3, 2)},
-	"blacksmith": {"after": "cottage", "people": 3, "at": Vector2i(1, 3)},
+	"blacksmith": {"after": "cottage", "people": 0, "waits_for": "smith_came", "story": "Needs a smith. Beat a boss in your own dungeon, and one will come.", "at": Vector2i(1, 3)},
 	"forge": {"name": "Hotter forge", "after": "blacksmith", "cost": 900, "people": 4, "at": Vector2i(2, 3), "does": "The blacksmith can improve gear one level further."},
 	"militia": {"name": "Training yard", "after": "forge", "cost": 1800, "people": 8, "at": Vector2i(3, 3), "does": "+20 hitpoints."},
 	"shrine": {"name": "Dream shrine", "after": "militia", "cost": 3000, "people": 14, "at": Vector2i(4, 3), "does": "+10 Reverie every night."},
 	"house": {"after": "", "people": 0, "at": Vector2i(0, 4)},
-	"treasury": {"after": "", "people": 4, "at": Vector2i(2, 4)},
-	"church": {"after": "house", "people": 6, "at": Vector2i(1, 4)},
+	"treasury": {"after": "", "people": 4, "waits_for": "laura_saved", "story": SOUTH_FIRST, "at": Vector2i(2, 4)},
+	"church": {"after": "house", "people": 6, "waits_for": "laura_saved", "story": SOUTH_FIRST, "at": Vector2i(1, 4)},
 }
 
 
