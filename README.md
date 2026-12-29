@@ -175,6 +175,9 @@ godot --headless res://tests/rules.tscn
 godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights
 ```
 
+On rare occasions a playthrough dies with "crashed with signal 11" in a thread that isn't the main one. That is the engine's sound
+mixer, which can't always keep up with frames as short as `--fixed-fps` makes them. It hasn't been seen at normal speed. Run it again.
+
 ## Art
 
 The Dreamer, townsfolk, monsters, tunnels, props, town buildings, trees and rocks are sculpted by the scripts in `tools/art`
