@@ -105,7 +105,9 @@ building a level, and it stays open meanwhile:
 | 2 | and a journeyman | 3 minor, 1 major | 3 times, shields twice |
 | 3 | an apprentice and a master | 8 minor, 4 major, 3 mana | 5 times, shields 3 times |
 
-Every open building can be entered (E at its door). The blacksmith upgrades weapons, shields and armor, and buys them.
+Every open building can be entered (E at its door). The blacksmith upgrades and buys any weapon, shield or armor the hero wears,
+carries or keeps in the treasury, and what his allies have on. He always has ordinary weapons for sale, bows and staffs too, better ones
+at each level, and forges stronger iron ones from ore.
 The tavern has adventurers to meet, each with a story told a part a day, or sooner over a drink. You can sleep in your
 own house or at the inn. At the adventurers guild he recruits allies.
 
@@ -120,8 +122,8 @@ Beaten monsters sometimes drop a piece of their gear, and bosses always do: see 
 `Game.drop_chance`. He picks it up by walking over it. Only what the dungeon knows can turn up in its chests, and it learns
 that from what he sacrifices on the altar inside the cave mouth. One click there gives a thing up for Reverie
 ("SACRIFICES" in `scripts/items.gd`). The first boss beaten there brings iron ore too. Ore is for
-the blacksmith, who buys it and uses it up on upgrades after the first and on making weapons and iron armor. What each takes is
-in `scripts/items.gd` ("MADE").
+the blacksmith, who buys it and uses it up on upgrades after the first and on forging iron weapons and armor. If he is short of it, he
+buys what the hero carries as part of the work. What each takes is in `scripts/items.gd` ("MADE").
 The general store buys anything, and keeps all of the same thing in one slot with a count. Each day a trader and the adventurers
 who live in town bring it new things, which he can buy to sacrifice, and other people buy some of what it has. The more it has of
 one thing, the faster that sells.

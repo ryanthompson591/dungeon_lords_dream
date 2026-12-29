@@ -215,9 +215,14 @@ func upgrade_ore(it: Dictionary) -> int:
 	return it.plus
 
 
+func can_upgrade(it: Dictionary) -> bool:
+	return it.plus < most_upgrades(it.id) and _why_not_pay(upgrade_cost(it), upgrade_ore(it)) == ""
+
+
 func upgrade(it: Dictionary) -> bool:
-	if it.plus >= most_upgrades(it.id) or money < upgrade_cost(it) or ore < upgrade_ore(it):
+	if not can_upgrade(it):
 		return false
+	_hand_over_ore(upgrade_ore(it) - ore)
 	money -= upgrade_cost(it)
 	ore -= upgrade_ore(it)
 	it.plus += 1
@@ -228,35 +233,76 @@ func upgrade(it: Dictionary) -> bool:
 
 ## Sells the blacksmith up to n of the ore he carries. Returns how many went.
 func sell_ore(n: int) -> int:
+	var sold := _hand_over_ore(n)
+	save_game()
+	return sold
+
+
+func _hand_over_ore(n: int) -> int:
 	var sold := 0
 	while sold < n and pack.remove("iron"):
 		found_this_run.erase("iron")
 		sold += 1
 	ore += sold
 	money += sold * Items.worth("iron")
-	save_game()
 	return sold
+
+
+## Work that takes more ore than the blacksmith has uses what the hero carries. He is paid for that first, as when he sells it.
+func _why_not_pay(cost: int, ore_needed: int) -> String:
+	var short := maxi(ore_needed - ore, 0)
+	if short > pack.count("iron"):
+		return "Needs %d more ore" % (short - pack.count("iron"))
+	if money + short * Items.worth("iron") < cost:
+		return "Costs %s" % Money.text(cost)
+	return ""
 
 
 ## Why the blacksmith can't make something now, or "".
 func why_not_make(id: String) -> String:
 	var made: Dictionary = Items.MADE[id]
 	if town.best_level("blacksmith") < made.level:
-		return "Needs a level %d\nblacksmith" % made.level
-	if ore < made.ore:
-		return "Needs %d more ore" % (made.ore - ore)
-	if money < made.cost:
-		return "Costs %s" % Money.text(made.cost)
-	return ""
+		return "Needs a level %d smith" % made.level
+	return _why_not_pay(made.cost, made.ore)
 
 
 ## Has the blacksmith make something. False if he can't, or if it is too heavy to carry.
 func make(id: String) -> bool:
-	if why_not_make(id) != "" or not gain_item(id):
+	if why_not_make(id) != "":
+		return false
+	var handed := _hand_over_ore(Items.MADE[id].ore - ore)
+	if not gain_item(id):
+		pack.add("iron", handed)
+		ore -= handed
+		money -= handed * Items.worth("iron")
 		return false
 	found_this_run.erase(id)
 	ore -= Items.MADE[id].ore
 	money -= Items.MADE[id].cost
+	save_game()
+	return true
+
+
+## The weapons the blacksmith always has ready, cheapest first. How good they get depends on his level: see why_not_buy.
+func smith_sells() -> Array:
+	var out := Items.ALL.keys().filter(func(id: String): return Items.ALL[id].slot == "weapon" and Items.ALL[id].tier > 0 and not Items.ALL[id].has("never_sold"))
+	out.sort_custom(func(a: String, b: String): return Items.cost(a) < Items.cost(b))
+	return out
+
+
+## Why he can't buy a weapon from the blacksmith now, or "".
+func why_not_buy(id: String) -> String:
+	if town.best_level("blacksmith") < Items.ALL[id].tier:
+		return "Needs a level %d smith" % Items.ALL[id].tier
+	return "Costs %s" % Money.text(Items.cost(id)) if money < Items.cost(id) else ""
+
+
+## Buys a weapon from the blacksmith. False if he can't, or if it is too heavy to carry.
+func buy_weapon(id: String) -> bool:
+	if why_not_buy(id) != "" or not gain_item(id):
+		return false
+	found_this_run.erase(id)
+	money -= Items.cost(id)
 	save_game()
 	return true
 
@@ -269,10 +315,11 @@ func sell(it: Dictionary) -> void:
 	if not can_sell(it):
 		return
 	money += Items.worth(it.id, it.plus)
-	for i in pack.slots.size():
-		if is_same(pack.slots[i], it):
-			pack.take(i, 1)
-			break
+	for stash: Stash in [pack, treasury]:
+		for i in stash.slots.size():
+			if is_same(stash.slots[i], it):
+				stash.take(i, 1)
+				break
 	_take_from_someone(is_same.bind(it))
 	save_game()
 	gear_changed.emit()
@@ -296,6 +343,11 @@ func gear() -> Array:
 ## The same, and then what his allies have on.
 func everyones_gear() -> Array:
 	return gear() + _only_gear(allies.values().reduce(func(sum: Array, them: Dictionary): return sum + them.worn.values(), []))
+
+
+## All that, and what he has put in the treasury. The blacksmith can work on any of it.
+func all_gear() -> Array:
+	return everyones_gear() + _only_gear(treasury.slots)
 
 
 func _only_gear(stacks: Array) -> Array:

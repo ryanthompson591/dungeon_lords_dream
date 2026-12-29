@@ -329,14 +329,44 @@ func _check_smith_and_friends() -> void:
 	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
 	Game.town.buildings["blacksmith"] = TownLayout.CAMPFIRE + Vector2i(2, 0)
 	Game.pack.add("iron", 12)
-	check(Game.why_not_make("sword") == "Needs 2 more ore" and Game.sell_ore(1) == 1 and Game.sell_ore(99) == 11 and Game.ore == 12 and Game.money == 3000 and Game.pack.is_empty(), "the smith buys ore and keeps it")
+	check(Game.why_not_make("iron_sword") == "" and Game.sell_ore(1) == 1 and Game.sell_ore(99) == 11 and Game.ore == 12 and Game.money == 3000 and Game.pack.is_empty(), "the smith buys ore and keeps it")
 	check("level 2" in Game.why_not_make("iron_armor") and not Game.make("iron_armor"), "iron armor needs a better blacksmith")
 	Game.town.levels["blacksmith"] = 2
 	check(Game.make("iron_armor") and Game.worn.armor.id == "iron_armor" and Game.ore == 2 and Game.money == 1800 and Game.found_this_run.is_empty(), "and enough ore")
-	check(not Game.make("greatsword") and Game.make("sword") and Game.ore == 0 and Game.money == 1500, "what he can make depends on the ore he has left")
-	Game.ore = 2
+	check(Game.why_not_make("iron_bow") == "Needs 2 more ore" and not Game.make("iron_bow"), "what he can make depends on the ore he has left")
+	Game.pack.add("iron", 3)
+	Game.money = 200
+	check(Game.why_not_make("iron_sword") == "Costs 5 silver", "ore he carries is paid for, but may not cover the work")
+	Game.money = 250
+	check(Game.make("iron_sword") and Game.ore == 0 and Game.pack.count("iron") == 2 and Game.money == 0 and Game.owns("iron_sword"), "ore he carries goes straight into the work")
+	Game.pack.add("iron")
+	Game.money = 5000
 	Game.pack.add("idol", 99)
-	check(not Game.make("axe") and Game.ore == 2 and Game.money == 1500, "nothing is spent on what is too heavy to carry")
+	Game.pack.add("goblet", 99)
+	var bears := Game.pack.weight()
+	check(not Game.make("iron_greatsword") and not Game.make("iron_armor"), "without enough ore nothing is made")
+	Game.ore = 6
+	check(not Game.make("iron_greatsword") and Game.ore == 6 and Game.money == 5000 and Game.pack.weight() == bears, "nothing is spent on what is too heavy to carry")
+	Game.ore = 5
+	check(not Game.make("iron_greatsword") and Game.ore == 5 and Game.money == 5000 and Game.pack.count("iron") == 3, "and he keeps his ore")
+	for pair: Array in [["iron_sword", "sword"], ["iron_axe", "axe"], ["iron_greatsword", "greatsword"], ["iron_greataxe", "greataxe"], ["iron_staff", "ember_staff"]]:
+		check(Items.ALL[pair[0]].damage > Items.ALL[pair[1]].damage, "%s hits harder than %s" % pair)
+	check(Items.aid("iron_bow") > Items.aid("horn_bow"), "and so does the bow")
+	# Buying weapons, and working on what lies in the treasury.
+	Game._reset()
+	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
+	Game.town.buildings["blacksmith"] = TownLayout.CAMPFIRE + Vector2i(2, 0)
+	Game.money = 1000
+	check("yew_bow" in Game.smith_sells() and not "dagger" in Game.smith_sells() and not Game.smith_sells().any(func(id: String): return Items.MADE.has(id)), "the smith sells weapons, but iron ones have to be forged")
+	check("level 2" in Game.why_not_buy("horn_bow") and not Game.buy_weapon("horn_bow"), "better ones need a better smith")
+	check(Game.buy_weapon("yew_bow") and Game.pack.count("yew_bow") == 1 and Game.money == 550 and Game.found_this_run.is_empty(), "he buys a bow")
+	check(Game.buy_weapon("sword") and Game.worn.weapon.id == "sword" and not Game.buy_weapon("sword") and Game.money == 150, "and a sword, while he can pay")
+	Game.treasury.add("axe")
+	Game.money = 400
+	var stored: Dictionary = Game.all_gear().filter(func(it: Dictionary): return it.id == "axe")[0]
+	check(Game.upgrade(stored) and Game.treasury.slots[0].plus == 1, "what is in the treasury can be upgraded there")
+	Game.sell(stored)
+	check(Game.treasury.is_empty() and Game.money == Items.worth("axe", 1), "and sold")
 	for id: String in Items.MADE:
 		check(Items.MADE[id].cost > Items.worth(id), "making a %s to sell doesn't pay" % id)
 	var people := []
@@ -349,6 +379,7 @@ func _check_smith_and_friends() -> void:
 		var a: Dictionary = Adventurers.ALL[id]
 		check(Items.ALL.has(a.gear) and a.talks.size() == 3 and ResourceLoader.exists("res://assets/characters/%s.glb" % a.model), "%s is complete" % a.name)
 	Game.friends = {"wren": {"heard": 2, "day": 5}}
+	Game.gain_item("iron_armor")
 	Game.phase = "town"
 	Game.save_game()
 	Game._reset()
@@ -590,7 +621,7 @@ func _check_items() -> void:
 	var dropped := []
 	for kind: String in DungeonLayout.MONSTERS:
 		dropped.append_array(DungeonLayout.MONSTERS[kind].drops)
-	check(dropped.all(func(id): return Items.is_gear(id)) and Items.ALL.keys().all(func(id): return not Items.is_gear(id) or id in [Items.STARTING_WEAPON, "iron_armor"] or dropped.count(id) == 1), "every piece of gear is dropped by one kind of monster")
+	check(dropped.all(func(id): return Items.is_gear(id)) and Items.ALL.keys().all(func(id): return not Items.is_gear(id) or id == Items.STARTING_WEAPON or Items.MADE.has(id) or dropped.count(id) == 1), "every piece of gear but what the smith makes is dropped by one kind of monster")
 	var tally := {"skeleton": {}, "mage": {}, "warrior": {}, "boneling": {}, "king": {}}
 	for kind: String in tally:
 		for i in 3000:
