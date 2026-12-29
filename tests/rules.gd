@@ -207,7 +207,8 @@ func _check_builders() -> void:
 	t.finish_all()
 	t.settle()
 	check(t.people_with("journeyman").is_empty() and t.people_with("master")[0].name == who and t.work_a_day() == 4, "the journeyman becomes the master of a level 3 cottage")
-	check("highest" in t.why_not_raise("cottage", 9999) and "only one" in t.why_not_raise("house", 9999), "levels have an end")
+	check("manor" in t.why_not_raise("cottage", 9999) and "only one" in t.why_not_raise("store", 9999), "without a manor, levels end at 3")
+	_check_manor(t)
 	copy = TownLayout.from_data(JSON.parse_string(JSON.stringify(t.to_data())))
 	check(copy.level_of("cottage") == 3 and copy.people == t.people and copy.work_a_day() == 4, "levels survive saving")
 	var spent: int = t.paid["cottage"]
@@ -217,6 +218,29 @@ func _check_builders() -> void:
 	check(t.works.is_empty(), "clearing a building site ends its work")
 	for kind: String in TownLayout.BUILDINGS:
 		check(TownLayout.BUILDINGS[kind].get("work", 0) > 0, "%s takes work" % kind)
+
+
+## With a town whose cottage is at level 3, and its house a house. Leaves it as it was.
+func _check_manor(was: TownLayout) -> void:
+	var t := TownLayout.from_data(JSON.parse_string(JSON.stringify(was.to_data())))
+	check("Hollow King" in t.why_not_raise("house", 1 << 30), "the house can't become a manor before the second act")
+	t.goblins_came = true
+	t = TownLayout.from_data(JSON.parse_string(JSON.stringify(t.to_data())))
+	check(t.goblins_came and t.why_not_raise("house", 1 << 30) == "" and t.why_not_raise("house", 100) != "", "then it can, for a price")
+	t.raise("house")
+	check(t.called("house") == "Your manor" and not t.has_manor() and t.why_not_raise("cottage", 1 << 30) != "", "it brings nothing until it is finished")
+	t.finish_all()
+	check(t.has_manor() and "highest" in t.why_not_raise("house", 1 << 30), "the manor is the most a house can be")
+	for level: int in [4, 5, 6]:
+		check(t.why_not_raise("cottage", 1 << 30) == "", "with it the cottage can reach level %d" % level)
+		t.raise("cottage")
+		t.finish_all()
+		t.settle(9)
+	check(t.level_of("cottage") == 6 and "highest" in t.why_not_raise("cottage", 1 << 30), "and no further")
+	check(t.people_with("master").size() == 2 and t.people_with("builder").is_empty() and t.people_with("journeyman").is_empty(), "its builders have both become masters")
+	for kind: String in TownLayout.BUILDINGS:
+		check(ResourceLoader.exists(TownLayout.PIECES % TownLayout.at_level(kind, 6, "model", kind)), "%s has a model" % kind)
+		check(kind == "house" or TownLayout.most_levels(kind) in [1, 6], "%s has one level or six" % kind)
 
 
 func _check_potions() -> void:
@@ -750,6 +774,9 @@ func _check_saving() -> void:
 	Game.town.buildings["house"] = TownLayout.CAMPFIRE + Vector2i(2, 0)
 	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
 	check(Game.max_hitpoints() == 125, "a house on a road adds 25 hitpoints")
+	Game.town.levels["house"] = 2
+	check(Game.max_hitpoints() == 175, "a manor adds 75")
+	Game.town.levels.erase("house")
 	Game.gain_item("sword")
 	check(Game.weapon_damage() == 20, "a better weapon goes straight into his hand")
 	Game.gain_item("knight_shield")

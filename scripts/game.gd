@@ -12,7 +12,6 @@ const REVERIE_PER_CHEST := 2
 
 const HITPOINTS := 100
 const HITPOINTS_PER_LEVEL := 10
-const HOUSE_HITPOINTS := 25
 const MILITIA_HITPOINTS := 20
 const DAMAGE_PER_LEVEL := 1
 const BREWING_HEALS := 25
@@ -128,7 +127,7 @@ func item(slot: String) -> Dictionary:
 
 func max_hitpoints() -> int:
 	var total := HITPOINTS + HITPOINTS_PER_LEVEL * (level - 1) + int(item("charm").get("hitpoints", 0))
-	return total + (HOUSE_HITPOINTS if town.is_working("house") else 0) + (MILITIA_HITPOINTS if town.knows("militia") else 0)
+	return total + (int(TownLayout.at_level("house", town.level_of("house"), "hitpoints")) if town.is_working("house") else 0) + (MILITIA_HITPOINTS if town.knows("militia") else 0)
 
 
 ## Wounds last until he sleeps.
@@ -649,6 +648,9 @@ func wake_up() -> void:
 	elif gold_is_missing():
 		save_game()
 		change_scene("res://scenes/gold.tscn", "You wake.")
+	elif goblins_are_coming():
+		save_game()
+		change_scene("res://scenes/act_2.tscn", "You wake.")
 	elif lord_is_coming():
 		save_game() # Still as the end of the dream, so that loading it brings the lord.
 		change_scene("res://scenes/lord.tscn", "You wake.")
@@ -688,6 +690,10 @@ func _come_back(words: String) -> void:
 		phase = "town"
 		save_game()
 		change_scene("res://scenes/edric.tscn", words)
+	elif goblins_are_coming():
+		phase = "town"
+		save_game()
+		change_scene("res://scenes/act_2.tscn", words)
 	else:
 		_enter("town", words)
 
@@ -702,6 +708,22 @@ func see_off_lord() -> void:
 	town.lord_visited = true
 	unlock(Valley.AFTER_LORD)
 	laura_up = true
+	_enter("town", "")
+
+
+## The second act begins when he is back from beating the Hollow King in his own dungeon, or the next morning.
+func goblins_are_coming() -> bool:
+	return Valley.OPENS_STAIRS in bosses_beaten and not town.goblins_came
+
+
+## After the page that opens the act.
+func hear_drums() -> void:
+	change_scene("res://scenes/drums.tscn")
+
+
+func meet_wren() -> void:
+	town.goblins_came = true
+	town_message += "\nYour house can become a manor now. Choose Upgrade while building."
 	_enter("town", "")
 
 

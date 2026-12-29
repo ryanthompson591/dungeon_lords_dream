@@ -21,6 +21,7 @@ extends Node
 ## burning: open the path south, take it to the burning town, leave, die there, and beat its boss to unlock it
 ## news: be told what is new to the dungeon at night, and who has come to town in the morning
 ## lord: wake with an inn, a boss and Laura home, see the lord, and get the guild
+## act2: come home from beating the Hollow King, see the second act open, make the house a manor and go in
 ## valley: go to the dungeon and the valley with their keys, win the iron mines and the Bone King's Hoard, and unlock what they bring
 ## valley_fights: fight through both with heroes of different levels
 ## burning_fights: fight through the burning town with heroes of different levels
@@ -78,6 +79,7 @@ func _run(mode: String) -> void:
 		"news": await _news()
 		"lord": await _lord()
 		"edric": await _edric()
+		"act2": await _act_2()
 		"valley": await _valley()
 		"valley_fights": await _valley_fights()
 		"burning_fights": await _burning_fights()
@@ -1660,6 +1662,72 @@ func _lord() -> void:
 	_expect(Game.town.lord_visited, "and he comes only once")
 
 
+func _act_2() -> void:
+	Game._reset()
+	Game.level = 30
+	Game.money = 40000
+	var fire := TownLayout.CAMPFIRE
+	for x in range(1, 7):
+		Game.town.roads[fire + Vector2i(x, 0)] = true
+	Game.town.build("house", fire + Vector2i(2, 1))
+	Game.town.build("tavern", fire + Vector2i(4, 1))
+	Game.town.finish_all()
+	for level in 2:
+		Game.town.raise("tavern")
+		Game.town.finish_all()
+	Game.met_edric = true
+	Game.town.lord_visited = true
+	Game.laura_home = true
+	Game.laura_up = true
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	Game.return_with_money(0)
+	await _scene("Town")
+	_expect(not Game.town.goblins_came and "Hollow King" in Game.town.why_not_raise("house", Game.money), "no second act before the Hollow King falls")
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	Game.bosses_beaten = ["king"]
+	Game.return_with_money(0)
+	await _scene("Act2")
+	# Quitting here must not lose it.
+	_expect(Game.load_game() and Game.goblins_are_coming(), "a save from during it still has it to come")
+	await _watch(1)
+	await _scene("Drums")
+	await _watch(9)
+	await _scene("Town")
+	var town = get_tree().current_scene
+	_expect(Game.town.goblins_came and "manor" in town._hud._message.text, "then he is home, and hears of the manor")
+	Game.go_inside("house")
+	await _scene("Interior")
+	Game.go_outside()
+	await _scene("Town")
+	town = get_tree().current_scene
+	town.start_building()
+	town.choose_tool("upgrade")
+	town._move_cursor(Game.town.buildings.tavern)
+	_expect("manor" in town._panel._tip.text, "the tavern can't go past level 3 yet")
+	town._move_cursor(Game.town.buildings.house)
+	_expect(town._panel._tip.text.begins_with("Your manor: +75"), "the tip tells what a manor brings")
+	var money: int = Game.money
+	await _tap(KEY_SPACE)
+	_expect(money - Game.money == 10000 and Game.town.called("house") == "Your manor", "it costs a gold")
+	await _tap(KEY_B)
+	Game.town.finish_all()
+	Game.go_inside("house")
+	await _scene("Interior")
+	var home = get_tree().current_scene
+	_expect(home.room.size.x == 14.0 and home._spots.any(func(p): return p.prompt == "Talk to Laura") and home._spots.any(func(p): return "Sleep" in p.prompt), "the manor has its hall, with Laura and the bed in it")
+	var lost := await _unreachable(home)
+	_expect(lost.is_empty(), "and everything there can be reached %s" % [lost])
+	Game.go_outside()
+	await _scene("Town")
+	_expect(Game.town.why_not_raise("tavern", Game.money) == "", "now the tavern can go on to level 4")
+	Game.continue_game()
+	await _scene("Town")
+	await _arrive_in_town()
+	_expect(Game.town.has_manor(), "and the second act opens only once")
+
+
 func _edric() -> void:
 	Game._reset()
 	Game.level = 60
@@ -1716,6 +1784,7 @@ func _edric() -> void:
 ## Beats the boss of the quest he is on, and waits for the scene that follows.
 func _stairs() -> void:
 	Game._reset()
+	Game.town.goblins_came = true # So that no cutscene comes between.
 	Game.unlock(Valley.SECOND_NIGHT)
 	Game.reverie = 200
 	Game.announced = Game.known_to_dungeon()

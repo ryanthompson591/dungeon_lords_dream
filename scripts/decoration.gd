@@ -72,7 +72,7 @@ func _point(model: Node3D, town: TownLayout, tile: Vector2i) -> void:
 		var at := TownLayout.building_center(town.buildings[key])
 		if not info.has("many") and town.is_working(key) and (place == "The cave" or at.distance_to(from) < to.distance_to(from)):
 			to = at
-			place = info.name
+			place = TownLayout.at_level(TownLayout.kind_of(key), town.level_of(key), "name")
 	var way := to - from
 	# Never quite edge-on, so that the board can always be seen.
 	model.rotation.y = atan2(-way.z * 0.6, way.x)

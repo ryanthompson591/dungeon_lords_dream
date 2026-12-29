@@ -179,7 +179,7 @@ func _prompt() -> String:
 		"cave": return "E   Enter the dungeon with %d of %d hitpoints" % [Game.hitpoints_now(), Game.max_hitpoints()]
 		"path" when Game.laura_home: return "E   Go to the valley"
 		"path": return "E   Take the path south with %d of %d hitpoints" % [Game.hitpoints_now(), Game.max_hitpoints()]
-	return "E   Enter %s      B   Build" % ("your house" if spot == "house" else "the " + TownLayout.BUILDINGS[TownLayout.kind_of(spot)].name.to_lower())
+	return "E   Enter %s      B   Build" % (TownLayout.at_level("house", Game.town.level_of("house"), "name").to_lower() if spot == "house" else "the " + TownLayout.BUILDINGS[TownLayout.kind_of(spot)].name.to_lower())
 
 
 func _near(point: Vector3, reach: float) -> bool:
@@ -506,7 +506,10 @@ func _about_raising(key: String) -> String:
 		return why
 	var kind := TownLayout.kind_of(key)
 	var next := town.level_of(key) + 1
-	return "%s, level %d: %s %s, ready in %s." % [TownLayout.BUILDINGS[kind].name, next, TownLayout.at_level(kind, next, "does"), Money.text(town.raise_cost(key)), TownLayout.days(town.days_for(TownLayout.at_level(kind, next, "work")))]
+	var title: String = TownLayout.at_level(kind, next, "name")
+	if title == TownLayout.BUILDINGS[kind].name:
+		title += ", level %d" % next
+	return "%s: %s %s, ready in %s." % [title, TownLayout.at_level(kind, next, "does"), Money.text(town.raise_cost(key)), TownLayout.days(town.days_for(TownLayout.at_level(kind, next, "work")))]
 
 
 ## Stands the hero on the ground. If something was built on top of him, he moves to the nearest clear spot.
@@ -536,18 +539,19 @@ func _show_town() -> void:
 		var at := land.on_ground(TownLayout.building_center(Game.town.buildings[kind]))
 		var work: Dictionary = Game.town.work_on(kind)
 		var size := 1.0 + LEVEL_GROWS * maxi(Game.town.level_of(kind) - 1, 0)
-		var piece := _piece(sort, at, size, 0.0, _built)
+		var tall: float = TownLayout.at_level(sort, Game.town.level_of(kind), "tall")
+		var piece := _piece(TownLayout.at_level(sort, Game.town.level_of(kind), "model", sort), at, size, 0.0, _built)
 		_solid(at + Vector3.UP * 2, Vector3(4.9, 4, 4.9), _built)
 		if not work.is_empty():
 			if work.new: # It rises out of the ground as the work gets done.
-				piece.position.y -= info.tall * lerpf(0.8, 0.25, 1.0 - float(work.left) / work.of)
-			_scaffold(at, info.tall * (0.6 if work.new else 0.85))
-			_sign("%s\nready in %s" % [Game.town.called(kind), TownLayout.days(Game.town.days_left(kind))], at + Vector3(0, info.tall * size + 0.5, 0), Color("ffd98a"))
+				piece.position.y -= tall * lerpf(0.8, 0.25, 1.0 - float(work.left) / work.of)
+			_scaffold(at, tall * (0.6 if work.new else 0.85))
+			_sign("%s\nready in %s" % [Game.town.called(kind), TownLayout.days(Game.town.days_left(kind))], at + Vector3(0, tall * size + 0.5, 0), Color("ffd98a"))
 			continue
 		var working: bool = Game.town.is_working(kind)
 		if working and info.has("many"):
 			continue # A sign on every cottage would be a crowd of signs.
-		_sign(Game.town.called(kind) if working else info.name + "\nneeds a road to the fire", at + Vector3(0, info.tall * size + 0.5, 0), Ui.PARCHMENT if working else Color("ffb3a8"))
+		_sign(Game.town.called(kind) if working else info.name + "\nneeds a road to the fire", at + Vector3(0, tall * size + 0.5, 0), Ui.PARCHMENT if working else Color("ffb3a8"))
 	for tile: Vector2i in Game.town.decorations:
 		_built.add_child(Decoration.make(Game.town, tile, land, hero))
 

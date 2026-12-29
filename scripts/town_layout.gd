@@ -21,28 +21,41 @@ const MANY := "#" # Buildings you can have several of are kept as "cottage", "co
 
 ## Each has a model of the same name, tall metres high. People is who can live there, by job. Work is how much
 ## building it takes: see Townsfolk.WORK for how much a builder does in a day.
-## Levels are what it can be raised to after the first. Each says only what differs from the level before it.
+## Levels are what it can be raised to after the first. Each says only what differs from the level before it. A level
+## can bring a new name and model, as the manor does.
 ##   sells: potions the tavern has each day.   upgrades: how far the blacksmith can take weapons and armor.
 const BUILDINGS := {
-	"house": {"name": "Your house", "cost": 1000, "work": 3, "tall": 5.8, "people": {},
-		"does": "A real bed: +25 hitpoints."},
+	"house": {"name": "Your house", "cost": 1000, "work": 3, "tall": 5.8, "people": {}, "hitpoints": 25,
+		"does": "A real bed: +25 hitpoints.",
+		"levels": [
+			{"name": "Your manor", "model": "manor", "tall": 7.9, "cost": 10000, "work": 12, "hitpoints": 75, "does": "+75 hitpoints. Other buildings can be raised to level 6."},
+		]},
 	"cottage": {"name": "Cottage", "cost": 600, "work": 2, "tall": 4.9, "many": true, "people": {"builder": 1, "villager": 2},
 		"does": "Home for an apprentice builder and 2 villagers. Build as many as you like.",
 		"levels": [
 			{"cost": 800, "work": 3, "people": {"builder": 1, "journeyman": 1, "villager": 2}, "does": "Adds a journeyman, who does 2 work a day."},
 			{"cost": 1600, "work": 5, "people": {"builder": 1, "master": 1, "villager": 2}, "does": "The journeyman becomes a master, who does 3 work a day."},
+			{"cost": 3000, "work": 8, "people": {"builder": 1, "master": 1, "villager": 4}, "does": "Room for 2 more villagers."},
+			{"cost": 4500, "work": 11, "people": {"journeyman": 1, "master": 1, "villager": 4}, "does": "The apprentice becomes a journeyman."},
+			{"cost": 7000, "work": 15, "people": {"master": 2, "villager": 6}, "does": "Two masters, and room for 2 more villagers."},
 		]},
 	"blacksmith": {"name": "Blacksmith", "cost": 1200, "work": 4, "tall": 5.9, "people": {"smith": 1}, "upgrades": 1,
 		"does": "Upgrades your weapons and armor, and makes more from iron ore.",
 		"levels": [
 			{"cost": 1400, "work": 5, "upgrades": 3, "does": "Upgrades weapons and armor 3 times, and shields twice."},
 			{"cost": 2800, "work": 7, "upgrades": 5, "does": "Upgrades weapons and armor 5 times, and shields 3 times."},
+			{"cost": 5000, "work": 10, "upgrades": 6, "does": "Upgrades weapons and armor 6 times, and shields 4 times."},
+			{"cost": 8000, "work": 14, "upgrades": 7, "does": "Upgrades weapons and armor 7 times, and shields 5 times."},
+			{"cost": 12000, "work": 18, "upgrades": 8, "does": "Upgrades weapons and armor 8 times, and shields 6 times."},
 		]},
 	"tavern": {"name": "Tavern", "cost": 800, "work": 3, "tall": 7.6, "people": {"keeper": 1, "adventurer": 2}, "sells": {"potion": 3},
 		"does": "Meet adventurers, and buy up to 3 minor healing potions a day.",
 		"levels": [
 			{"cost": 1000, "work": 4, "sells": {"potion": 3, "major_potion": 1}, "does": "Also sells a major healing potion each day."},
 			{"cost": 2000, "work": 6, "sells": {"potion": 8, "major_potion": 4, "mana_potion": 3}, "does": "Sells 8 minor and 4 major healing potions and 3 mana potions a day."},
+			{"cost": 3500, "work": 9, "people": {"keeper": 1, "adventurer": 3}, "sells": {"potion": 8, "major_potion": 6, "mana_potion": 5}, "does": "Sells 6 major healing and 5 mana potions a day. Room for a third adventurer."},
+			{"cost": 6000, "work": 12, "sells": {"potion": 8, "major_potion": 9, "mana_potion": 7}, "does": "Sells 9 major healing and 7 mana potions a day."},
+			{"cost": 9000, "work": 16, "people": {"keeper": 1, "adventurer": 4}, "sells": {"potion": 10, "major_potion": 12, "mana_potion": 10}, "does": "Sells 12 major healing and 10 mana potions a day. Room for a fourth adventurer."},
 		]},
 	"store": {"name": "General store", "cost": 900, "work": 3, "tall": 5.6, "people": {"shopkeeper": 1},
 		"does": "Buys and sells all sorts. Adventurers bring it new things."},
@@ -57,6 +70,7 @@ const BUILDINGS := {
 	"guild": {"name": "Adventurers guild", "cost": 2000, "work": 6, "tall": 7.0, "people": {"adventurer": 4},
 		"does": "Recruit allies. +1 Reverie for each kill."},
 }
+const MOST_WITHOUT_MANOR := 3 # The level the others can reach before the house is a manor.
 const BUILDERS_A_SITE := 2 # The most who are seen working at one.
 const WORK_ALONE := 1 # What the hero gets done in a day while the town has no builder.
 
@@ -80,6 +94,7 @@ var unlocked := {"cottage": true, "house": true} # Kinds of building that can be
 var laura_saved := false # The hero has carried Laura home, which lets most buildings unlock.
 var smith_came := false # Edric has come, which unlocks the blacksmith.
 var lord_visited := false # The lord has come and gone, which lets the guild unlock.
+var goblins_came := false # The second act has begun, which lets the house become a manor.
 var finished: Array = [] # Keys of what the builders finished last night, for the morning news. Not saved.
 var arrived: Array = [] # Whoever moved in last night, for the morning news. Not saved.
 var refund := 0 # Money owed for what no longer fits on the map after loading an older save.
@@ -302,7 +317,13 @@ static func at_level(kind: String, level: int, what: String, otherwise = null) -
 ## A building's name, with the level it has or is being raised to if that is above the first.
 func called(key: String) -> String:
 	var level := level_of(key) + int(not work_on(key).is_empty())
-	return BUILDINGS[kind_of(key)].name + ("" if level < 2 else " (level %d)" % level)
+	var kind := kind_of(key)
+	var its_name: String = at_level(kind, level, "name")
+	return its_name + ("" if level < 2 or its_name != BUILDINGS[kind].name else " (level %d)" % level)
+
+
+func has_manor() -> bool:
+	return level_of("house") > 1
 
 
 ## The work going on at a building, or {}.
@@ -327,7 +348,11 @@ func why_not_raise(key: String, money: int) -> String:
 	if most_levels(kind) == 1:
 		return "%s has only one level." % BUILDINGS[kind].name
 	if level_of(key) >= most_levels(kind):
-		return "%s is at its highest level." % BUILDINGS[kind].name
+		return "%s is at its highest level." % at_level(kind, level_of(key), "name")
+	if kind == "house" and not goblins_came:
+		return "Your house can't become a manor yet. Beat the Hollow King in your own dungeon first."
+	if kind != "house" and level_of(key) >= MOST_WITHOUT_MANOR and not has_manor():
+		return "Level %d needs a manor. Raise your house first." % (level_of(key) + 1)
 	if money < raise_cost(key):
 		return "Level %d costs %s. You have %s." % [level_of(key) + 1, Money.text(raise_cost(key)), Money.text(money)]
 	return ""
@@ -482,7 +507,7 @@ func new_day() -> int:
 # --- Saving ------------------------------------------------------------------
 
 func to_data() -> Dictionary:
-	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "decorations": [], "paid": paid, "levels": levels, "works": works, "people": people, "learned": learned.keys(), "unlocked": unlocked.keys(), "laura_saved": laura_saved, "smith_came": smith_came, "lord_visited": lord_visited, "next_id": _next_id}
+	var data := {"campfire": [CAMPFIRE.x, CAMPFIRE.y], "roads": [], "buildings": {}, "decorations": [], "paid": paid, "levels": levels, "works": works, "people": people, "learned": learned.keys(), "unlocked": unlocked.keys(), "laura_saved": laura_saved, "smith_came": smith_came, "lord_visited": lord_visited, "goblins_came": goblins_came, "next_id": _next_id}
 	for t: Vector2i in roads:
 		data.roads.append([t.x, t.y])
 	for kind: String in buildings:
@@ -525,6 +550,7 @@ static func from_data(data: Dictionary) -> TownLayout:
 	out.laura_saved = data.get("laura_saved", false)
 	out.smith_came = data.get("smith_came", false)
 	out.lord_visited = data.get("lord_visited", false)
+	out.goblins_came = data.get("goblins_came", false)
 	for kind: String in data.get("unlocked", []):
 		out.unlocked[kind] = true
 	for key: String in out.buildings:
