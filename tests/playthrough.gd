@@ -565,7 +565,7 @@ func _drops() -> void:
 	Game.drop_chance = 0.0
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
 		m.take_hit(crawl.hero.position, 99999, 1.0)
-	_expect(crawl.drops.size() == 1 and crawl.drops[0].id == "greatsword" and Game.offered.has("iron") and "Iron ore" in crawl._hud._message.text, "a boss always drops its gear, and makes iron loot")
+	_expect(crawl.drops.size() == 1 and crawl.drops[0].id in DungeonLayout.MONSTERS.captain.drops and Game.offered.has("iron") and "Iron ore" in crawl._hud._message.text, "a boss always drops its gear, and makes iron loot")
 
 
 ## Kills fill every chest, opening one empties them all, and more kills fill them again.
@@ -766,9 +766,9 @@ func _mouse() -> void:
 	Game.equip("dagger")
 	await _tap(KEY_C)
 	_expect(Game.sheet.visible and get_tree().paused, "C opens the character sheet")
-	await _drag(_slot(Game.sheet._pack.grid, Game.pack.find("greatsword")), _slot(Game.sheet._worn, 0), 4)
+	await _drag(_slot(Game.sheet._gear_view.pack.grid, Game.pack.find("greatsword")), _slot(Game.sheet._gear_view.worn, 0), 4)
 	_expect(Game.worn.weapon.id == "greatsword" and Game.pack.count("dagger") == 1, "dragging gear onto him wears it")
-	await _drag(_slot(Game.sheet._pack.grid, Game.pack.find("dagger")), _slot(Game.sheet._pack.grid, 20), 4)
+	await _drag(_slot(Game.sheet._gear_view.pack.grid, Game.pack.find("dagger")), _slot(Game.sheet._gear_view.pack.grid, 20), 4)
 	_expect(Game.pack.find("dagger") == 20, "and things can be moved about in the pack")
 	await _tap(KEY_C)
 	_expect(not Game.sheet.visible and not get_tree().paused, "C closes it")
@@ -1146,9 +1146,14 @@ func _allies() -> void:
 	await _press("card_maelis")
 	await _press("join")
 	_expect(Game.company == ["sister_anwen", "maelis"], "they change places")
-	await _press("improve_vigor")
-	await _press("improve_weapon")
-	_expect(Game.allies.maelis.vigor == 1 and Game.allies.maelis.weapon == 1 and Game.money == 7000 - 400 - 1200, "training and a better staff")
+	Game.pack.add("ember_staff")
+	Game.pack.add("yew_bow")
+	inside._guild.refresh()
+	var view: GearView = inside._guild._gear
+	await _drag(_slot(view.pack.grid, Game.pack.find("yew_bow")), _slot(view.worn, 0), 4)
+	_expect(Game.pack.count("yew_bow") == 1 and "staff" in inside._guild._said.text, "a mage won't take a bow, and says why")
+	await _drag(_slot(view.pack.grid, Game.pack.find("ember_staff")), _slot(view.worn, 0), 4)
+	_expect(Allies.worn("maelis", "weapon").get("id", "") == "ember_staff" and Game.pack.count("ember_staff") == 0 and Game.money == 7000, "but a better staff")
 	await _tap(KEY_ESCAPE)
 	# Down a long, winding tunnel after him.
 	Game.layout = DungeonLayout.new()
@@ -1168,10 +1173,18 @@ func _allies() -> void:
 	_expect(allies.map(func(a: Ally): return a.id) == ["sister_anwen", "maelis"], "both came along")
 	var healer: Ally = allies[0]
 	var mage: Ally = allies[1]
+	Game.pack.add("vigor_ring")
+	var tough := mage.max_hitpoints
+	await _tap(KEY_C)
+	Game.sheet._show_person("maelis")
+	await _frames(2)
+	await _drag(_slot(Game.sheet._gear_view.pack.grid, Game.pack.find("vigor_ring")), _slot(Game.sheet._gear_view.worn, 2), 4)
+	await _tap(KEY_C)
+	_expect(mage.max_hitpoints == tough + 25 and mage.hitpoints == tough + 25 and not get_tree().paused, "he can hand over a ring in the dungeon")
 	hero.hitpoints -= 20
 	var before := hero.hitpoints
 	await _seconds(13.0)
-	_expect(hero.hitpoints > before and hero.hitpoints <= before + 9, "the healer heals him slowly: %d in 13 seconds" % (hero.hitpoints - before))
+	_expect(hero.hitpoints > before and hero.hitpoints <= before + 12, "the healer heals him slowly: %d in 13 seconds" % (hero.hitpoints - before))
 	for tile: Vector2i in [_at(15, 8), _at(18, 8)]:
 		await _travel(tile)
 	crawl._open_door(crawl.doors[0])
@@ -1190,6 +1203,9 @@ func _allies() -> void:
 	await _seconds(8.0)
 	_expect(foe.health < 500 and foe._timer > 900.0, "the mage hurts it without making it flinch: %d" % (500 - foe.health))
 	foe._timer = 0.0
+	var learned: int = Game.allies.maelis.xp
+	crawl.company.gain_xp(foe.worth.xp)
+	_expect(Game.allies.maelis.xp == learned + foe.worth.xp and Game.allies.wren.xp == 0, "those who came along learn from a kill")
 	var well := healer.hitpoints
 	healer.take_hit(foe.global_position, 10)
 	_expect(healer.hitpoints == well - 10, "allies can be hurt")
@@ -1215,15 +1231,15 @@ func _allies() -> void:
 	_expect(get_tree().current_scene.company.allies.size() == 2, "they come to the burning town too")
 
 
-## [level, weapon, armor, how far the allies are trained and equipped, monsters]
+## [level, weapon, armor, the allies' level, how good their gear is, monsters, allies]
 func _ally_fights() -> void:
 	var only := OS.get_cmdline_user_args().slice(1)
 	for f: Array in [
-			[10, "greatsword", "chain", 0, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["sister_anwen"]],
-			[10, "greatsword", "chain", 2, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["wren"]],
-			[10, "greatsword", "chain", 2, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["maelis"]],
-			[30, "greataxe", "plate", 6, 2, ["warrior", "gravecaller", "warrior", "guard", "mage"], ["maelis", "wren"]],
-			[50, "greataxe", "plate", 8, 3, ["warrior", "gravecaller", "warrior", "guard", "mage"], ["sister_anwen", "maelis", "wren"]]]:
+			[10, "greatsword", "chain", 5, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["sister_anwen"]],
+			[10, "greatsword", "chain", 5, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["wren"]],
+			[10, "greatsword", "chain", 5, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["maelis"]],
+			[30, "greataxe", "plate", 25, 2, ["warrior", "gravecaller", "warrior", "guard", "mage"], ["maelis", "wren"]],
+			[50, "greataxe", "plate", 45, 3, ["warrior", "gravecaller", "warrior", "guard", "mage"], ["sister_anwen", "maelis", "wren"]]]:
 		if not only.is_empty() and not f[6][0] + str(f[0]) in only:
 			continue
 		for with_them: bool in [false, true]:
@@ -1239,7 +1255,8 @@ func _ally_fights() -> void:
 				Game.gain_item(f[2])
 				if with_them:
 					for id: String in f[6]:
-						Game.allies[id] = {"weapon": f[4], "armor": f[4], "vigor": f[3], "power": f[3], "haste": f[3]}
+						Game.allies[id] = Allies.fresh(f[3])
+						Game.allies[id].worn = Allies.outfit(id, f[4], f[4])
 						Game.company.append(id)
 				_simple_dungeon(f[5])
 				Game.phase = "crawl"
