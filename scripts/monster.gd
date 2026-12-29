@@ -26,6 +26,8 @@ enum State { DORMANT, RISING, CHASE, WINDUP, SPECIAL, RECOVER, STAGGER, DEAD }
 @export_group("Moves")
 ## Whether it lives and breathes. Then it sits until it notices the hero, and doesn't fall to bones when it dies.
 @export var alive := false
+## Whether it stands on watch instead of sitting.
+@export var on_watch := false
 @export var attack_anim := "1H_Melee_Attack_Chop"
 @export var shoot_anim := "Spellcast_Shoot"
 @export_group("Ranged")
@@ -33,6 +35,7 @@ enum State { DORMANT, RISING, CHASE, WINDUP, SPECIAL, RECOVER, STAGGER, DEAD }
 @export var bolt_range := 0.0
 @export var bolt_speed := 11.0
 @export var keep_away := 4.0
+@export var bolt_color := Color("b98cff")
 
 const MOST_ATTACKING := 2 # Others hold back while this many are mid-swing.
 
@@ -42,6 +45,7 @@ const ALERT_RANGE := 7.0 # Waking up wakes others this close, if they can see it
 const LEADS_BY := 0.6 # How well bolts are aimed ahead of a running hero, from 0 to 1.
 const CHILLED_PACE := 0.35 # How fast everything is for a monster slowed by frost.
 const HEALTH_PER_DEPTH := 0.25
+const ON_WATCH_WAKES := 0.5 # Seconds until one that was standing comes for him.
 const DAMAGE_PER_DEPTH := 0.12
 
 var key := "" # The dungeon tile it was placed on, for remembering that it is dead.
@@ -74,13 +78,14 @@ func _ready() -> void:
 		var hand := BoneAttachment3D.new()
 		hand.bone_name = "handslot.r"
 		_model.find_child("Skeleton3D", true, false).add_child(hand)
-		hand.add_child(load("res://assets/weapons/%s.glb" % weapon).instantiate())
+		HeroGear.hold(hand, weapon)
 	if tint != Color.WHITE:
 		Fx.tint(_model, tint)
 	Fx.loop(_anim, ["Running_C", "Idle_Combat", "Walking_Backwards"])
+	var rest := "Idle" if on_watch else ("Sit_Floor_Idle" if alive else "Skeletons_Inactive_Floor_Pose")
 	if alive:
-		Fx.loop(_anim, ["Sit_Floor_Idle"])
-	_anim.play("Sit_Floor_Idle" if alive else "Skeletons_Inactive_Floor_Pose")
+		Fx.loop(_anim, [rest])
+	_anim.play(rest)
 	if alive: # So that a group doesn't breathe as one.
 		_anim.seek(randf() * _anim.current_animation_length)
 	_warning = MeshInstance3D.new()
@@ -151,6 +156,11 @@ func deepen(depth: int) -> void:
 func wake() -> void:
 	state = State.RISING
 	_timer = 1.25
+	if on_watch:
+		_timer = ON_WATCH_WAKES
+		_anim.play("Idle_Combat", 0.2)
+		Sfx.play_at("alert", global_position)
+		return
 	if alive:
 		_anim.play("Sit_Floor_StandUp", 0.1, _anim.get_animation("Sit_Floor_StandUp").length / 1.25)
 		Sfx.play_at("alert", global_position)
@@ -326,6 +336,7 @@ func _throw(way: Vector3) -> void:
 	var bolt := Bolt.new()
 	bolt.velocity = way * bolt_speed
 	bolt.damage = damage
+	bolt.color = bolt_color
 	bolt.distance = bolt_range * 1.6
 	get_parent().add_child(bolt)
 	bolt.global_position = global_position + way * 0.8 + Vector3.UP * 1.1

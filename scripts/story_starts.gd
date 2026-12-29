@@ -39,7 +39,7 @@ const ALL: Array[Dictionary] = [
 		"build": {"blacksmith": Vector2i(2, 2)},
 		"learned": ["forge"],
 		"place": {Vector2i(0, -22): "cinderbone"}},
-	{"name": "The guild is open", "does": "The lord has come and gone. Recruit a first ally.",
+	{"name": "The guild is open", "does": "The lord has come and gone, and his raiders wait across the bridge.",
 		"day": 15, "level": 10, "trap_xp": 5, "money": 4000, "ore": 5, "reverie": 60, "slain": 105, "potions": 3, "beaten": ["captain", "bone_king"], "won": ["iron_mines", "bone_hoard"], "lord": true,
 		"gear": ["vigor_ring"], "sharpened": {"axe": 2, "chain": 1},
 		"place": {Vector2i(0, -22): "captain", Vector2i(-2, -13): "ghoul", Vector2i(2, -13): "guard"},
@@ -48,7 +48,7 @@ const ALL: Array[Dictionary] = [
 		"levels": {"tavern": 2, "blacksmith": 2},
 		"learned": ["masonry", "market"]},
 	{"name": "All four spells", "does": "One ally, and the falling star.",
-		"day": 24, "level": 18, "trap_xp": 6, "money": 7000, "ore": 8, "reverie": 110, "slain": 210, "potions": 3, "beaten": ["archmage"],
+		"day": 24, "level": 18, "trap_xp": 6, "money": 7000, "ore": 8, "reverie": 110, "slain": 210, "potions": 3, "beaten": ["raid_captain", "archmage"], "won": ["raid"],
 		"gear": ["greatsword", "swift_boots", "dream_shard"], "sharpened": {"axe": 3, "chain": 2, "knight_shield": 1},
 		"allies": ["sister_anwen"], "ally_level": 14, "pieces": 1,
 		"dig": [Rect2i(-18, -14, 11, 1), Rect2i(-21, -15, 3, 3)],
@@ -66,7 +66,7 @@ const ALL: Array[Dictionary] = [
 		"learned": ["shrine", "lofts"]},
 	{"name": "The second level", "does": "The Hollow King has fallen, and stairs lead down to goblins, orcs and kobolds.",
 		"day": 42, "level": 31, "trap_xp": 8, "money": 15000, "ore": 15, "reverie": 160, "slain": 450, "potions": 3,
-		"sharpened": {"greataxe": 3, "plate": 3}, "ally_level": 25, "pieces": 2,
+		"sharpened": {"greataxe": 3, "plate": 3}, "ally_level": 26, "pieces": 2,
 		"place": {Vector2i(-2, -7): "stairs_down"},
 		"dig_below": [Rect2i(-2, -11, 1, 4), Rect2i(-5, -15, 7, 4), Rect2i(2, -13, 9, 1), Rect2i(11, -15, 4, 4)],
 		"place_below": {Vector2i(-4, -13): "goblin", Vector2i(0, -13): "kobold", Vector2i(6, -13): "door", Vector2i(12, -14): "goblin_archer", Vector2i(13, -12): "orc", Vector2i(-2, -15): "chest", Vector2i(14, -15): "chest", Vector2i(-2, -10): "jaws", Vector2i(9, -13): "jaws"}},
@@ -122,6 +122,8 @@ static func begin(number: int) -> void:
 		for quest: String in step.get("won", []):
 			Game.quests_won.append(quest)
 			Game.unlock(Valley.QUESTS[quest].unlocks)
+			if Valley.QUESTS[quest].has("joins"):
+				Game.allies[Valley.QUESTS[quest].joins] = {}
 		Game.unlock(Valley.SECOND_NIGHT)
 		Game.beat_own_boss = Game.beat_own_boss or step.has("own_boss")
 		Game.town.lord_visited = Game.town.lord_visited or step.has("lord")
@@ -148,8 +150,6 @@ static func begin(number: int) -> void:
 	_equip(gear, sharpened, last.potions)
 	Game.met_edric = Game.beat_own_boss
 	Game.heard_of_gold = "bone_hoard" in Game.quests_won
-	if Game.town.lord_visited:
-		Game.unlock(Valley.AFTER_LORD)
 	Game.learn_stairs()
 	Game.saw_fire = Game.burning_town_is_beaten()
 	Game.laura_home = Game.saw_fire

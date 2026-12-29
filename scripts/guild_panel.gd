@@ -2,7 +2,8 @@ class_name GuildPanel
 extends TradePanel
 ## Where allies are recruited, chosen, and handed gear from the hero's pack. The rules are in allies.gd.
 
-const PICTURE := 104
+const PICTURE := 96
+const CARD := 230 # Wide enough for a name, and narrow enough for all of them side by side.
 const GREY := Color("b9b0d0")
 
 var _chosen := ""
@@ -86,6 +87,8 @@ func _status(id: String) -> String:
 	if not Allies.is_in_town(id):
 		return "Not in town yet"
 	if not Allies.is_recruited(id):
+		if Allies.quest_first(id) != "":
+			return "Not yet"
 		return Money.text(Allies.HIRE_COST)
 	if Allies.is_down(id):
 		return "Hurt until you sleep"
@@ -94,7 +97,7 @@ func _status(id: String) -> String:
 
 func _card(id: String) -> Button:
 	var who: Dictionary = Adventurers.ALL[id]
-	var card := _button("card_" + id, "", _choose.bind(id), 245)
+	var card := _button("card_" + id, "", _choose.bind(id), CARD)
 	card.toggle_mode = true
 	card.custom_minimum_size.y = PICTURE + 16
 	card.tooltip_text = who.name
@@ -148,6 +151,8 @@ func _tell_about() -> void:
 		button = _button("join", "Stay here", _leave_behind, 400)
 	elif Allies.is_recruited(_chosen):
 		button = _button("join", "Come with me", _take_along, 400)
+	elif Allies.quest_first(_chosen) != "":
+		button = _button("join", "Fight beside him first", _recruit, 400)
 	else:
 		button = _button("join", "Recruit  (%s)" % Money.text(Allies.HIRE_COST), _recruit, 400)
 	button.disabled = why != ""

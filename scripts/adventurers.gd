@@ -15,7 +15,7 @@ const ALL := {
 			"I sat at your cave last night and listened. It breathes in when you fall asleep. Did you know that? Take these. I'd rather you heard it coming than not.",
 		], "gift": "potion",
 		"advice": "Skeletons call to each other. Fight the first one back the way you came, not where it stands."},
-	"osric": {"name": "Ser Osric Vane", "calling": "Knight without a lord", "model": "knight", "gear": "knight_shield",
+	"osric": {"name": "Ser Osric Vane", "calling": "Knight without a lord", "ally": "knight", "model": "knight", "gear": "knight_shield",
 		"greeting": "Good day. Forgive the armor. I have nowhere to put it down.",
 		"talks": [
 			"I held a bridge for Lord Harrow for two days. On the second night he rode away and forgot to send word. I had eleven men.",
