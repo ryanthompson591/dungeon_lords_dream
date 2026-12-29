@@ -18,7 +18,6 @@ var _skills: Control
 var _hero: Hero
 var _allies: Control
 var _company: Company
-var _points := Ui.label("", 22, Ui.GOLD)
 var _corner := VBoxContainer.new() # What he carries, and more about it, at the top right.
 var _carrying := Ui.label("", 26, Ui.GOLD)
 var _purse := Purse.new()
@@ -46,9 +45,6 @@ func _ready() -> void:
 	add_child(_skills)
 	_skills.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_skills.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(Ui.pin(_points, Control.PRESET_BOTTOM_LEFT, 20))
-	Game.skills_changed.connect(_show_points)
-	_show_points()
 	_corner.visible = false
 	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_corner.add_theme_constant_override("separation", 0)
@@ -73,15 +69,12 @@ func set_hero(now: int, most: int, guard: int) -> void:
 	_hp_max = most
 	_guard = guard
 	_bar.queue_redraw()
-	_show_points()
 
 
 ## Shows the mana bar and what he has learned, in the bottom left corner.
 func show_skills_of(hero: Hero) -> void:
 	_hero = hero
 	hero.mana_changed.connect(_skills.queue_redraw)
-	Game.skills_changed.connect(_skills.queue_redraw)
-	_points.position.y -= SLOT + 74
 
 
 ## Shows who came along and how they are, in the top left corner.
@@ -94,11 +87,6 @@ func show_company(company: Company) -> void:
 func _process(_delta: float) -> void:
 	if is_instance_valid(_hero) and _hero.whirl_wait() > 0.0:
 		_skills.queue_redraw()
-
-
-func _show_points() -> void:
-	var n := Game.skill_points()
-	_points.text = "" if not Skills.can_learn_any(Game.level, Game.skills) else "%d skill point%s to spend  (%s)" % [n, "" if n == 1 else "s", Ui.key("skills")]
 
 
 ## An empty name hides the boss's bar.

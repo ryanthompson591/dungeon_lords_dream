@@ -531,12 +531,16 @@ func _pick_up_all() -> void:
 
 func _level_up_words(before: int) -> String:
 	var words := "Level %d!" % Game.level
-	if Skills.can_learn_any(Game.level, Game.skills):
-		words += "  Press %s to spend your skill point%s." % [Ui.key("skills"), "" if Game.skill_points() == 1 else "s"]
-	else:
+	var better: Array[String] = []
+	for id: String in Skills.gained(before, Game.level):
+		if id == "roll" or Skills.rank(id, before) > 0: # He could always roll.
+			better.append(Skills.ALL[id].name)
+		else:
+			words += "\nNew %s: %s. Press %s." % ["spell" if Skills.is_spell(id) else "skill", Skills.ALL[id].name, "and hold the right mouse button" if id == "block" else Skills.key_name(id)]
+	if not better.is_empty():
+		words += "\nImproved: %s." % ", ".join(better)
+	elif Skills.gained(before, Game.level).is_empty():
 		words += "  More hitpoints and harder hits."
-	for id: String in Skills.new_spells(before, Game.level):
-		words += "\nNew spell: %s. Press %s to cast it." % [Skills.ALL[id].name, Skills.key_name(id)]
 	if Allies.most(Game.level) > Allies.most(before):
 		words += "\n%s" % ("Someone could fight beside you now. " if Allies.most(before) == 0 else "One more ally can come with you now. ")
 		words += "Go to the adventurers guild." if Game.town.is_working("guild") else "You need an adventurers guild to recruit them."
