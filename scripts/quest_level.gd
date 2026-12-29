@@ -64,13 +64,18 @@ func _on_boss_beaten(boss: Boss) -> void:
 	_hud.say(_victory(), AFTERMATH)
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
 		if m != boss:
-			m.process_mode = PROCESS_MODE_DISABLED # He has won, so nothing may spoil it.
+			_put_out(m)
 	await get_tree().create_timer(AFTERMATH, false).timeout
 	if not _ending:
 		_pick_up_all()
 		_ending = true
 		hero.lock()
 		_win()
+
+
+## He has won, so nothing may spoil it.
+func _put_out(m: Monster) -> void:
+	m.process_mode = PROCESS_MODE_DISABLED
 
 
 func _victory() -> String:

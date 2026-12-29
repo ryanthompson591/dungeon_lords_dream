@@ -40,10 +40,10 @@ At first the dungeon can only hold skeletons, mages and chests, and doors from t
 | The burning town | with the path south | Cinderbone, bonelings, warrior |
 | The iron mines | when Edric arrives | Bone Captain, and iron ore |
 | The Bone King's Hoard | when the town's gold is stolen, a morning after the mines are won, with a tavern open | Bone King, Bone Guard, ghoul, and 1 gold |
-| The lord's visit | after the hoard is won | burster, and for now gravecaller, Archmage and Hollow King |
+| The raid across the bridge | with the lord's visit, after the hoard is won | Ser Osric as an ally, burster, 1 gold, and for now gravecaller, Archmage and Hollow King |
 | The Hollow King | when beaten in his own dungeon | stairs, and everything on the second level |
 
-V in town chooses between the quests that are open. They work like the burning town.
+V in town chooses between the quests that are open. They work like the burning town. The raid can also be reached on foot, over the bridge.
 
 The first time the hero comes back from beating a boss in his own dungeon, Edric the smith arrives in a cutscene, and
 the blacksmith can be built.
@@ -51,7 +51,8 @@ the blacksmith can be built.
 Laura sleeps in the hero's bed at first. Once `Game.laura_up` is set, she stands in the house, walks in the town and can be talked to.
 
 With the hoard won, an open inn and a boss in the dungeon, a lord comes the next time the hero wakes. After his visit the
-adventurers guild can be built.
+adventurers guild can be built, and his raiders camp across the river. Until they are beaten, crossing the town's bridge
+starts the raid. Ser Osric fights beside the hero there whatever his level, and joins the guild when their captain falls.
 
 Each night the dream first says what is new for the dungeon: monsters, bosses, and items that can now turn up in its chests.
 In the morning the town tells who has moved in, what the builders have finished, and what the store and the bank did.
@@ -130,12 +131,12 @@ What he puts in the treasury is safe there, and weighs nothing on him.
 ## Allies
 
 From level 10 one ally can follow him into the dungeon and the burning town, two from level 30 and three from level 50. A healer
-slowly heals him, a ranger shoots and a mage casts, all from behind him: monsters hunt only the hero, though a stray blow hurts
+slowly heals him, a ranger shoots and a mage casts, all from behind him. Ser Osric, who joins after the raid, goes in front with sword and shield. Monsters hunt only the hero, though a stray blow hurts
 anyone. An ally who goes down is out until he sleeps. The guild's roster is where they are recruited and
 chosen. They join at half the hero's level, and learn as much as he does from each monster that falls while they stand.
 
 He can hand them a weapon, armor and a charm out of his pack, at the roster or on the character sheet, also in the dungeon. Healers
-and mages use staffs, and rangers bows. Those turn up like any other gear.
+and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn up like any other gear.
 
 ## Where to change things
 
@@ -156,9 +157,11 @@ and mages use staffs, and rangers bows. Those turn up like any other gear.
   Inspector on its scene in `scenes/monsters`. `scripts/boss.gd` has the bosses' special attacks.
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
 - `scripts/dungeon.gd`: the levels of the dungeon, how many there can be, and the stairs that join them. A monster lives on the first level unless
-  it has a `"level"` in `dungeon_layout.gd`. `scripts/dungeon_view.gd` has the second level's colors and mushrooms.
+  it has a `"level"` in `dungeon_layout.gd`, and one on level 0 is only met on quests. `scripts/dungeon_view.gd` has the second level's colors and mushrooms.
 - `scripts/burning_map.gd`: the burning town's streets, buildings and monsters, drawn as text. `scripts/burning_view.gd` sets it
   on fire, and `scripts/burning_town.gd` has its rules.
+- `scripts/raid_map.gd`: the far bank with the raiders' camp, drawn as text. `scripts/raid_view.gd` draws it and `scripts/raid.gd` has its
+  rules and what Ser Osric says. `outdoor_map.gd`, `outdoor_view.gd` and `outdoor_level.gd` hold what it shares with the burning town.
 - `scripts/valley.gd`: the quests, when each opens, and what it unlocks and pays. `scripts/quest_map.gd` has the maps of the mines and the
   hoard, drawn as text, `scripts/quest_view.gd` their looks and `scripts/quest_level.gd` the rules all quests share.
 - `assets/intro`, `assets/burning_town`, `assets/rescue`, `assets/lord`, `assets/edric` and `assets/gold` hold the comics that open the game, lead to the
@@ -185,7 +188,7 @@ and mages use staffs, and rangers bows. Those turn up like any other gear.
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, lower_fights
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, lower_fights, raid, raid_fights
 ```
 
 On rare occasions a playthrough dies with "crashed with signal 11" in a thread that isn't the main one. That is the engine's sound

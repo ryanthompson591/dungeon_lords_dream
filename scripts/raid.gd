@@ -10,10 +10,12 @@ const ON_ARRIVAL: Array[String] = [
 	"I'll fight beside you. Ser Osric Vane, if we've not met.",
 	"I held a bridge once with eleven men. Tonight there are two of us.",
 ]
+const FLIGHT := 6.0 # Metres a second.
 const AT_CAPTAIN := "That's their captain. Step aside when he charges."
 const AFTER := "Nobody rode away this time. If your guild has a bed, I'll stay."
 
 var _captain_seen := false
+var _bubble: SpeechBubble # What Osric is saying.
 
 
 func _ready() -> void:
@@ -64,7 +66,9 @@ func _osric() -> Ally:
 func _osric_says(words: String) -> void:
 	var osric := _osric()
 	if osric != null and not osric.is_down() and not _ending:
-		SpeechBubble.say(_hud, osric, words, HEAD)
+		if is_instance_valid(_bubble):
+			_bubble.queue_free()
+		_bubble = SpeechBubble.say(_hud, osric, words, HEAD)
 
 
 ## The captain's men come out of the tents closest to him.
@@ -82,6 +86,22 @@ func _doorstep(tent: Vector2i) -> Vector2i:
 		if layout.is_floor(tent + step):
 			return tent + step
 	return Game.NO_STAIRS
+
+
+## Without their captain they take to their heels, away from the hero and into the dark.
+func _put_out(m: Monster) -> void:
+	m.remove_from_group("enemies")
+	m.set_physics_process(false)
+	m._warning.visible = false
+	var away := Hero._flat(m.position - hero.position).normalized()
+	if away == Vector3.ZERO:
+		away = Vector3.FORWARD
+	m._model.rotation.y = atan2(away.x, away.z)
+	m._anim.speed_scale = 1.0
+	m._anim.play("Running_C", 0.15, 1.6)
+	var run := m.create_tween()
+	run.tween_property(m, "position", m.position + away * FLIGHT * AFTERMATH, AFTERMATH)
+	run.tween_callback(m.queue_free)
 
 
 func _victory() -> String:

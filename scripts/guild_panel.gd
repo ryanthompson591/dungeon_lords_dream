@@ -2,7 +2,8 @@ class_name GuildPanel
 extends TradePanel
 ## Where allies are recruited, chosen, and handed gear from the hero's pack. The rules are in allies.gd.
 
-const PICTURE := 104
+const PICTURE := 96
+const CARD := 230 # Wide enough for a name, and narrow enough for all of them side by side.
 const GREY := Color("b9b0d0")
 
 var _chosen := ""
@@ -96,7 +97,7 @@ func _status(id: String) -> String:
 
 func _card(id: String) -> Button:
 	var who: Dictionary = Adventurers.ALL[id]
-	var card := _button("card_" + id, "", _choose.bind(id), 245)
+	var card := _button("card_" + id, "", _choose.bind(id), CARD)
 	card.toggle_mode = true
 	card.custom_minimum_size.y = PICTURE + 16
 	card.tooltip_text = who.name
