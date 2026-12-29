@@ -259,7 +259,7 @@ and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn 
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, traps, rooms, rooms_used, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, moves, lower_fights, raid, raid_fights, act2, turnip, goblin_fights, goblin_levels, crypt, crypt_fights
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, traps, rooms, rooms_used, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, moves, lower_fights, raid, raid_fights, corners, act2, turnip, goblin_levels, goblin_fights, crypt, crypt_fights
 ```
 
 On rare occasions a playthrough dies with "crashed with signal 11" in a thread that isn't the main one. That is the engine's sound
