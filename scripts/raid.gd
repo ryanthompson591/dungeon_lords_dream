@@ -11,7 +11,7 @@ const ON_ARRIVAL: Array[String] = [
 	"I held a bridge once with eleven men. Tonight there are two of us.",
 ]
 const FLIGHT := 6.0 # Metres a second.
-const AT_CAPTAIN := "That's their captain. Step aside when he charges."
+const AT_CAPTAIN := "That's their captain. Keep clear while he spins. It makes him dizzy."
 const AFTER := "Nobody rode away this time. If your guild has a bed, I'll stay."
 
 var _captain_seen := false

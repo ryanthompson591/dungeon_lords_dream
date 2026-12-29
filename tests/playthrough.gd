@@ -1801,6 +1801,27 @@ func _raid() -> void:
 	osric.take_hit(Vector3.ZERO, 9999)
 	var boss: Boss = get_tree().get_nodes_in_group("enemies").filter(func(m): return m is Boss)[0]
 	boss.wake()
+	raid.hero.guard_used = 99
+	raid.hero.blessed = false
+	raid.hero.position = boss.position + Vector3(0, 0, 5)
+	await _seconds(0.6)
+	for special: String in ["whirl", "leap", "cuts"]:
+		raid.hero._invincible = 0.0
+		raid.hero.hitpoints = 9999
+		boss._begin(special)
+		while boss.state in [Monster.State.WINDUP, Monster.State.SPECIAL]:
+			await _frames(1)
+		_expect(boss.state == Monster.State.RECOVER and raid.hero.hitpoints < 9999 and boss._model.position.y == 0.0, "his %s hurts whoever stands still (%d), and leaves him open for %.1f s" % [special, 9999 - raid.hero.hitpoints, boss._timer])
+		await _frames(2)
+	raid.hero.position = boss.position + Vector3(0, 0, 4)
+	boss._begin("leap")
+	while boss.state == Monster.State.WINDUP:
+		await _frames(1)
+	raid.hero.hitpoints = 9999
+	raid.hero.position += Vector3(0, 0, 4)
+	while boss.state == Monster.State.SPECIAL:
+		await _frames(1)
+	_expect(raid.hero.hitpoints == 9999, "stepping off the mark gets him clear of the leap")
 	raid._on_boss_called(boss, 2)
 	_expect(boss.helpers.size() == 2 and boss.helpers.all(func(m): return m.kind == "raider" and raid.layout.is_floor(DungeonView.tile_at(m.position))), "the captain calls his men out of the tents")
 	var money := Game.money
@@ -1839,7 +1860,7 @@ func _raid_fights() -> void:
 		var left := 0
 		var down := 0
 		var time := 0.0
-		var rounds := 5
+		var rounds := int(OS.get_environment("ROUNDS")) if OS.has_environment("ROUNDS") else 5
 		for i in rounds:
 			while Game.is_changing():
 				await _frames(1)
@@ -2903,6 +2924,18 @@ func _spots(e: Monster) -> bool:
 	return _spotted[e]
 
 
+## Which way to walk out of the raid captain's whirlwind, or off the spot he is leaping at. Zero if there is no need.
+func _way_clear_of_captain(hero: Hero) -> Vector3:
+	for e: Monster in get_tree().get_nodes_in_group("enemies"):
+		if not e is RaidCaptain or not (e.state == Monster.State.SPECIAL or e.state == Monster.State.WINDUP and e._move == "whirl"):
+			continue
+		var leaping: bool = e._move == "leap"
+		var away := Hero._flat(hero.position - (e._to if leaping else e.position))
+		if away.length() < (RaidCaptain.LEAP_REACH + 0.3 if leaping else RaidCaptain.WHIRL_REACH + 1.2):
+			return away.normalized() if away.length() > 0.1 else Vector3.BACK
+	return Vector3.ZERO
+
+
 func _fight(careful: bool) -> void:
 	var hero: Hero = get_tree().current_scene.hero
 	var frames := 0
@@ -2921,7 +2954,10 @@ func _fight(careful: bool) -> void:
 			break
 		var gap := Hero._flat(foe.position - hero.position)
 		var weapon_reach: float = Game.item("weapon").reach
-		if careful and threat != null:
+		var clear := _way_clear_of_captain(hero) if careful else Vector3.ZERO
+		if clear != Vector3.ZERO:
+			_steer(clear)
+		elif careful and threat != null:
 			var away := Hero._flat(hero.position - threat.position)
 			_steer(away.rotated(Vector3.UP, PI / 2) if threat.bolt_range > 0 else away)
 			if threat._timer < 0.12 or threat.bolt_range <= 0:
