@@ -1,6 +1,6 @@
 class_name Skills
-## What the hero can learn. Each level brings one skill point. A point buys the next rank of a skill, or
-## improves a spell. Spells come to him by themselves at the level in "at", at rank 1.
+## What the hero can do besides swinging his weapon. Skills and spells come, and get better, by themselves as
+## he gains levels.
 ##   at: the hero level each rank needs.   mana: what a cast costs.   wait: seconds before using it again.
 ## Everything else is a list with one number per rank. Tune the feel here.
 
@@ -39,10 +39,9 @@ static func is_spell(id: String) -> bool:
 	return ALL[id].get("spell", false)
 
 
-## How far along he is, from 0 (doesn't have it) to 3. bought: id -> points spent on it.
-static func rank(id: String, level: int, bought: Dictionary) -> int:
-	var free := int(is_spell(id) and level >= ALL[id].at[0])
-	return mini(free + int(bought.get(id, 0)), MOST_RANK)
+## How far along he is, from 0 (doesn't have it) to 3.
+static func rank(id: String, level: int) -> int:
+	return ALL[id].at.filter(func(at: int): return at <= level).size()
 
 
 ## One of a skill's numbers at this rank.
@@ -50,38 +49,9 @@ static func number(id: String, what: String, at_rank: int) -> float:
 	return ALL[id][what][clampi(at_rank, 1, MOST_RANK) - 1]
 
 
-static func points(level: int, bought: Dictionary) -> int:
-	return maxi(level - 1 - bought.values().reduce(func(sum: int, n: int): return sum + n, 0), 0)
-
-
-## Why the next rank can't be bought now, or "".
-static func why_not(id: String, level: int, bought: Dictionary) -> String:
-	var now := rank(id, level, bought)
-	if now >= MOST_RANK:
-		return "Mastered"
-	if level < ALL[id].at[now]:
-		return "Comes at level %d" % ALL[id].at[now] if is_spell(id) and now == 0 else "Needs level %d" % ALL[id].at[now]
-	return "" if points(level, bought) > 0 else "Needs a skill point"
-
-
-static func can_learn_any(level: int, bought: Dictionary) -> bool:
-	return ALL.keys().any(func(id: String): return why_not(id, level, bought) == "")
-
-
-## Takes back points spent on ranks this level doesn't allow, for saves from when they came sooner.
-static func allowed(level: int, bought: Dictionary) -> Dictionary:
-	var out := {}
-	for id: String in bought:
-		var reached: int = ALL[id].at.filter(func(at: int): return at <= level).size()
-		var most := maxi(reached - int(is_spell(id)), 0) # A spell's first rank is free.
-		if mini(bought[id], most) > 0:
-			out[id] = mini(bought[id], most)
-	return out
-
-
-## Spells that arrive between these two levels.
-static func new_spells(before: int, after: int) -> Array:
-	return ALL.keys().filter(func(id: String): return is_spell(id) and ALL[id].at[0] > before and ALL[id].at[0] <= after)
+## What comes or gets better between these two levels.
+static func gained(before: int, after: int) -> Array:
+	return ALL.keys().filter(func(id: String): return rank(id, after) > rank(id, before))
 
 
 ## The keyboard key for a skill, as printed on the keyboard.

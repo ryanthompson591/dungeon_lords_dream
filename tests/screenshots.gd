@@ -45,8 +45,7 @@ func _run(out: String, screen: String) -> void:
 	Game.pack.add("major_potion")
 	Game.pack.add("mana_potion")
 	if screen in ["skills", "block", "whirl", "bolt", "frost", "star"]:
-		Game.level = 18
-		Game.skills = {"roll": 2, "block": 1, "whirl": 1, "bolt": 1}
+		Game.level = 14 if screen == "skills" else 18
 	if screen in ["allies", "burning_allies", "roster"]:
 		Game.level = 50 if screen != "roster" else 30
 		Game.company = ["sister_anwen", "maelis", "wren"].slice(0, Allies.most(Game.level))

@@ -16,8 +16,8 @@ A small 3D action game made with [Godot 4.8](https://godotengine.org/download).
 5. **Sleep** and dream again, with enough new Reverie for about 15 tunnels, 2 monsters and a chest. Every
    night brings the same. Sacrificing things on the altar inside the cave mouth earns more.
 
-Each level brings a skill point, for learning to roll further, block and cut in a whirl, or for improving a spell. Spells come
-by themselves at levels 8, 11, 14 and 18. They cost mana, which comes back with sleep and with every blow that lands.
+Skills and spells come, and get better, by themselves as he gains levels: rolling further at level 3, a whirling cut at 4,
+blocking at 5, and spells at 8, 11, 14 and 18. Spells cost mana, which comes back with sleep and with every blow that lands.
 
 Monsters get stronger, and worth more, the further they are from the cave mouth. Bosses cost far more Reverie and need a
 3 by 3 hall to fight in.
@@ -190,7 +190,7 @@ mixer, which can't always keep up with frames as short as `--fixed-fps` makes th
 ## Art
 
 The Dreamer, townsfolk, monsters, tunnels, props, town buildings, trees and rocks are sculpted by the scripts in `tools/art`
-(`hero.py`, `villagers.py`, `monsters.py`, `warrens.py` for the goblins, orcs and kobolds, `tunnels.py`, `props.py`, `buildings.py`, `wilds.py`). To change one, edit the script and run it with Python after
+(`hero.py`, `villagers.py`, `monsters.py`, `warrens.py` for the goblins, orcs, kobolds and trolls, `tunnels.py`, `props.py`, `buildings.py`, `wilds.py`). To change one, edit the script and run it with Python after
 `pip install numpy scipy scikit-image pillow bpy`. `tests/art_scene.tscn`, `tests/art_poses.tscn`, `tests/art_people.tscn` and `tests/art_buildings.tscn` take pictures of
 the results, and `tests/art_roll.tscn` of the roll, which is posed in `scripts/hero_roll.gd`. After importing a new model, run `tools/art/shrink_imports.sh` and import again to keep the game small.
 `tools/art/trim_moves.py` leaves out animations of townsfolk and monsters that nothing plays: run it after sculpting one, and after giving one a new animation, sculpt it again first.

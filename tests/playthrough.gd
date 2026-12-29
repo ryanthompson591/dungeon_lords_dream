@@ -26,7 +26,7 @@ extends Node
 ## burning_fights: fight through the burning town with heroes of different levels
 ## duels:  fight many skeletons skilfully and by mashing, and report how each goes
 ## skills: use every skill and spell with its key, and the skills page
-## gifted: the same fights with and without what a hero of that level has learned, to see how much it helps
+## gifted: the same fights with and without using what a hero of that level can do, to see how much it helps
 ## newfoes: the same for the other kinds of monster
 ## stairs: build stairs and a second level with the keys, go down and up, fight there, and find everything as he left it
 ## lower_fights: fight what lives on the second level with heroes of different levels. A new hero must lose, and a strong one win
@@ -1837,7 +1837,6 @@ func _lower_fights() -> void:
 			if f[1] >= 30: # As in the start "The second level".
 				Game.worn.weapon.plus = 3
 				Game.worn.armor.plus = 3
-			Game.skills = {"roll": 3, "whirl": 3, "block": 2} if f[1] > 10 else {"roll": 1}
 			_gifted = true
 			for y in range(10, 17):
 				Game.layout.dig(_at(15, y))
@@ -2153,19 +2152,19 @@ func _use_gifts(hero: Hero, foe: Monster) -> bool:
 
 func _compare_gifted() -> void:
 	var only := OS.get_cmdline_user_args().slice(1) # Fights to run: how many monsters, or the boss. Nothing means all.
-	# [monsters, weapon, hero level, what he has learned]
+	# [monsters, weapon, hero level]
 	for f: Array in [
-			[["warrior", "mage"], "sword", 3, {"roll": 1}],
-			[["skeleton", "mage", "skeleton"], "sword", 5, {"roll": 1, "block": 1, "whirl": 1}],
-			[["warrior", "mage", "warrior", "skeleton", "mage"], "greatsword", 8, {"roll": 2, "whirl": 2, "block": 2}]]:
+			[["warrior", "mage"], "sword", 3],
+			[["skeleton", "mage", "skeleton"], "sword", 5],
+			[["warrior", "mage", "warrior", "skeleton", "mage"], "greatsword", 8]]:
 		if only.is_empty() or str(f[0].size()) in only:
-			await _compare(" + ".join(f[0]), f[1], f[2], f[3], 16, _simple_dungeon.bind(f[0]), _at(15, 3))
-	for f: Array in [["captain", "sword", 4, {"roll": 1, "whirl": 1}], ["archmage", "greatsword", 7, {"roll": 2, "whirl": 2, "block": 1}], ["king", "greataxe", 11, {"roll": 3, "whirl": 3, "block": 2, "bolt": 1}]]:
+			await _compare(" + ".join(f[0]), f[1], f[2], 16, _simple_dungeon.bind(f[0]), _at(15, 3))
+	for f: Array in [["captain", "sword", 4], ["archmage", "greatsword", 7], ["king", "greataxe", 11]]:
 		if only.is_empty() or f[0] in only:
-			await _compare(f[0], f[1], f[2], f[3], 12, _hall.bind(f[0]), _at(15, 6))
+			await _compare(f[0], f[1], f[2], 12, _hall.bind(f[0]), _at(15, 6))
 
 
-func _compare(called: String, weapon: String, level: int, learned: Dictionary, rounds: int, build: Callable, goal: Vector2i) -> void:
+func _compare(called: String, weapon: String, level: int, rounds: int, build: Callable, goal: Vector2i) -> void:
 	for gifted: bool in [false, true]:
 		var wins := 0
 		var left := 0
@@ -2174,7 +2173,7 @@ func _compare(called: String, weapon: String, level: int, learned: Dictionary, r
 			Game._reset()
 			Game.level = level
 			Game.gain_item(weapon)
-			Game.skills = learned.duplicate() if gifted else {}
+			Game.met_edric = true # If both fall at once, he should still wake in town.
 			_gifted = gifted
 			build.call()
 			Game.phase = "crawl"
@@ -2190,7 +2189,7 @@ func _compare(called: String, weapon: String, level: int, learned: Dictionary, r
 				left += hero.hitpoints
 			else:
 				await _scene("Town")
-		print("  %s, %s, level %d, %s: won %d of %d, %d hitpoints left, %.0f s" % [called, weapon, level, "with skills" if gifted else "without", wins, rounds, left / maxi(wins, 1), time / rounds])
+		print("  %s, %s, level %d, %s: won %d of %d, %d hitpoints left, %.0f s" % [called, weapon, level, "using skills" if gifted else "without", wins, rounds, left / maxi(wins, 1), time / rounds])
 	_gifted = false
 
 
@@ -2202,10 +2201,9 @@ func _hall(boss: String) -> void:
 
 
 ## Puts a hero of this level, alone with some monsters that hold still, two metres north of him.
-func _practice(kinds: Array, level: int, learned: Dictionary) -> Array:
+func _practice(kinds: Array, level: int) -> Array:
 	Game._reset()
 	Game.level = level
-	Game.skills = learned
 	_simple_dungeon(kinds)
 	Game.enter_dungeon()
 	await _scene("Crawl")
@@ -2228,7 +2226,7 @@ func _hold_still(foes: Array) -> void:
 
 func _skills() -> void:
 	# Before he has learned anything, the keys do nothing.
-	var foes := await _practice(["skeleton"], 1, {})
+	var foes := await _practice(["skeleton"], 1)
 	var hero: Hero = get_tree().current_scene.hero
 	for key in [KEY_F, KEY_1, KEY_2, KEY_3, KEY_4]:
 		await _tap(key)
@@ -2240,7 +2238,7 @@ func _skills() -> void:
 	# Rolling: longer once learned, and through monsters at rank 3.
 	var lengths := []
 	for rank in [0, 1, 3]:
-		foes = await _practice(["skeleton"], 9, {"roll": rank})
+		foes = await _practice(["skeleton"], {0: 1, 1: 3, 3: 9}[rank])
 		hero = get_tree().current_scene.hero
 		if rank < 3:
 			foes[0].position.z -= 12
@@ -2260,7 +2258,7 @@ func _skills() -> void:
 	_expect(hero.position.z < foes[0].position.z and foes[0]._timer < 1.0 and hero.collision_mask == 5 and hero.collision_layer == 2, "at rank 3 he rolls through a monster and staggers it")
 	# Blocking.
 	for rank in [1, 3]:
-		foes = await _practice(["skeleton"], 11, {"block": rank})
+		foes = await _practice(["skeleton"], {1: 5, 3: 11}[rank])
 		hero = get_tree().current_scene.hero
 		_hold(KEY_L, true)
 		await _seconds(0.5)
@@ -2283,7 +2281,7 @@ func _skills() -> void:
 		_hold(KEY_L, false)
 		await _seconds(0.3)
 	# The whirling cut hits those behind him too, then has to rest.
-	foes = await _practice(["skeleton", "warrior"], 4, {"whirl": 1})
+	foes = await _practice(["skeleton", "warrior"], 4)
 	hero = get_tree().current_scene.hero
 	foes[1].position = hero.position + Vector3(0, 0, 1.8)
 	await _tap(KEY_F)
@@ -2294,7 +2292,7 @@ func _skills() -> void:
 	await _seconds(0.8)
 	_expect(foes[0].health == health, "and can't be used again at once")
 	# Spells.
-	foes = await _practice(["skeleton", "guard"], 18, {})
+	foes = await _practice(["skeleton", "guard"], 8)
 	hero = get_tree().current_scene.hero
 	foes[0].position.z -= 3.0
 	foes[1].position.z -= 5.0
@@ -2305,6 +2303,7 @@ func _skills() -> void:
 	foes[0].position.z = hero.position.z - 2.0
 	foes[1].position = hero.position + Vector3(1.0, 0, -2)
 	_hold_still(foes)
+	Game.level = 11
 	await _tap(KEY_2)
 	await _seconds(0.6)
 	_expect(foes[0].health == 1000 - int(Skills.number("frost", "damage", 1)) and foes[0]._pace() < 1.0 and foes[1]._pace() < 1.0, "the frost ring hurts and slows them")
@@ -2313,6 +2312,7 @@ func _skills() -> void:
 	hero.mana_used = 0
 	hero.hitpoints = 50
 	hero._invincible = 99.0
+	Game.level = 14
 	await _tap(KEY_3)
 	await _seconds(0.6)
 	_expect(hero.hitpoints == 90, "mend heals 40")
@@ -2320,6 +2320,7 @@ func _skills() -> void:
 	foes[1].position = hero.position + Vector3(0.8, 0, -3)
 	_hold_still(foes)
 	hero.mana_used = 0
+	Game.level = 18
 	await _tap(KEY_4)
 	await _seconds(1.4)
 	_expect(foes[0].health == 880 and foes[1].health == 880, "the falling star hits everything around it, shield or not")
@@ -2337,11 +2338,8 @@ func _skills() -> void:
 	_expect(int(Game.today.mana_used) == Game.max_mana() - Skills.MANA_PER_BLOW, "spent mana is remembered until he sleeps")
 	# The skills page.
 	await _tap(KEY_P)
-	_expect(Game.sheet.visible and Game.sheet._page == "Skills", "V opens the skills page")
-	var points := Game.skill_points()
-	var row: Button = Game.sheet._skills.find_children("*", "Button", true, false)[0]
-	await _click(row.get_global_rect().get_center())
-	_expect(Game.skill("roll") == 1 and Game.skill_points() == points - 1, "clicking a skill spends a point on it")
+	_expect(Game.sheet.visible and Game.sheet._page == "Skills", "P opens the skills page")
+	_expect(Game.sheet._skills.get_children().filter(func(c): return c is HBoxContainer).size() == Skills.ALL.size(), "with every skill and spell on it")
 	await _tap(KEY_C)
 	_expect(Game.sheet._page == "Gear" and Game.sheet.visible, "C turns to the gear")
 	await _tap(KEY_C)
