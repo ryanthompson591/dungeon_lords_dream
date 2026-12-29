@@ -6,6 +6,7 @@ var _failed := 0
 
 func _ready() -> void:
 	_check_dungeon()
+	_check_stairs()
 	_check_town()
 	_check_decorations()
 	_check_builders()
@@ -29,6 +30,37 @@ func _ready() -> void:
 ## A dungeon tile, counted so that the middle of the cave mouth is (15, 18).
 func at(x: int, y: int) -> Vector2i:
 	return DungeonLayout.ENTRANCE.get_center() + Vector2i(x - 15, y - 18)
+
+
+func _check_stairs() -> void:
+	var d := Dungeon.new()
+	for y in range(16, 9, -1):
+		d.level(1).dig(at(15, y))
+	check(d.why_not_place(1, "stairs_down", at(14, 12), 99) != "" and d.why_not_place(1, "stairs_down", at(15, 12), 9) != "" and d.why_not_place(1, "stairs_down", at(15, 12), 10) == "", "stairs need a tunnel and cost 10")
+	check(d.why_not_place(1, "stairs_up", at(15, 12), 99) != "" and d.why_not_place(1, "orc", at(15, 12), 99) != "", "nothing leads up from the first level, and no orc lives there")
+	check(d.level(2).why_not_dig(at(15, 12), 99) != "", "the second level can't be dug without stairs")
+	check(d.place(1, "stairs_down", at(15, 12)) == -10 and d.level(2).things == {at(15, 12): "stairs_up"} and d.level(2).tunnels.is_empty(), "both ends are built at once")
+	check(d.why_not_place(1, "skeleton", at(15, 12), 99) != "" and d.why_not_place(2, "goblin", at(15, 12), 99) != "", "nothing else fits on stairs")
+	for y in [11, 10, 9, 8]:
+		check(d.level(2).why_not_dig(at(15, y), 9) == "" and d.level(2).dig(at(15, y)) == -1, "dig below, from the stairs")
+	check(d.why_not_place(2, "skeleton", at(15, 10), 99) != "" and d.why_not_place(2, "stairs_down", at(15, 10), 99) != "" and d.why_not_place(2, "goblin", at(15, 10), 99) == "", "the second level has its own monsters, and no way further down")
+	d.place(2, "goblin", at(15, 10))
+	check(d.monster_count() == 1, "monsters are counted on all levels")
+	var steps := d.steps_from_mouth()
+	check(steps[0][at(15, 12)] == 6 and steps[1][at(15, 12)] == 7 and steps[1][at(15, 8)] == 11, "the way leads down the stairs")
+	# Stairs up into solid rock, from where the first level can be dug on.
+	check(d.place(2, "stairs_up", at(15, 8)) == -10 and d.level(1).why_not_dig(at(14, 8), 9) == "", "stairs up open a new part of the first level")
+	d.level(1).dig(at(14, 8))
+	steps = d.steps_from_mouth()
+	check(steps[0][at(14, 8)] == 13 and d.level(1).cut_off_tiles(steps[0]).is_empty(), "which is reached from below")
+	d.level(1).things[at(15, 10)] = "chest"
+	check(d.why_not_place(2, "stairs_up", at(15, 10), 99) != "", "what stands above is in the way")
+	check(d.why_not_place(2, "stairs_up", DungeonLayout.ENTRANCE.get_center(), 99) != "", "and so is the cave mouth")
+	var copy := Dungeon.from_data(JSON.parse_string(JSON.stringify(d.level(1).to_data())), JSON.parse_string(JSON.stringify(d.deeper_data())))
+	check([0, 1].all(func(i: int): return copy.levels[i].things == d.levels[i].things and copy.levels[i].tunnels == d.levels[i].tunnels and copy.levels[i].number == i + 1), "both levels survive saving")
+	check(d.erase(2, at(15, 12)) == 10 and not d.level(1).things.has(at(15, 12)) and d.level(1).is_floor(at(15, 12)) and not d.level(2).is_floor(at(15, 12)), "erasing one end takes both, and pays back once")
+	steps = d.steps_from_mouth()
+	check(d.level(2).cut_off_tiles(steps[1]).size() == 4 and d.level(1).cut_off_tiles(steps[0]).size() == 2, "and what they led to is cut off")
 
 
 func _check_dungeon() -> void:
@@ -731,7 +763,7 @@ func _check_unlocked() -> void:
 	Game.save_path = "user://rules_test.json"
 	Game._reset()
 	check(Game.unlocked == ["skeleton", "mage", "chest"], "a new game has only skeletons, mages and chests")
-	var brought := Valley.START + Valley.SECOND_NIGHT + Valley.AFTER_LORD
+	var brought := Valley.START + Valley.SECOND_NIGHT + Valley.AFTER_LORD + Valley.SECOND_LEVEL
 	for id: String in Valley.QUESTS:
 		brought += Valley.QUESTS[id].unlocks
 		check(Valley.QUESTS[id].boss in Valley.QUESTS[id].unlocks and ResourceLoader.exists(Valley.QUESTS[id].scene), "%s has a place and brings its boss" % id)
@@ -739,7 +771,7 @@ func _check_unlocked() -> void:
 			var map := QuestMap.new(id)
 			check(map.cut_off_tiles().is_empty() and map.cramped_bosses().is_empty() and Valley.QUESTS[id].boss in map.things.values(), "and its boss can be reached")
 			check(map.things.values().all(func(kind: String): return kind in brought), "and it holds nothing he can't have by then")
-	check((DungeonLayout.MONSTERS.keys() + [DungeonLayout.CHEST, DungeonLayout.DOOR]).all(func(kind: String): return brought.count(kind) == 1), "everything comes to him once")
+	check((DungeonLayout.MONSTERS.keys() + [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP]).all(func(kind: String): return brought.count(kind) == 1), "everything comes to him once")
 	for kind: String in brought:
 		if not kind in Valley.START:
 			check(Valley.how_to_unlock(kind) != "", "%s: %s" % [kind, Valley.how_to_unlock(kind)])
@@ -754,6 +786,7 @@ func _check_unlocked() -> void:
 	older.bosses_beaten = ["cinderbone", "king"]
 	_write(JSON.stringify(older))
 	check(Game.load_game() and ["door", "ghoul", "burster", "king"].all(Game.is_unlocked) and not Game.is_unlocked("captain") and not Game.is_unlocked("cinderbone") and Game.quests_won.is_empty(), "an older save keeps what stands in its dungeon or was beaten there")
+	check(Game.is_unlocked("stairs_down") and Game.is_unlocked("orc"), "with stairs down, if the Hollow King was beaten there")
 	older.laura_home = true
 	older.town.lord_visited = true
 	_write(JSON.stringify(older))
@@ -771,13 +804,19 @@ func _check_starts() -> void:
 	for i in StoryStarts.ALL.size():
 		StoryStarts.begin(i)
 		var wrong := []
-		var dug := DungeonLayout.new()
-		dug.tunnels = Game.layout.tunnels
-		for tile: Vector2i in Game.layout.things:
-			wrong.append(dug.why_not_place(Game.layout.things[tile], tile, 9999))
-			wrong.append("" if Game.is_unlocked(Game.layout.things[tile]) else "%s is locked" % Game.layout.things[tile])
-			dug.place(Game.layout.things[tile], tile)
-		wrong.append_array(dug.cut_off_tiles() + dug.cramped_bosses() + dug.loose_doors())
+		var dug := Dungeon.new()
+		for l in Game.dungeon.levels:
+			var copy := dug.level(l.number)
+			copy.tunnels = l.tunnels
+			for tile: Vector2i in l.things:
+				wrong.append("" if Game.is_unlocked(l.things[tile]) else "%s is locked" % l.things[tile])
+				if l.things[tile] != DungeonLayout.STAIRS_UP: # These come with the other end.
+					wrong.append(dug.why_not_place(l.number, l.things[tile], tile, 9999))
+					dug.place(l.number, l.things[tile], tile)
+		for l in dug.levels:
+			wrong.append_array(l.cut_off_tiles(dug.steps_from_mouth()[l.number - 1]) + l.cramped_bosses() + l.loose_doors())
+			if l.things != Game.dungeon.level(l.number).things:
+				wrong.append("stairs without another end")
 		var town := TownLayout.new()
 		town.unlocked = Game.town.unlocked
 		for key: String in Game.town.buildings:

@@ -650,7 +650,7 @@ func take_stairs(tile: Vector2i, stairs: String, with_money: int) -> void:
 	dungeon_level = Dungeon.beyond(stairs, dungeon_level)
 	came_by = tile
 	carried = with_money
-	change_scene("res://scenes/crawl.tscn", "Level %d" % dungeon_level)
+	change_scene("res://scenes/crawl.tscn", "You climb %s to %s." % ["down" if stairs == DungeonLayout.STAIRS_DOWN else "up", Dungeon.name_of(dungeon_level)])
 
 
 func return_with_money(amount: int) -> void:

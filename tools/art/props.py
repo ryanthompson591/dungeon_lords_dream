@@ -357,9 +357,10 @@ def bones(p):
 # same flight sunk into the floor, in a shaft with a kerb around it. DungeonView leaves a hole in the floor for that.
 
 STEPS, RISE, RUN, WIDE = 7, .30, .357, .55
+SUNK_RISE = .18  # Less steep, or the edge of the shaft would hide the lower steps from above.
 
 
-def flight(p):
+def flight(p, RISE=RISE):
     d = np.full(len(p), 9, F)
     for i in range(STEPS):
         right, top = STEPS * RUN / 2 - i * RUN, (i + 1) * RISE
@@ -372,23 +373,23 @@ def flight(p):
 
 
 def sunk_flight(p):
-    return flight(p + vec(0, STEPS * RISE, 0))
+    return flight(p + vec(0, STEPS * SUNK_RISE, 0), SUNK_RISE)
 
 
 def shaft_wall(p):
     """Rough blocks lining the shaft, their tops making the kerb. The end where the steps begin has none."""
-    q = p - vec(0, -1.05, 0)
+    q = p - vec(0, -.62, 0)
     end = STEPS * RUN / 2
-    kerb = box(q, (end + .17, 1.17, WIDE + .17), .03)
-    d = np.maximum(kerb, -box(q - vec(-.10, .2, 0), (end + .10, 1.6, WIDE), .01))
+    kerb = box(q, (end + .17, .74, WIDE + .17), .03)
+    d = np.maximum(kerb, -box(q - vec(-.10, .2, 0), (end + .10, 1.2, WIDE - .02), .01))
     d = np.maximum(d, -box(p - vec(-end - .1, .6, 0), (.2, .62, WIDE + .02), .01))
     near, second, ident = cells(p * vec(1, 1.5, 1), 2.6, 24)
-    return d + .022 * smoothstep(.09, .0, second - near) - .030 * (ident - .5) + .010 * noise(p, 11, 25)
+    return d + .016 * smoothstep(.07, .0, second - near) - .016 * (ident - .5) + .006 * noise(p, 11, 25)
 
 
 def sooty(p, n, c):
     """Darker the deeper it goes."""
-    return tint(c, "0c0a10", smoothstep(-.3, -2.0, p[:, 1]) * .8)
+    return tint(c, "0c0a10", smoothstep(-.25, -1.15, p[:, 1]) * .9)
 
 
 # Mushrooms that glow in the second level
@@ -559,7 +560,9 @@ MODELS = {
         ("chest_lid", [Part(lid_wood, CHEST_WOOD), Part(lid_iron, CHEST_IRON, rough=.5, metal=.6), Part(lock, GOLD, rough=.35, metal=.7)],
          (-.7, .45, -.5), (.7, 1.05, .52), .0095, 3500, 512, HINGE)]),
     "stairs_up": ("props", [("stairs_up", [Part(flight, STAIR)], (-1.4, -.06, -.7), (1.4, 2.25, .7), .018, 3500, 1024, STILL)]),
-    "stairs_down": ("props", [("stairs_down", [Part(sunk_flight, STAIR), Part(shaft_wall, STAIR)], (-1.6, -2.35, -.85), (1.6, .22, .85), .018, 6000, 1024, STILL)]),
+    "stairs_down": ("props", [
+        ("flight", [Part(sunk_flight, STAIR)], (-1.4, -1.35, -.7), (1.4, .1, .7), .016, 3000, 1024, STILL),
+        ("shaft", [Part(shaft_wall, STAIR)], (-1.6, -1.5, -.85), (1.6, .22, .85), .016, 4000, 1024, STILL)]),
     "mushrooms": ("props", [("mushrooms", [Part(stalks, paint("a59a80", wear=.4, dirt=.7)), Part(caps, foxfire, glow=True)], (-.35, -.04, -.2), (.35, .5, .35), .0055, 2200, 512, STILL)]),
     "bones": ("props", [("bones", [Part(bones, BONE, rough=.8)], (-.5, -.03, -.4), (.5, .32, .4), .0065, 3500, 512, STILL)]),
 }

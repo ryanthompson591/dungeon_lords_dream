@@ -11,7 +11,7 @@ const STARTING_WEAPON := "dagger"
 ## Shields: guard is how many hits they soak up per day.
 ## Armor: protection is the share of damage it stops, outfit is what the hero is seen wearing.
 ## Shade colours a weapon or an outfit.
-## Treasures: only worth what they sell for, at the store or as loot. Adventurers never bring what is never_sold.
+## Treasures: only worth what they sell for, at the store or as loot. What is never_sold turns up in no shop by itself.
 ## Extra offers make something likelier as loot, as if the dungeon had been given that many more.
 ## Tier decides how full the loot bar must be for an item to appear. Weight is what one adds to his pack. Cost is what the
 ## store asks; the store and the blacksmith pay half.
@@ -23,14 +23,19 @@ const ALL := {
 	"axe": {"name": "Woodsman's axe", "slot": "weapon", "tier": 1, "weight": 5, "cost": 400, "damage": 30, "reach": 2.3, "time": 1.3, "model": "axe_1handed"},
 	"greatsword": {"name": "Greatsword", "slot": "weapon", "tier": 2, "weight": 8, "cost": 900, "damage": 40, "reach": 3.1, "time": 1.45, "model": "sword_2handed", "two_handed": true},
 	"greataxe": {"name": "Giant's axe", "slot": "weapon", "tier": 3, "weight": 10, "cost": 1800, "damage": 60, "reach": 2.9, "time": 1.75, "model": "axe_2handed", "two_handed": true},
+	"spear": {"name": "Kobold spear", "slot": "weapon", "tier": 3, "weight": 5, "cost": 2000, "damage": 42, "reach": 3.1, "time": 1.15, "model": "spear", "never_sold": true},
+	"war_staff": {"name": "Shaman's staff", "slot": "weapon", "tier": 3, "weight": 5, "cost": 2400, "damage": 36, "reach": 2.7, "time": 1.1, "mana": 60, "model": "staff", "shade": Color("7fe0b0"), "never_sold": true},
+	"cleaver": {"name": "Goblin cleaver", "slot": "weapon", "tier": 3, "weight": 7, "cost": 2600, "damage": 52, "reach": 2.5, "time": 1.3, "model": "cleaver", "never_sold": true},
 	"round_shield": {"name": "Round shield", "slot": "shield", "tier": 1, "weight": 5, "cost": 400, "guard": 1, "model": "shield_round"},
 	"knight_shield": {"name": "Knight's shield", "slot": "shield", "tier": 2, "weight": 7, "cost": 900, "guard": 2, "model": "shield_badge"},
 	"spiked_shield": {"name": "Spiked shield", "slot": "shield", "tier": 3, "weight": 9, "cost": 1800, "guard": 3, "model": "shield_spikes"},
+	"goblin_shield": {"name": "Goblin shield", "slot": "shield", "tier": 3, "weight": 7, "cost": 2400, "guard": 4, "model": "shield_round", "shade": Color("86b060"), "never_sold": true},
 	"leather": {"name": "Leather armor", "slot": "armor", "tier": 1, "weight": 6, "cost": 400, "protection": 0.12, "outfit": "leather"},
 	"copper_plate": {"name": "Copper plate armor", "slot": "armor", "tier": 1, "weight": 9, "cost": 550, "protection": 0.17, "outfit": "plate", "shade": Color("d0794c")},
 	"chain": {"name": "Chainmail", "slot": "armor", "tier": 2, "weight": 11, "cost": 900, "protection": 0.22, "outfit": "chain"},
 	"plate": {"name": "Knight's plate", "slot": "armor", "tier": 3, "weight": 16, "cost": 1800, "protection": 0.32, "outfit": "plate"},
 	"iron_armor": {"name": "Iron armor", "slot": "armor", "tier": 3, "weight": 13, "cost": 1400, "protection": 0.28, "outfit": "plate", "shade": Color("8f8078"), "never_sold": true},
+	"orc_plate": {"name": "Orc plate", "slot": "armor", "tier": 3, "weight": 18, "cost": 3200, "protection": 0.4, "outfit": "plate", "shade": Color("6f8a5c"), "never_sold": true},
 	"lucky_coin": {"name": "Lucky coin", "slot": "charm", "tier": 1, "weight": 1, "cost": 400, "gold_bonus": 0.25, "text": "Take 25% more coins from chests"},
 	"swift_boots": {"name": "Swift boots", "slot": "charm", "tier": 1, "weight": 2, "cost": 400, "speed_bonus": 0.15, "text": "Move 15% faster"},
 	"vigor_ring": {"name": "Ring of vigor", "slot": "charm", "tier": 2, "weight": 1, "cost": 900, "hitpoints": 25, "text": "+25 hitpoints"},
@@ -66,9 +71,9 @@ const MADE := {
 
 ## The Reverie one brings when it is sacrificed on the altar.
 const SACRIFICES := {
-	"dagger": 2, "copper_sword": 3, "sword": 3, "axe": 3, "mage_staff": 5, "greatsword": 7, "greataxe": 12,
-	"round_shield": 3, "knight_shield": 7, "spiked_shield": 12,
-	"leather": 4, "copper_plate": 4, "chain": 8, "plate": 13, "iron_armor": 11,
+	"dagger": 2, "copper_sword": 3, "sword": 3, "axe": 3, "mage_staff": 5, "greatsword": 7, "greataxe": 12, "spear": 13, "war_staff": 14, "cleaver": 15,
+	"round_shield": 3, "knight_shield": 7, "spiked_shield": 12, "goblin_shield": 14,
+	"leather": 4, "copper_plate": 4, "chain": 8, "plate": 13, "iron_armor": 11, "orc_plate": 17,
 	"lucky_coin": 4, "swift_boots": 4, "vigor_ring": 7, "dream_shard": 10,
 	"iron": 3, "goblet": 2, "pelt": 2, "candlestick": 3, "tome": 5, "necklace": 6, "idol": 8, "ruby": 11, "crown": 15,
 	"potion": 5, "mana_potion": 7, "major_potion": 9,

@@ -21,6 +21,11 @@ func level(number: int) -> DungeonLayout:
 	return levels[number - 1]
 
 
+## "the second level". The word level alone also means the hero's own.
+static func name_of(number: int) -> String:
+	return "the %s level" % ["first", "second", "third", "fourth"][number - 1]
+
+
 ## The level a flight of stairs leads to.
 static func beyond(stairs: String, number: int) -> int:
 	return number + (1 if stairs == DungeonLayout.STAIRS_DOWN else -1)
@@ -55,7 +60,7 @@ func why_not_place(number: int, kind: String, tile: Vector2i, reverie: int) -> S
 		if level(to).is_mouth(tile):
 			return "That would come out in the cave mouth. Try a little further away."
 		if level(to).things.has(tile):
-			return "Something is in the way on level %d, where these would come out." % to
+			return "Something is in the way on %s, where these would come out." % name_of(to)
 	return here.why_not_place(kind, tile, reverie)
 
 

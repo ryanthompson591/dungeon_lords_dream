@@ -8,7 +8,7 @@ const ERASE := DreamPanel.ERASE
 const GOOD := Color(1.0, 0.82, 0.35, 0.55)
 const BAD := Color(1.0, 0.3, 0.3, 0.45)
 const LOST := Color(1.0, 0.25, 0.25, 0.35)
-const ABOVE := Color(0.5, 0.6, 1.0, 0.12) # Where the level above is dug, while choosing a place for stairs up.
+const ABOVE := Color(0.4, 0.6, 1.0, 0.28) # Where the level above is dug, while choosing a place for stairs up.
 const CAMERA_TILT := Vector3(0, 1, 0.52)
 const ZOOM_NEAR := 45.0
 const ZOOM_FAR := 250.0
@@ -102,8 +102,8 @@ func choose_tool(which: String) -> void:
 		ERASE: _panel.say("Click or drag to erase. You get all the %s back." % Game.REVERIE)
 		DungeonLayout.CHEST: _panel.say("Chest. Kills fill every chest with coins. Opening one empties them all, so each is a chance to cash in.")
 		DungeonLayout.DOOR: _panel.say("Door. Only the hero can open it. Monsters behind it wait until he does, and then it stays open.")
-		DungeonLayout.STAIRS_DOWN: _panel.say("Stairs down to level %d. The way back up comes with them. Goblins, orcs and kobolds live down there." % (level + 1))
-		DungeonLayout.STAIRS_UP: _panel.say("Stairs up to level %d. They come out right above this spot, even inside solid rock." % (level - 1))
+		DungeonLayout.STAIRS_DOWN: _panel.say("Stairs down to %s. The way back up comes with them." % Dungeon.name_of(level + 1))
+		DungeonLayout.STAIRS_UP: _panel.say("Stairs up to %s. They come out right above this spot, even inside solid rock." % Dungeon.name_of(level - 1))
 		_: _show_monster_tip()
 	_paint()
 
@@ -125,7 +125,7 @@ func show_level(number: int) -> void:
 	_refresh()
 	choose_tool(tool if DungeonLayout.fits_level(tool, level) else DIG)
 	if stairs.is_empty() and level > 1:
-		_complain("Level %d is solid rock. Build stairs down to it first." % level)
+		_complain("Nothing is dug on %s yet. Build stairs down to it first." % Dungeon.name_of(level))
 
 
 func _turn_level() -> void:
@@ -171,7 +171,7 @@ func use_tool() -> void:
 	Sfx.play("dig" if tool == DIG else "put" if tool in [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP] else "summon")
 	_refresh()
 	if DungeonLayout.is_stairs(tool):
-		_hint.text = "They come out on level %d. Press %s to go there." % [Dungeon.beyond(tool, level), Ui.key("other_level")]
+		_hint.text = "They come out on %s. Press %s to go there." % [Dungeon.name_of(Dungeon.beyond(tool, level)), Ui.key("other_level")]
 
 
 func _why_not() -> String:

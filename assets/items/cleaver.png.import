@@ -2,23 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dsee58yh1px18"
-path="res://.godot/imported/stairs_down_normal.jpg-ae690a6fe4caf248d22893381a95f650.ctex"
+uid="uid://ow0ao8jrxdch"
+path="res://.godot/imported/cleaver.png-c57d60631520f44553066f9ba57e610b.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "e29a9592343414406ede59a7b47e781d"
 }
 
 [deps]
 
-source_file="res://assets/props/stairs_down_normal.jpg"
-dest_files=["res://.godot/imported/stairs_down_normal.jpg-ae690a6fe4caf248d22893381a95f650.ctex"]
+source_file="res://assets/items/cleaver.png"
+dest_files=["res://.godot/imported/cleaver.png-c57d60631520f44553066f9ba57e610b.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

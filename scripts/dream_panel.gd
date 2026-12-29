@@ -126,7 +126,7 @@ func _picture(tool: String) -> Control:
 			var door := Door.new()
 			door.setup(true) # Not as bright as on the map.
 			return ModelIcon.make(door, ICON, Vector3(0.35, 0.25, 1), Rect2(0, 1.4, 0, 3.6))
-		DungeonLayout.STAIRS_DOWN: return ModelIcon.make(load("res://assets/props/stairs_down.glb").instantiate(), ICON, Vector3(0.25, 1.3, 1), Rect2(0, -0.45, 0, 3.0))
+		DungeonLayout.STAIRS_DOWN: return ModelIcon.make(load("res://assets/props/stairs_down.glb").instantiate(), ICON, Vector3(0.1, 1.9, 1), Rect2(0, -0.2, 0, 2.6))
 		DungeonLayout.STAIRS_UP: return ModelIcon.make(load("res://assets/props/stairs_up.glb").instantiate(), ICON, Vector3(0.4, 0.5, 1), Rect2(0, 0.95, 0, 3.1))
 	var it: Dictionary = DungeonLayout.MONSTERS[tool]
 	var back := Control.new()

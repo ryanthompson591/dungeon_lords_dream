@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0byrdnfw1mow"
-path="res://.godot/imported/stairs_down_surface.jpg-7df4b5e08edc3d50af4eb4f10b053b49.ctex"
+uid="uid://b1wc2lvxr4ffi"
+path="res://.godot/imported/stairs_down_flight_surface.jpg-6d109d97b76172969ec632ab3186dfa7.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "c0f9cb7f3258f55ef69da672c8672052"
+"md5": "fedeb58ca5840b6fe6e48bfc2c41fd7f"
 }
 
 [deps]
 
-source_file="res://assets/props/stairs_down_surface.jpg"
-dest_files=["res://.godot/imported/stairs_down_surface.jpg-7df4b5e08edc3d50af4eb4f10b053b49.ctex"]
+source_file="res://assets/props/stairs_down_flight_surface.jpg"
+dest_files=["res://.godot/imported/stairs_down_flight_surface.jpg-6d109d97b76172969ec632ab3186dfa7.ctex"]
 
 [params]
 

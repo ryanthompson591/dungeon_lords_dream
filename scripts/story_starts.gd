@@ -1,6 +1,7 @@
 class_name StoryStarts
 ## Ready-made games that begin partway through the story. Each step adds to all the steps before it.
 ##   money: in copper.   dig: tunnels, and place: what stands in them, both counted from the cave mouth.
+##   dig_below and place_below: the same for the second level.
 ##   roads and build: counted from the campfire.   skills: everything bought so far.
 ##   won: quests of the valley. own_boss: he has beaten a boss in his own dungeon.
 ##   levels: what buildings have been raised to.
@@ -61,6 +62,12 @@ const ALL: Array[Dictionary] = [
 		"place": {Vector2i(21, -11): "king", Vector2i(-2, -13): "cinderbone", Vector2i(12, -11): "gravecaller", Vector2i(16, -11): "warrior", Vector2i(22, -12): "chest"},
 		"levels": {"tavern": 3, "blacksmith": 3, "cottage#2": 3},
 		"learned": ["shrine", "lofts"]},
+	{"name": "The second level", "does": "The Hollow King has fallen, and stairs lead down to goblins, orcs and kobolds.",
+		"day": 42, "level": 31, "money": 15000, "ore": 15, "reverie": 160, "slain": 450, "potions": 3,
+		"sharpened": {"greataxe": 3, "plate": 3}, "skills": {"roll": 3, "whirl": 3, "block": 3, "bolt": 2, "frost": 2, "mend": 2, "star": 2}, "training": 5, "pieces": 2,
+		"place": {Vector2i(-2, -7): "stairs_down"},
+		"dig_below": [Rect2i(-2, -11, 1, 4), Rect2i(-5, -15, 7, 4), Rect2i(2, -13, 9, 1), Rect2i(11, -15, 4, 4)],
+		"place_below": {Vector2i(-4, -13): "goblin", Vector2i(0, -13): "kobold", Vector2i(6, -13): "door", Vector2i(12, -14): "goblin_archer", Vector2i(13, -12): "orc", Vector2i(-2, -15): "chest", Vector2i(14, -15): "chest"}},
 	{"name": "Three allies", "does": "Level 50, with a full company.",
 		"day": 65, "level": 50, "money": 30000, "ore": 25, "reverie": 250, "slain": 800, "potions": 3,
 		"sharpened": {"greataxe": 4, "plate": 4, "spiked_shield": 3},
@@ -82,7 +89,13 @@ static func begin(number: int) -> void:
 				if not Game.layout.is_floor(mouth + tile):
 					Game.layout.dig(mouth + tile)
 		for tile: Vector2i in step.get("place", {}):
-			Game.layout.place(step.place[tile], mouth + tile)
+			Game.dungeon.place(1, step.place[tile], mouth + tile)
+		for area: Rect2i in step.get("dig_below", []):
+			for tile in tiles(area):
+				if not Game.dungeon.level(2).is_floor(mouth + tile):
+					Game.dungeon.level(2).dig(mouth + tile)
+		for tile: Vector2i in step.get("place_below", {}):
+			Game.dungeon.place(2, step.place_below[tile], mouth + tile)
 		for area: Rect2i in step.get("roads", []):
 			for tile in tiles(area):
 				Game.town.roads[fire + tile] = true
@@ -126,6 +139,7 @@ static func begin(number: int) -> void:
 	Game.heard_of_gold = "bone_hoard" in Game.quests_won
 	if Game.town.lord_visited:
 		Game.unlock(Valley.AFTER_LORD)
+	Game.learn_stairs()
 	Game.saw_fire = Game.burning_town_is_beaten()
 	Game.laura_home = Game.saw_fire
 	Game.town.laura_saved = Game.laura_home

@@ -188,10 +188,10 @@ func _add_stairs(tile: Vector2i, holes: Array[Rect2]) -> void:
 		_solid(at + Vector3(0, height / 2, 0), Vector3(2.7, height, 1.2), spot[1])
 	if with_torches: # A gleam from the level below, or torchlight from the one above.
 		var gleam := OmniLight3D.new()
-		gleam.position = at + (Vector3(0.6, -0.7, 0) if goes_down else Vector3(-0.8, 2.9, 0.2)).rotated(Vector3.UP, spot[1])
+		gleam.position = at + (Vector3(0.9, -0.7, 0) if goes_down else Vector3(-0.8, 2.9, 0.2)).rotated(Vector3.UP, spot[1])
 		gleam.light_color = Color("5fe8b8") if goes_down else Color("ffb867")
-		gleam.light_energy = 2.4 if goes_down else 2.8
-		gleam.omni_range = 3.5 if goes_down else 5.0
+		gleam.light_energy = 0.8 if goes_down else 2.8
+		gleam.omni_range = 3.0 if goes_down else 5.0
 		add_child(gleam)
 		_lights.append(gleam)
 

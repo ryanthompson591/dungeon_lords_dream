@@ -100,7 +100,7 @@ func _ready() -> void:
 
 func _greeting() -> String:
 	if Game.came_by != Game.NO_STAIRS:
-		return "Level %d. What lives down here is far stronger than bones." % layout.number if layout.number > 1 else "Back on the first level."
+		return "This is %s. What lives here is far stronger than bones." % Dungeon.name_of(layout.number) if layout.number > 1 else "Back on %s." % Dungeon.name_of(1)
 	return "Kills fill the loot bar. The fuller it is, the better the next chest." if Game.today.visits <= 1 else "Everything is as you left it."
 
 
@@ -274,8 +274,8 @@ func _process(delta: float) -> void:
 	elif _door_in_reach() != null:
 		_hud.set_prompt("E   Open the door")
 	elif _stairs_in_reach() != Game.NO_STAIRS:
-		var down: bool = layout.things[_stairs_in_reach()] == DungeonLayout.STAIRS_DOWN
-		_hud.set_prompt("E   Go down to level %d" % (layout.number + 1) if down else "E   Go up to level %d" % (layout.number - 1))
+		var stairs: String = layout.things[_stairs_in_reach()]
+		_hud.set_prompt("E   Go %s to %s" % ["down" if stairs == DungeonLayout.STAIRS_DOWN else "up", Dungeon.name_of(Dungeon.beyond(stairs, layout.number))])
 	elif _at_exit():
 		_hud.set_prompt(_exit_prompt())
 	else:

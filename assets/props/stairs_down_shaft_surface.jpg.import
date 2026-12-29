@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dd3jowiay8srk"
-path="res://.godot/imported/stairs_down_color.jpg-e97e672989c69fa2f5c7018e2185b256.ctex"
+uid="uid://cpcyrl68vx5gb"
+path="res://.godot/imported/stairs_down_shaft_surface.jpg-f825adf5b2ebb2cf8f10ee1734ead5a5.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "b36fd36b0a4776ef083001b95c6cfc00"
+"md5": "66c8a992ae8e52956f697e94d1ad2aa9"
 }
 
 [deps]
 
-source_file="res://assets/props/stairs_down_color.jpg"
-dest_files=["res://.godot/imported/stairs_down_color.jpg-e97e672989c69fa2f5c7018e2185b256.ctex"]
+source_file="res://assets/props/stairs_down_shaft_surface.jpg"
+dest_files=["res://.godot/imported/stairs_down_shaft_surface.jpg-f825adf5b2ebb2cf8f10ee1734ead5a5.ctex"]
 
 [params]
 

@@ -31,11 +31,11 @@ const MONSTERS := {
 	"ghoul": {"name": "Ghoul", "color": Color("8fbf6a"), "cost": 8, "danger": 2, "coins": 280, "xp": 18, "reverie": 1, "model": "monster_ghoul", "drops": ["swift_boots"], "does": "Leaps on him from a distance."},
 	"guard": {"name": "Bone Guard", "color": Color("6aa0f0"), "cost": 9, "danger": 3, "coins": 340, "xp": 24, "reverie": 1, "model": "monster_guard", "drops": ["sword", "knight_shield"], "does": "Its shield stops blows until it swings."},
 	"gravecaller": {"name": "Gravecaller", "color": Color("50e0a0"), "cost": 11, "danger": 3, "coins": 400, "xp": 28, "reverie": 1, "model": "monster_gravecaller", "drops": ["vigor_ring"], "does": "Raises fallen monsters."},
-	"kobold": {"name": "Kobolds", "color": Color("e0915a"), "cost": 10, "danger": 2, "coins": 150, "xp": 11, "reverie": 1, "level": 2, "pack": 3, "model": "monster_kobold", "scale": 1.1, "drops": ["iron", "lucky_coin"], "does": "Three of them, quick and never alone."},
-	"goblin": {"name": "Goblin", "color": Color("7ec850"), "cost": 11, "danger": 3, "coins": 520, "xp": 36, "reverie": 1, "level": 2, "model": "monster_goblin", "scale": 1.4, "drops": ["swift_boots", "necklace"], "does": "Fast, and strikes sooner than you expect."},
-	"orc": {"name": "Orc", "color": Color("4f8f5a"), "cost": 16, "danger": 5, "coins": 950, "xp": 64, "reverie": 2, "level": 2, "model": "monster_orc", "scale": 1.8, "drops": ["greataxe", "spiked_shield"], "does": "Hard to bring down. Its axe breaks bones."},
-	"goblin_archer": {"name": "Goblin Archer", "color": Color("c8d850"), "cost": 12, "danger": 3, "coins": 560, "xp": 38, "reverie": 1, "level": 2, "model": "monster_goblin_archer", "scale": 1.4, "drops": ["vigor_ring", "candlestick"], "does": "Quick arrows from afar."},
-	"orc_shaman": {"name": "Orc Shaman", "color": Color("40c8b0"), "cost": 15, "danger": 4, "coins": 800, "xp": 54, "reverie": 2, "level": 2, "model": "monster_orc_shaman", "scale": 1.7, "drops": ["dream_shard", "tome"], "does": "Slow bolts that hit like a hammer."},
+	"kobold": {"name": "Kobolds", "color": Color("e0915a"), "cost": 10, "danger": 2, "coins": 150, "xp": 11, "reverie": 1, "level": 2, "pack": 3, "model": "monster_kobold", "scale": 1.1, "drops": ["spear"], "does": "Three of them, quick and never alone."},
+	"goblin": {"name": "Goblin", "color": Color("7ec850"), "cost": 11, "danger": 3, "coins": 520, "xp": 36, "reverie": 1, "level": 2, "model": "monster_goblin", "scale": 1.4, "drops": ["cleaver"], "does": "Fast, and strikes sooner than you expect."},
+	"orc": {"name": "Orc", "color": Color("4f8f5a"), "cost": 16, "danger": 5, "coins": 950, "xp": 64, "reverie": 2, "level": 2, "model": "monster_orc", "scale": 1.8, "drops": ["orc_plate"], "does": "Hard to bring down. Its axe breaks bones."},
+	"goblin_archer": {"name": "Goblin Archer", "color": Color("c8d850"), "cost": 12, "danger": 3, "coins": 560, "xp": 38, "reverie": 1, "level": 2, "model": "monster_goblin_archer", "scale": 1.4, "drops": ["goblin_shield"], "does": "Quick arrows from afar."},
+	"orc_shaman": {"name": "Orc Shaman", "color": Color("40c8b0"), "cost": 15, "danger": 4, "coins": 800, "xp": 54, "reverie": 2, "level": 2, "model": "monster_orc_shaman", "scale": 1.7, "drops": ["war_staff"], "does": "Slow bolts that hit like a hammer."},
 	"captain": {"name": "Bone Captain", "color": Color("ff5040"), "cost": 40, "danger": 8, "coins": 1500, "xp": 90, "reverie": 5, "boss": true, "model": "monster_captain", "scale": 2.8, "drops": ["greatsword"], "does": "Charges, and calls skeletons."},
 	"cinderbone": {"name": "Cinderbone", "color": Color("ff8a20"), "cost": 55, "danger": 10, "coins": 2000, "xp": 120, "reverie": 7, "boss": true, "model": "monster_cinderbone", "scale": 2.8, "drops": ["chain"], "does": "Charges, and the ground burns behind it."},
 	"bone_king": {"name": "Bone King", "color": Color("ffb830"), "cost": 60, "danger": 11, "coins": 2300, "xp": 140, "reverie": 8, "boss": true, "model": "monster_guard", "scale": 2.8, "drops": ["spiked_shield"], "does": "Half safe behind its shield. Calls skeletons, and throws bolts all around."},
@@ -215,7 +215,7 @@ func why_not_dig(tile: Vector2i, reverie: int) -> String:
 ## Returns "" if this can be placed here, otherwise the reason it can't. Ask Dungeon instead, which knows about stairs.
 func why_not_place(kind: String, tile: Vector2i, reverie: int) -> String:
 	if not fits_level(kind, number):
-		return "The %s belongs on level %d." % [MONSTERS[kind].name, MONSTERS[kind].get("level", 1)] if MONSTERS.has(kind) else "These stairs lead nowhere from here."
+		return "%s: only for %s." % [MONSTERS[kind].name, Dungeon.name_of(MONSTERS[kind].get("level", 1))] if MONSTERS.has(kind) else "These stairs lead nowhere from here."
 	if is_mouth(tile):
 		return "Keep the cave mouth clear."
 	if not tunnels.has(tile):

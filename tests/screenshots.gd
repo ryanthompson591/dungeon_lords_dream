@@ -4,7 +4,7 @@ extends Node
 ## and the inside of each building: blacksmith, forge, making, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight.
 ## drops, found, looting, altar, pack, iron_armor (worn), shop and vault show things being moved, and altar_room where the altar stands
 
-const LOWER := {"stairs": "crawl", "lower": "crawl", "lower_fight": "crawl", "dream_stairs": "dream", "dream_lower": "dream", "dream_lower_monsters": "dream"}
+const LOWER := {"stairs": "crawl", "stairs_close": "crawl", "lower": "crawl", "lower_fight": "crawl", "dream_stairs": "dream", "dream_lower": "dream", "dream_lower_monsters": "dream"}
 
 
 func _ready() -> void:
@@ -346,6 +346,11 @@ func _run(out: String, screen: String) -> void:
 			await _seconds(0.5)
 		"lower":
 			await _seconds(0.8)
+		"stairs_close":
+			await _stand(DungeonView.tile_center(Vector2i(12, 11) + off) + Vector3(-1.5, 0, 0.9))
+			s._camera.offset *= 0.45
+			s._camera.snap()
+			await _seconds(0.3)
 		"lower_fight":
 			s.hero.max_hitpoints = 9999
 			s.hero.hitpoints = 9999
@@ -506,13 +511,8 @@ func _stand(at: Vector3) -> void:
 	await _frames(2)
 
 
-## Draws nothing while it waits, which is much faster without a graphics card. That needs --fixed-fps 60, and would have to
-## go if the game got GPU particles.
 func _seconds(time: float) -> void:
-	RenderingServer.render_loop_enabled = not "--fixed-fps" in OS.get_cmdline_args()
 	await get_tree().create_timer(time).timeout
-	RenderingServer.render_loop_enabled = true
-	await _frames(3)
 
 
 func _frames(n: int) -> void:

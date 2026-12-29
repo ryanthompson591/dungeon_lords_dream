@@ -22,6 +22,11 @@ by themselves at levels 8, 11, 14 and 18. They cost mana, which comes back with 
 Monsters get stronger, and worth more, the further they are from the cave mouth. Bosses cost far more Reverie and need a
 3 by 3 hall to fight in.
 
+The dungeon can have a second level. Beating the Hollow King in his own dungeon brings stairs, which cost 10 Reverie for both ends.
+Stairs down come out on the same tile below, and stairs up on the same tile above, even inside solid rock, so they can open a part of the
+first level that nothing else leads to. In the dream, Tab turns to the other level. Kobolds, goblins, goblin archers, orcs and orc
+shamans live on the second level only, and those before them on the first only. They are several times stronger than skeletons, and each drops gear better than any found above.
+
 Once the hero has a house and is level 5, a path opens from the campfire to the south edge of the town. It leads to the
 burning town: a level of its own with a boss, Cinderbone, in its square. If he dies or
 leaves, he comes back up the path as fit as he went, and can try again as often as he likes, but every monster is back.
@@ -36,6 +41,7 @@ At first the dungeon can only hold skeletons, mages and chests, and doors from t
 | The iron mines | when Edric arrives | Bone Captain, and iron ore |
 | The Bone King's Hoard | when the town's gold is stolen, a morning after the mines are won, with a tavern open | Bone King, Bone Guard, ghoul, and 1 gold |
 | The lord's visit | after the hoard is won | burster, and for now gravecaller, Archmage and Hollow King |
+| The Hollow King | when beaten in his own dungeon | stairs, and everything on the second level |
 
 V in town chooses between the quests that are open. They work like the burning town.
 
@@ -84,6 +90,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 | Dream: open a category | Shift with 1 to 4, or click | LB / RB go through them all |
 | Building: place / erase | Click / right-click, or Space / X | A / B |
 | Dream and building: zoom / move the map | Wheel / middle-drag | Follows the cursor |
+| Dream: turn to the other level | Tab | X |
 | Dream: wake up | Enter | Start |
 
 ## Buildings
@@ -144,6 +151,8 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
 - `scripts/hero.gd` and `scripts/monster.gd`: speed, health and attack timing. Each monster's numbers are in the
   Inspector on its scene in `scenes/monsters`. `scripts/boss.gd` has the bosses' special attacks.
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
+- `scripts/dungeon.gd`: the levels of the dungeon, how many there can be, and the stairs that join them. A monster lives on the first level unless
+  it has a `"level"` in `dungeon_layout.gd`. `scripts/dungeon_view.gd` has the second level's colors and mushrooms.
 - `scripts/burning_map.gd`: the burning town's streets, buildings and monsters, drawn as text. `scripts/burning_view.gd` sets it
   on fire, and `scripts/burning_town.gd` has its rules.
 - `scripts/valley.gd`: the quests, when each opens, and what it unlocks and pays. `scripts/quest_map.gd` has the maps of the mines and the
@@ -172,7 +181,7 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, lower_fights
 ```
 
 On rare occasions a playthrough dies with "crashed with signal 11" in a thread that isn't the main one. That is the engine's sound
