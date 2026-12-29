@@ -3,7 +3,7 @@ extends Node
 ## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, lord, edric, title, valley, mines, mines_boss, hoard, hoard_boss, load, save, pause, start, intro, dream, dream_monsters, dream_bosses, dream_bosses_open, dream_special, dream_traps, traps, traps_off, traps_skill, news, news_later, morning, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, sites, raising, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
 ## and the inside of each building: blacksmith, forge, buying, making, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight, ally_sheet what one wears.
 ## goblin_hall, goblin_yard, goblin_boss, turnip, farm, mill, farm_outside, all_buildings (the panel with every one unlocked).
-## drops, found, looting, altar, pack, iron_armor (worn), shop and vault show things being moved, and altar_room where the altar stands
+## drops, found, looting, altar, pack, iron_armor (worn), all_gear (a helmet and all the rest, worn), shop and vault show things being moved, and altar_room where the altar stands
 
 const LOWER := {"stairs": "crawl", "stairs_close": "crawl", "lower": "crawl", "lower_fight": "crawl", "dream_stairs": "dream", "dream_lower": "dream", "dream_lower_monsters": "dream"}
 
@@ -88,8 +88,12 @@ func _run(out: String, screen: String) -> void:
 		Game.town.settle(99)
 		if screen.begins_with("path"):
 			Game.level = 5
-	if screen == "iron_armor":
+	if screen in ["iron_armor", "all_gear"]:
 		Game.gain_item("iron_armor")
+		if screen == "all_gear":
+			Game.level = 12
+			for id: String in ["knight_helm", "iron_gauntlets", "iron_boots", "stone_talisman", "moon_pendant"]:
+				Game.gain_item(id)
 		screen = "sheet"
 	if screen in ["looting", "altar", "pack", "shop", "vault", "sheet"]:
 		for it: Array in [["goblet", 3], ["pelt", 2], ["ruby", 1], ["dream_shard", 1], ["axe", 1], ["tome", 1]]:

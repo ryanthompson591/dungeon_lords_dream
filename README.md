@@ -145,7 +145,9 @@ own house or at the inn. At the adventurers guild he recruits allies.
 
 ## Items
 
-He carries things in a pack, as much as his strength allows. What he wears weighs nothing. Opening a chest
+He carries things in a pack, as much as his strength allows. What he wears weighs nothing: a weapon, a shield, a helmet,
+armor, gloves, boots and a charm. He can wear a second charm from level 4, a third from 10 and a fourth from 20
+("PLACES" in `scripts/items.gd`). Opening a chest
 gives him everything in it. If something is too heavy it stays there, and he can open the chest again to make room for it.
 The store and the treasury work like that chest: drag things between their slots and the pack. Shift-click sends a
 stack across, and right-click one.
@@ -168,7 +170,7 @@ slowly heals him, a ranger shoots and a mage casts, all from behind him. Ser Osr
 anyone. An ally who goes down is out until he sleeps. The guild's roster is where they are recruited and
 chosen. They join at half the hero's level, and learn as much as he does from each monster that falls while they stand.
 
-He can hand them a weapon, armor and a charm out of his pack, at the roster or on the character sheet, also in the dungeon. Healers
+He can hand them a weapon, a helmet, armor, gloves, boots and a charm out of his pack, at the roster or on the character sheet, also in the dungeon. Healers
 and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn up like any other gear.
 
 ## Where to change things

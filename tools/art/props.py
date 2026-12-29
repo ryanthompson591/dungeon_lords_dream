@@ -531,6 +531,49 @@ def patchwork(p, n, c):
     linen = (q[:, 2] < -.16) & (q[:, 1] > .70)
     return tint(c, "b3a688", (linen & (q[:, 2] < -.165 + .02 * np.sin(q[:, 0] * 5))) * .92)
 
+# Helmets, made around where the hero's eyes are. HeroGear hangs them from the bone of his head, which is in his neck.
+
+EYES = vec(0, .212, .02)
+SKULL = vec(0, .040, -.030)
+
+
+def shell(q, grow, thick):
+    """A skin round the hair."""
+    r = .134 + grow
+    return np.abs(ellipsoid(q, tuple(SKULL), (r, r * 1.10, r * 1.13))) - thick
+
+
+def brim(q):
+    """How low it comes: to the brow in front, and lower behind."""
+    return -.062 + .115 * smoothstep(-.05, .06, q[:, 2])
+
+
+def cap(p):
+    q = p - EYES
+    seams = smoothstep(.006, .0, np.abs(q[:, 0])) + smoothstep(.006, .0, np.abs(q[:, 2] + .03))
+    return np.maximum(shell(q, 0, .006), brim(q) - q[:, 1]) + .003 * seams + .002 * noise(p, 40, 51)
+
+
+def cap_band(p):
+    q = p - EYES
+    flaps = np.maximum(np.abs(ellipsoid(q, (0, -.01, -.025), (.130, .20, .127))) - .007, box(mirror(q) - vec(.12, -.055, -.014), (.06, .075, .042), .02))
+    return np.minimum(np.maximum(shell(q, .006, .008), np.abs(q[:, 1] - brim(q) - .012) - .014), flaps)
+
+
+def helm(p):
+    q = p - EYES
+    cheeks = np.maximum(np.abs(ellipsoid(q, (0, -.02, -.015), (.132, .22, .128))) - .006, box(mirror(q) - vec(.105, -.055, .010), (.050, .090, .070), .015))
+    nape = np.maximum(np.maximum(np.abs(ellipsoid(q, (0, -.05, -.040), (.138, .20, .150))) - .006, q[:, 2] + .06), np.abs(q[:, 1] + .075) - .055)
+    return np.minimum(np.minimum(np.maximum(shell(q, .003, .006), brim(q) - q[:, 1]), cheeks), nape) + .0015 * noise(p, 30, 52)
+
+
+def helm_trim(p):
+    q = p - EYES
+    ridge = np.maximum(np.maximum(shell(q, .012, .010), np.abs(q[:, 0]) - .011), .045 - q[:, 1])
+    brow = np.maximum(shell(q, .009, .008), np.abs(q[:, 1] - .056) - .010)
+    nose = box(q - vec(0, .012, .126), (.011, .048, .007), .004)
+    return np.minimum(np.minimum(ridge, brow), nose)
+
 
 MODELS = {
     "bedding": ("props", [
@@ -567,6 +610,12 @@ MODELS = {
     "club": ("weapons", [
         ("club", [Part(club_wood, WOOD), Part(club_iron, METAL, rough=.55, metal=.5), Part(leather_wrap, paint("4c3020", wear=.8), rough=.8)],
          (-.18, -.28, -.18), (.18, 1.0, .18), .006, 1600, 512, STILL)]),
+    "helm_leather": ("weapons", [
+        ("helm_leather", [Part(cap, paint("6e4526", wear=.7, dirt=.7, blotch=.25), rough=.7), Part(cap_band, paint("3f2a1c", wear=.8), rough=.7)],
+         (-.17, .05, -.20), (.17, .43, .18), .0036, 2200, 512, STILL)]),
+    "helm_knight": ("weapons", [
+        ("helm_knight", [Part(helm, paint("979a9e", wear=1.0, dirt=.6, blotch=.12), rough=.4, metal=.55), Part(helm_trim, paint("b08f45", wear=.9, dirt=.7), rough=.4, metal=.6)],
+         (-.17, .03, -.22), (.17, .43, .18), .0036, 2600, 512, STILL)]),
     "torch": ("props", [
         ("torch", [Part(torch_iron, METAL, rough=.6, metal=.5), Part(torch_shaft, WOOD), Part(torch_coal, ember, glow=True)],
          (-.16, -.16, -.02), (.16, .62, .46), .006, 2200, 512, STILL)]),

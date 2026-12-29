@@ -20,14 +20,14 @@ const ALL: Array[Dictionary] = [
 		"build": {"cottage": Vector2i(-6, 2), "house": Vector2i(1, -1)}},
 	{"name": "The path south opens", "does": "Ready to walk to the burning town.",
 		"day": 7, "level": 5, "trap_xp": 3, "money": 1800, "reverie": 25, "slain": 34, "potions": 3,
-		"gear": ["leather", "lucky_coin"],
+		"gear": ["leather", "lucky_coin", "leather_cap", "leather_gloves"],
 		"place": {Vector2i(-2, -13): "mage", Vector2i(2, -13): "skeleton", Vector2i(0, -10): "door", Vector2i(2, -7): "darts", Vector2i(0, -8): "darts"},
 		"roads": [Rect2i(-4, 2, 1, 7)],
 		"build": {"cottage": Vector2i(-3, 4)},
 		"learned": ["paving"]},
 	{"name": "Laura is home", "does": "The burning town is beaten. Build an inn, and beat a boss in your own dungeon.",
 		"day": 11, "level": 8, "trap_xp": 4, "money": 2600, "reverie": 90, "slain": 70, "potions": 3, "beaten": ["cinderbone"], "won": ["burning_town"],
-		"gear": ["round_shield", "axe", "knight_shield", "chain"],
+		"gear": ["round_shield", "axe", "knight_shield", "chain", "leather_boots", "stone_talisman"],
 		"dig": [Rect2i(0, -20, 1, 6), Rect2i(-3, -23, 7, 3)],
 		"place": {Vector2i(0, -17): "boneling", Vector2i(-2, -22): "mage", Vector2i(3, -23): "chest"},
 		"build": {"tavern": Vector2i(-3, 2), "store": Vector2i(-1, 2), "cottage": Vector2i(-3, 6), "church": Vector2i(-3, -1), "bank": Vector2i(3, -1), "treasury": Vector2i(-6, 7)},
@@ -41,7 +41,7 @@ const ALL: Array[Dictionary] = [
 		"place": {Vector2i(0, -22): "cinderbone"}},
 	{"name": "The guild is open", "does": "The lord has come and gone, and his raiders wait across the bridge.",
 		"day": 15, "level": 10, "trap_xp": 5, "money": 4000, "ore": 5, "reverie": 60, "slain": 105, "potions": 3, "beaten": ["captain", "bone_king"], "won": ["iron_mines", "bone_hoard"], "lord": true,
-		"gear": ["vigor_ring"], "sharpened": {"axe": 2, "chain": 1},
+		"gear": ["vigor_ring", "knight_helm"], "sharpened": {"axe": 2, "chain": 1},
 		"place": {Vector2i(0, -22): "captain", Vector2i(-2, -13): "ghoul", Vector2i(2, -13): "guard"},
 		"roads": [Rect2i(4, 1, 6, 1)],
 		"build": {"inn": Vector2i(-6, 5), "guild": Vector2i(5, -1)},
@@ -173,11 +173,11 @@ static func _equip(gear: Array[String], sharpened: Dictionary, potions: int) -> 
 	Game.pack.add("potion", potions)
 	for i in range(gear.size() - 1, -1, -1):
 		var id := gear[i]
-		var slot: String = Items.ALL[id].slot
+		var place := Game.place_for(id)
 		if id != Items.STARTING_WEAPON:
 			Game.offered[id] = maxi(Game.offered.get(id, 0), 1)
-		if not Items.ALL[id].get("two_handed", false) and (Game.worn[slot].is_empty() or Game.worn[slot].id == Items.STARTING_WEAPON):
-			Game.worn[slot] = Stash.stack(id, 1, sharpened.get(id, 0))
+		if not Items.ALL[id].get("two_handed", false) and (Game.worn[place].is_empty() or Game.worn[place].id == Items.STARTING_WEAPON):
+			Game.worn[place] = Stash.stack(id, 1, sharpened.get(id, 0))
 		elif id != Items.STARTING_WEAPON:
 			Game.pack.add(id, 1, sharpened.get(id, 0))
 

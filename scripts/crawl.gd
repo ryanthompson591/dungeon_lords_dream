@@ -716,6 +716,8 @@ func _level_up_words(before: int) -> String:
 		words += "\nImproved: %s." % ", ".join(better)
 	elif Skills.gained(before, Game.level).is_empty():
 		words += "  More hitpoints and harder hits."
+	if Items.PLACES.values().any(func(opens: int): return opens > before and opens <= Game.level):
+		words += "\nYou can wear another charm now."
 	if Allies.most(Game.level) > Allies.most(before):
 		words += "\n%s" % ("Someone could fight beside you now. " if Allies.most(before) == 0 else "One more ally can come with you now. ")
 		words += "Go to the adventurers guild." if Game.town.is_working("guild") else "You need an adventurers guild to recruit them."

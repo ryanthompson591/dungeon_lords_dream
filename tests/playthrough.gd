@@ -1189,7 +1189,7 @@ func _allies() -> void:
 	await _tap(KEY_C)
 	Game.sheet._show_person("maelis")
 	await _frames(2)
-	await _drag(_slot(Game.sheet._gear_view.pack.grid, Game.pack.find("vigor_ring")), _slot(Game.sheet._gear_view.worn, 2), 4)
+	await _drag(_slot(Game.sheet._gear_view.pack.grid, Game.pack.find("vigor_ring")), _slot(Game.sheet._gear_view.worn, Allies.SLOTS.find("charm")), 4)
 	await _tap(KEY_C)
 	_expect(mage.max_hitpoints == tough + 25 and mage.hitpoints == tough + 25 and not get_tree().paused, "he can hand over a ring in the dungeon")
 	hero.hitpoints -= 20

@@ -120,7 +120,7 @@ static func pays(it: Dictionary) -> int:
 
 static func with_article(id: String) -> String:
 	var what: String = Items.info(id).name.to_lower()
-	if id in ["swift_boots", "leather", "copper_plate", "chain", "plate", "iron", "iron_armor"]:
+	if id in ["swift_boots", "leather", "copper_plate", "chain", "plate", "iron", "iron_armor", "leather_gloves", "fencer_gloves", "iron_gauntlets", "leather_boots", "iron_boots", "orc_boots"]:
 		return what
 	return ("an " if what[0] in "aeiou" else "a ") + what
 

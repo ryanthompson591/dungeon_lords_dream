@@ -109,6 +109,75 @@ def shard(p):
     return d
 
 
+def glove(p, x, turn):
+    """One standing on its cuff, with the back of the hand to the front."""
+    q = rotate(p, (x, 0, 0), z=turn)
+    cuff = cone(q, (0, -.36, 0), (0, -.08, 0), .135, .088)
+    palm = box(q - vec(0, .05, 0), (.092, .105, .042), .035)
+    d = join(.05, np.maximum(cuff, -.36 - q[:, 1]), palm)
+    for i, tall in enumerate((.115, .150, .140, .100)):
+        at = -.070 + .047 * i
+        d = join(.008, d, path(q, [(at, .13, 0), (at * 1.08, .13 + tall * .6, .012), (at * 1.12, .13 + tall, .034)], [.027, .025, .021]))
+    d = join(.02, d, path(q, [(-.075, -.02, .01), (-.135, .06, .03), (-.140, .125, .045)], [.034, .029, .023]))
+    return cut(.012, d, cone(q, (0, -.45, 0), (0, -.27, 0), .125, .095)) + .004 * noise(p, 20, 41)
+
+
+def gloves(p):
+    return np.minimum(glove(p, -.20, 9), glove(p * vec(-1, 1, 1), -.20, 9))
+
+
+def on_gloves(shape):
+    """The same trim on both of them."""
+    def f(p):
+        return np.minimum(*[shape(rotate(p * vec(s, 1, 1), (-.20, 0, 0), z=9)) for s in (1, -1)])
+    return f
+
+
+glove_hem = on_gloves(lambda q: np.minimum(torus(q - vec(0, -.35, 0), .134, .020), torus(q - vec(0, -.10, 0), .092, .013)))
+glove_studs = on_gloves(lambda q: np.min([ellipsoid(q, (x, .07, .046), (.018, .018, .014)) for x in (-.055, 0, .055)] + [ellipsoid(q, (0, -.22, .108), (.026, .026, .018))], 0))
+glove_plates = on_gloves(lambda q: np.min([np.maximum(box(rotate(q, (0, y, .036), x=-12) - vec(0, y, .036), (.100 - .004 * i, .036, .022), .012), -9 + 0 * q[:, 0]) for i, y in enumerate((-.03, .03, .09))]
+                                          + [cone(q, (-.070 + .047 * i, .16, .012), (-.075 + .050 * i, .22, .030), .033, .029) for i in range(4)], 0))
+
+
+def boot_bands(p):
+    d = np.full(len(p), 9, F)
+    for x, t in ((-.17, 24), (.19, 34)):
+        q = rotate(p, (x, 0, 0), y=t)
+        for y, r in ((.20, .142), (.06, .134)):
+            d = np.minimum(d, torus(q - vec(0, y, -.115), r, .020))
+        d = np.minimum(d, cut(.004, ellipsoid(q, (0, -.29, .24), (.122, .105, .115)), box(q - vec(0, -.29, .05), (.3, .3, .10))))
+        for y, s in ((.20, 1), (.06, 1), (.20, -1), (.06, -1)):
+            d = np.minimum(d, cone(q, (.085 * s, y, .0), (.155 * s, y + .03, .075), .024, .003))
+    return d
+
+
+def necklace_cord(low, wide=.20):
+    """A loop to hang something from, down to a point."""
+    return lambda p: path(p, [(0, low, .01), (-wide * .75, low + .16, 0), (-wide, .34, -.02), (-wide * .5, .45, -.03), (wide * .5, .45, -.03), (wide, .34, -.02), (wide * .75, low + .16, 0), (0, low, .01)], [.013] * 8) + .003 * np.sin((p[:, 0] + p[:, 1]) * 120)
+
+
+def fang(p):
+    return path(p, [(-.03, .06, 0), (.00, -.08, .015), (.03, -.22, .02), (.10, -.35, .01), (.175, -.44, -.01)], [.088, .086, .068, .040, .006]) + .003 * noise(p * vec(1, .3, 1), 24, 43)
+
+
+def moon(p):
+    q = rotate(p, STILL, z=-24, y=12)
+    r = np.hypot(q[:, 0], q[:, 1] + .14)
+    d = np.maximum(r - .27, .215 - np.hypot(q[:, 0] - .12, q[:, 1] + .10))
+    return join(.012, np.maximum(d, np.abs(q[:, 2]) - .045), torus(p - vec(0, .10, 0), .001, .040)) * .8
+
+
+def talisman(p):
+    q = p - vec(0, -.10, 0)
+    d = np.maximum(np.hypot(q[:, 0], q[:, 1] * .92) - .30 - .016 * noise(p, 5, 44), np.abs(q[:, 2]) - .070)
+    return cut(.02, d + .008 * noise(p, 14, 45), np.maximum(np.hypot(q[:, 0], q[:, 1] - .22) - .036, np.abs(q[:, 2]) - .3)) * .8
+
+
+def rune(p):
+    q = p - vec(0, -.13, .070)
+    return np.min([cone(q, a, b, .019, .019) for a, b in (((0, -.16, 0), (0, .13, 0)), ((0, .13, 0), (.12, .02, 0)), ((0, .02, 0), (.12, -.09, 0)), ((0, -.04, 0), (-.11, .06, 0)))], 0)
+
+
 # What adventurers bring to sell
 
 candlestick = turned([(-.42, .21), (-.38, .22), (-.33, .11), (-.26, .05), (-.16, .035), (-.12, .075), (-.08, .035), (.05, .035), (.09, .06), (.13, .15), (.16, .16), (.175, .06)])
@@ -237,6 +306,15 @@ ITEMS = {
     "swift_boots": [Part(boots, leather), Part(boot_trim, paint("3f2a1c", wear=.8)), Part(wings, paint("d9d6c8", wear=.4, dirt=.7))],
     "vigor_ring": [Part(ring, gold, **GOLD), Part(claws, gold, **GOLD), Part(lambda p: gem((0, .07, 0), .115, .10)(ring_up(p)), RED, rough=.15, glow=True)],
     "dream_shard": [Part(shard, glowing("a868ff"), rough=.15, glow=True)],
+    "leather_gloves": [Part(gloves, leather), Part(glove_hem, paint("3f2a1c", wear=.8))],
+    "fencer_gloves": [Part(gloves, paint("6b1f2a", wear=.6, dirt=.6, blotch=.15)), Part(glove_hem, gold, **GOLD), Part(glove_studs, gold, **GOLD)],
+    "iron_gauntlets": [Part(gloves, paint("3a2c22", wear=.7)), Part(glove_plates, paint("70757f", wear=1.0, dirt=.6, blotch=.15), **IRON), Part(glove_hem, paint("70757f", wear=1.0, dirt=.6), **IRON)],
+    "leather_boots": [Part(boots, paint("4a3a30", wear=.7, dirt=.7, blotch=.2)), Part(boot_trim, paint("8a6a44", wear=.8))],
+    "iron_boots": [Part(boots, paint("70757f", wear=1.0, dirt=.6, blotch=.15), **IRON), Part(boot_trim, paint("4d5058", wear=1.0, dirt=.6), **IRON)],
+    "orc_boots": [Part(boots, paint("4a4a30", wear=.7, dirt=.8, blotch=.25)), Part(boot_trim, paint("2a2118", wear=.8)), Part(boot_bands, paint("8a857c", wear=1.0, dirt=.7, blotch=.2), **IRON)],
+    "wolf_fang": [Part(fang, paint("e2d6b4", wear=.5, dirt=1.0, blotch=.12), rough=.4), Part(lambda p: cylinder(p - vec(-.03, .09, 0), .098, .05, .02), silver, **GOLD), Part(necklace_cord(.14), leather)],
+    "moon_pendant": [Part(moon, silver, **GOLD), Part(necklace_cord(.12), silver, **GOLD), Part(lambda p: ellipsoid(p, (-.02, -.13, .01), (.082, .082, .050)), glowing("4f8dff"), rough=.15, glow=True)],
+    "stone_talisman": [Part(talisman, paint("77736c", wear=.9, dirt=.9, blotch=.25)), Part(rune, glowing("6fe0c0"), glow=True), Part(necklace_cord(.11), leather)],
     "candlestick": [Part(candlestick, silver, **GOLD), Part(candle, paint("d9cba6", wear=.2)), Part(flame, glowing("ffc050"), glow=True)],
     "iron": [Part(ore, paint("4a4644", wear=.9, dirt=.7, blotch=.3, extra=rust), rough=.45, metal=.35)],
     "goblet": [Part(goblet, pewter, **GOLD)],
