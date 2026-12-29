@@ -181,7 +181,7 @@ mixer, which can't always keep up with frames as short as `--fixed-fps` makes th
 ## Art
 
 The Dreamer, townsfolk, monsters, tunnels, props, town buildings, trees and rocks are sculpted by the scripts in `tools/art`
-(`hero.py`, `villagers.py`, `monsters.py`, `tunnels.py`, `props.py`, `buildings.py`, `wilds.py`). To change one, edit the script and run it with Python after
+(`hero.py`, `villagers.py`, `monsters.py`, `warrens.py` for the goblins, orcs and kobolds, `tunnels.py`, `props.py`, `buildings.py`, `wilds.py`). To change one, edit the script and run it with Python after
 `pip install numpy scipy scikit-image pillow bpy`. `tests/art_scene.tscn`, `tests/art_poses.tscn`, `tests/art_people.tscn` and `tests/art_buildings.tscn` take pictures of
 the results, and `tests/art_roll.tscn` of the roll, which is posed in `scripts/hero_roll.gd`. After importing a new model, run `tools/art/shrink_imports.sh` and import again to keep the game small.
 `tools/art/trim_moves.py` leaves out animations of townsfolk and monsters that nothing plays: run it after sculpting one, and after giving one a new animation, sculpt it again first.

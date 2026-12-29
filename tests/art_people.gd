@@ -4,7 +4,8 @@ extends Node3D
 const ALL := ["smith", "tavern_keeper", "builder", "farmer", "townswoman", "elder", "priest", "ranger", "knight", "wizard", "rogue", "barbarian"]
 const HOLDS := {"smith": "smith_hammer", "tavern_keeper": "mug", "wizard": "staff", "ranger": "bow", "barbarian": "axe_war", "hilda": "axe_war",
 	"monster_skeleton": "sword_old", "monster_guard": "sword_old", "monster_king": "sword_old", "monster_warrior": "axe_war", "monster_captain": "axe_war",
-	"monster_mage": "staff", "monster_archmage": "staff", "monster_gravecaller": "staff"}
+	"monster_mage": "staff", "monster_archmage": "staff", "monster_gravecaller": "staff",
+	"monster_goblin": "cleaver", "monster_orc": "axe_war", "monster_kobold": "spear", "monster_goblin_archer": "bow", "monster_orc_shaman": "staff"}
 
 
 func _ready() -> void:
