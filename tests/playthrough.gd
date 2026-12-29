@@ -1762,6 +1762,7 @@ func _edric() -> void:
 ## Beats the boss of the quest he is on, and waits for the scene that follows.
 func _stairs() -> void:
 	Game._reset()
+	Game.town.goblins_came = true # So that no cutscene comes between.
 	Game.unlock(Valley.SECOND_NIGHT)
 	Game.reverie = 200
 	Game.announced = Game.known_to_dungeon()
