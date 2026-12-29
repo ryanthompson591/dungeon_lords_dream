@@ -186,6 +186,7 @@ and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn 
 - `scripts/allies.gd`: how many allies he may take, what each kind does, and what levels and gear add. `scripts/gear_view.gd` is where gear is handed over. `scripts/ally.gd`
   plays them out. Give an adventurer an `"ally"` in `adventurers.gd` to let the guild recruit them.
 - `scripts/room.gd` builds the inside of each building, and `scripts/interior.gd` decides who is there and what they do.
+- `scripts/fighter.gd`: the special attacks of goblins, kobolds, goblin archers and orcs. `moves` in a monster's scene says which it has.
 - `scripts/hero.gd` and `scripts/monster.gd`: speed, health and attack timing. Each monster's numbers are in the
   Inspector on its scene in `scenes/monsters`. `scripts/boss.gd` has the bosses' special attacks.
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
@@ -222,7 +223,7 @@ and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn 
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, traps, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, lower_fights, raid, raid_fights, act2, turnip, goblin_fights
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, traps, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, moves, lower_fights, raid, raid_fights, act2, turnip, goblin_fights
 ```
 
 On rare occasions a playthrough dies with "crashed with signal 11" in a thread that isn't the main one. That is the engine's sound

@@ -30,6 +30,7 @@ extends Node
 ## gifted: the same fights with and without using what a hero of that level can do, to see how much it helps
 ## newfoes: the same for the other kinds of monster
 ## stairs: build stairs and a second level with the keys, go down and up, fight there, and find everything as he left it
+## moves: every special attack of the goblins, kobolds and orcs, and that archers shoot arrows
 ## lower_fights: fight what lives on the second level with heroes of different levels. A new hero must lose, and a strong one win
 
 const MISSES := 0.25
@@ -73,6 +74,7 @@ func _run(mode: String) -> void:
 		"skills": await _skills()
 		"stairs": await _stairs()
 		"traps": await _traps()
+		"moves": await _moves()
 		"lower_fights": await _lower_fights()
 		"gifted": await _compare_gifted()
 		"people": await _people()
@@ -2689,6 +2691,82 @@ func _practice(kinds: Array, level: int) -> Array:
 	return foes
 
 
+## Every monster does each of its moves at a hero who stands still, and some at one who steps aside.
+func _moves() -> void:
+	for t: Array in [["goblin", "flurry", 1.8], ["goblin", "pounce", 4.5], ["goblin", "hop", 1.8], ["kobold", "lunge", 4.0], ["kobold", "hop", 1.8], ["orc", "spin", 2.0], ["goblin_archer", "volley", 6.0], ["goblin_archer", "hop", 2.0]]:
+		for stays: bool in [true, false]:
+			if t[1] == "hop" and not stays:
+				continue
+			var foe := await _duel_with(t[0], t[2])
+			var hero: Hero = get_tree().current_scene.hero
+			var called := "%s's %s" % [t[0], t[1]]
+			_expect(t[1] in foe.moves, "%s is one of its moves" % called)
+			var start := foe.position
+			foe._begin(t[1])
+			if not stays:
+				await _seconds(foe._windup * 0.7) # Once it no longer turns to follow him.
+				if t[1] in ["flurry", "spin"]:
+					hero.position.z += 4.0
+				else:
+					hero.position.x += 1.2
+			var arrows := 0
+			var highest := 0.0
+			for i in 120:
+				await get_tree().physics_frame
+				highest = maxf(highest, foe._model.position.y)
+				arrows = maxi(arrows, get_tree().current_scene.find_children("*", "", true, false).filter(func(n: Node): return n is Bolt and n.is_arrow).size())
+				foe._wait = 9.0
+				if foe.state == Monster.State.CHASE:
+					break
+			var lost := hero.max_hitpoints - hero.hitpoints
+			if t[1] == "hop":
+				_expect(start.distance_to(foe.position) > 2.0 and foe.position.distance_to(hero.position) > t[2] + 1.5 and highest > 0.8 and lost == 0, "%s takes it out of reach" % called)
+			else:
+				_expect((lost > 0) == stays, "%s %s" % [called, "hurts a hero who stands there" if stays else "misses one who moves away"])
+			_expect(foe._model.position.y == 0.0 and not foe._warning.visible, "and it ends on its feet")
+			if t[1] == "volley":
+				_expect(arrows == 3, "with three arrows")
+			if t[1] == "pounce":
+				_expect(highest > 1.0, "through the air")
+	for t: Array in [["goblin_archer", true], ["raider_archer", true], ["orc_shaman", false]]:
+		var foe := await _duel_with(t[0], 6.0)
+		foe._facing = Vector3.BACK
+		foe._throw(foe._facing)
+		var bolts := get_tree().current_scene.find_children("*", "", true, false).filter(func(n: Node): return n is Bolt)
+		_expect(bolts.size() == 1 and bolts[0].is_arrow == t[1], "the %s shoots %s" % [t[0], "an arrow" if t[1] else "a spell"])
+	var foe := await _duel_with("goblin", 4.5)
+	foe._begin("pounce")
+	while foe.state != Monster.State.SPECIAL:
+		await get_tree().physics_frame
+	await _frames(5)
+	foe.take_hit(Vector3.ZERO, 10, 5.0)
+	_expect(foe.state == Monster.State.SPECIAL, "a hit doesn't stop a pounce")
+	foe.take_hit(Vector3.ZERO, 99999, 5.0)
+	_expect(foe.state == Monster.State.DEAD and foe._model.position.y == 0.0, "but it can be killed in the air")
+
+
+## An open hall with the hero and one monster, wide awake, this far north of him.
+func _duel_with(kind: String, away: float) -> Monster:
+	Game._reset()
+	Game.level = 40
+	for x in range(13, 18):
+		for y in range(8, 17):
+			Game.layout.dig(_at(x, y))
+	Game.phase = "crawl"
+	get_tree().change_scene_to_file("res://scenes/crawl.tscn")
+	await _frames(3)
+	await _scene("Crawl")
+	var scene := get_tree().current_scene
+	scene.hero.position = DungeonView.tile_center(_at(15, 12))
+	var foe: Monster = load("res://scenes/monsters/%s.tscn" % kind).instantiate()
+	foe.position = scene.hero.position + Vector3(0, 0, -away)
+	scene.add_child(foe)
+	await _frames(3)
+	foe.state = Monster.State.CHASE
+	foe._facing = Vector3.BACK
+	return foe
+
+
 func _hold_still(foes: Array) -> void:
 	for m: Monster in foes:
 		m.health = 1000
@@ -2915,7 +2993,7 @@ func _fight(careful: bool) -> void:
 			if foe == null or e.position.distance_to(hero.position) < foe.position.distance_to(hero.position):
 				foe = e
 			var d := Hero._flat(hero.position - e.position)
-			if _spots(e) and e._timer < 0.3 and (e.bolt_range > 0 or d.length() < e.attack_range + 0.8):
+			if _spots(e) and e._timer < 0.3 and (e.bolt_range > 0 or d.length() < _danger_reach(e)):
 				threat = e
 		if foe == null:
 			break
@@ -2923,8 +3001,9 @@ func _fight(careful: bool) -> void:
 		var weapon_reach: float = Game.item("weapon").reach
 		if careful and threat != null:
 			var away := Hero._flat(hero.position - threat.position)
-			_steer(away.rotated(Vector3.UP, PI / 2) if threat.bolt_range > 0 else away)
-			if threat._timer < 0.12 or threat.bolt_range <= 0:
+			var comes_straight := threat.bolt_range > 0 or _is_rushing(threat)
+			_steer(away.rotated(Vector3.UP, PI / 2) if comes_straight else away)
+			if threat._timer < 0.12 or not comes_straight:
 				await _tap(KEY_SPACE)
 		elif gap.length() > weapon_reach * 0.85:
 			if _gifted and gap.length() > 3.5 and gap.length() < Hero.SPELL_RANGE and Game.skill("bolt") > 0 and hero.mana() >= Skills.ALL.bolt.mana and hero.state == Hero.State.MOVE and hero._clear_line(foe):
@@ -2939,6 +3018,17 @@ func _fight(careful: bool) -> void:
 		await get_tree().physics_frame
 		frames += 1
 	_steer(Vector3.ZERO)
+
+
+## How near a careful player would let a monster be while it winds up, going by the red on the floor.
+func _danger_reach(e: Monster) -> float:
+	if _is_rushing(e):
+		return Fighter.RUSH_LENGTH + 0.8
+	return (Fighter.SPIN_REACH if e is Fighter and e._move == "spin" else e.attack_range) + 0.8
+
+
+func _is_rushing(e: Monster) -> bool:
+	return e is Fighter and e._move in ["pounce", "lunge"]
 
 
 func _walk(to: Vector3) -> void:

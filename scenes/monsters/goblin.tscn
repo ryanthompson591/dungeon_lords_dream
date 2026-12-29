@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/monster.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/fighter.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/characters/monster_goblin.glb" id="2"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]
@@ -15,13 +15,14 @@ kind = "goblin"
 weapon = "cleaver"
 alive = true
 health = 320
-damage = 60
+damage = 52
 notice_tiles = 4
 speed = 5.2
 attack_range = 2.2
 windup_time = 0.4
 recover_time = 0.55
 hits_before_retaliating = 1
+moves = Array[String](["flurry", "pounce", "hop"])
 
 [node name="Shape" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)

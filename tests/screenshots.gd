@@ -5,7 +5,7 @@ extends Node
 ## goblin_hall, goblin_yard, goblin_boss, turnip, farm, mill, farm_outside, all_buildings (the panel with every one unlocked).
 ## drops, found, looting, altar, pack, iron_armor (worn), shop and vault show things being moved, and altar_room where the altar stands
 
-const LOWER := {"stairs": "crawl", "stairs_close": "crawl", "lower": "crawl", "lower_fight": "crawl", "dream_stairs": "dream", "dream_lower": "dream", "dream_lower_monsters": "dream"}
+const LOWER := {"stairs": "crawl", "stairs_close": "crawl", "lower": "crawl", "lower_fight": "crawl", "lower_archer_shoots": "crawl", "lower_archer_volley": "crawl", "lower_goblin_pounces": "crawl", "lower_kobold_lunges": "crawl", "lower_orc_spins": "crawl", "dream_stairs": "dream", "dream_lower": "dream", "dream_lower_monsters": "dream"}
 
 
 func _ready() -> void:
@@ -453,6 +453,24 @@ func _run(out: String, screen: String) -> void:
 			s.hero.hitpoints = 9999
 			await _stand(DungeonView.tile_center(Vector2i(11, 17) + off))
 			await _seconds(2.4)
+		"lower_archer_shoots", "lower_archer_volley", "lower_goblin_pounces", "lower_kobold_lunges", "lower_orc_spins":
+			for m: Monster in get_tree().get_nodes_in_group("enemies"):
+				m.free()
+			await _stand(DungeonView.tile_center(Vector2i(11, 16) + off))
+			var foe: Monster = load("res://scenes/monsters/%s.tscn" % {"a": "goblin_archer", "g": "goblin", "k": "kobold", "o": "orc"}[screen[6]]).instantiate()
+			foe.position = s.hero.position + Vector3(-5.5 if screen[6] == "a" else -3.4 if screen[6] != "o" else -2.4, 0, -0.8)
+			s.add_child(foe)
+			foe.state = Monster.State.CHASE
+			foe._facing = Hero._flat(s.hero.position - foe.position).normalized()
+			if screen == "lower_archer_shoots":
+				foe._wind_up(foe.windup_time)
+			else:
+				foe._begin({"a": "volley", "g": "pounce", "k": "lunge", "o": "spin"}[screen[6]])
+			while foe.state == Monster.State.WINDUP and (screen != "lower_orc_spins" or foe._timer > 0.1):
+				await get_tree().physics_frame
+			for i in 8 if screen[6] == "a" else 6:
+				await get_tree().physics_frame
+			get_tree().paused = true
 		"dream_stairs":
 			s._zoom_by(0.7)
 			s.choose_tool("stairs_down")

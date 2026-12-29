@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/monster.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/fighter.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/characters/monster_orc.glb" id="2"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]
@@ -23,6 +23,7 @@ attack_half_angle = 80.0
 windup_time = 0.75
 recover_time = 0.9
 hits_before_retaliating = 1
+moves = Array[String](["spin"])
 
 [node name="Shape" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
