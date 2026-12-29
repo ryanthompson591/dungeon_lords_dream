@@ -89,6 +89,7 @@ func _ready() -> void:
 	hitpoints = max_hitpoints
 	HeroGear.dress(_model, can_fight)
 	Game.gear_changed.connect(_on_gear_changed)
+	HeroRoll.add_to(_anim, _model.find_children("*", "Skeleton3D", true, false)[0])
 	Fx.loop(_anim, ["Idle", "Running_A", "Running_B", "Blocking"])
 	_play("Idle")
 	# Sounds come from where they are around the hero, not around the camera high above.
@@ -322,7 +323,7 @@ func _try_dodge(wish: Vector3) -> bool:
 		collision_mask &= ~4 # Neither side stops the other.
 		collision_layer = 0
 	Sfx.play("dodge")
-	_play("Dodge_Forward", 0.4 / dodge_time, true)
+	_play(HeroRoll.NAME, HeroRoll.SECONDS / dodge_time, true)
 	return true
 
 
@@ -398,7 +399,7 @@ func _damage(times: float) -> int:
 
 # --- Learned skills ----------------------------------------------------------
 
-## One of the roll's numbers, or how the plain dodge does it.
+## One of the roll's numbers, or how an untrained roll does it.
 func _roll(what: String, plain: float) -> float:
 	return Skills.number("roll", what, Game.skill("roll")) if Game.skill("roll") > 0 else plain
 

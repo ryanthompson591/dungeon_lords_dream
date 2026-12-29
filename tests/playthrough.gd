@@ -2042,7 +2042,12 @@ func _skills() -> void:
 		_steer(Vector3.FORWARD)
 		await _tap(KEY_SPACE)
 		_steer(Vector3.ZERO)
-		await _seconds(0.6)
+		var skeleton: Skeleton3D = hero._model.find_children("*", "Skeleton3D", true, false)[0]
+		var upside_down := false
+		for i in 36:
+			await get_tree().physics_frame
+			upside_down = upside_down or skeleton.get_bone_global_pose(skeleton.find_bone("chest")).basis.y.y < -0.8
+		_expect(upside_down and skeleton.get_bone_global_pose(skeleton.find_bone("chest")).basis.y.y > 0.8, "he tumbles head over heels, and is back on his feet")
 		lengths.append(from.distance_to(hero.position))
 	_expect(lengths[1] > lengths[0] * 1.12, "a learned roll goes further (%.1f m, then %.1f m)" % [lengths[0], lengths[1]])
 	_expect(hero.position.z < foes[0].position.z and foes[0]._timer < 1.0 and hero.collision_mask == 5 and hero.collision_layer == 2, "at rank 3 he rolls through a monster and staggers it")
