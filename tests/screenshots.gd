@@ -1,7 +1,7 @@
 extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
 ## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, lord, edric, title, valley, mines, mines_boss, hoard, hoard_boss, load, save, pause, start, intro, dream, dream_monsters, dream_bosses, dream_bosses_open, dream_special, news, news_later, morning, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, sites, raising, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
-## and the inside of each building: blacksmith, forge, making, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight.
+## and the inside of each building: blacksmith, forge, making, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight, ally_sheet what one wears.
 ## drops, found, looting, altar, pack, iron_armor (worn), shop and vault show things being moved, and altar_room where the altar stands
 
 func _ready() -> void:
@@ -42,11 +42,12 @@ func _run(out: String, screen: String) -> void:
 	if screen in ["skills", "block", "whirl", "bolt", "frost", "star"]:
 		Game.level = 18
 		Game.skills = {"roll": 2, "block": 1, "whirl": 1, "bolt": 1}
-	if screen in ["allies", "burning_allies", "roster"]:
+	if screen in ["allies", "burning_allies", "roster", "ally_sheet"]:
 		Game.level = 50 if screen != "roster" else 30
 		Game.company = ["sister_anwen", "maelis", "wren"].slice(0, Allies.most(Game.level))
 		for id: String in ["sister_anwen", "maelis", "wren"]:
-			Game.allies[id] = {"weapon": 1, "armor": 1, "vigor": 3, "power": 2, "haste": 1}
+			Game.allies[id] = Allies.fresh(Game.level / 2 + 3)
+			Game.allies[id].worn = Allies.outfit(id, 2, 1)
 	if screen in ["path_start", "path", "path_end", "town", "sites", "raising", "build", "map", "bridge", "hill", "cave", "residents", "learning", "decor", "decorating"]:
 		var fire := TownLayout.CAMPFIRE
 		for x in range(-4, 10):
@@ -236,6 +237,8 @@ func _run(out: String, screen: String) -> void:
 			s._camera.look_at_from_position(Vector3(-1.9, 2.9, -1.4), Vector3(-3.4, 0.8, -2.7))
 			await _seconds(1.2)
 		"roster":
+			for id: String in ["yew_bow", "star_staff", "chain", "swift_boots", "heartwood_bow", "horn_bow"]:
+				Game.pack.add(id)
 			s._choose_allies("maelis")
 			await _seconds(0.5)
 		"allies", "burning_allies":
@@ -327,6 +330,12 @@ func _run(out: String, screen: String) -> void:
 			await _stand(s.room.things.staff)
 			s._talk_to(s._who_runs_it())
 			await _seconds(1.0)
+		"ally_sheet":
+			for id: String in ["star_staff", "chain", "swift_boots"]:
+				Game.pack.add(id)
+			Game.sheet.open()
+			Game.sheet._show_person("maelis")
+			await _seconds(0.5)
 		"sheet":
 			Game.sheet.open()
 		"skills":

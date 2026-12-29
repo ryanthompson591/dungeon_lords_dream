@@ -20,6 +20,8 @@ func _ready() -> void:
 			var file := "res://assets/weapons/%s.glb" % it.model
 			model = load(file if ResourceLoader.exists(file) else file.replace(".glb", ".gltf")).instantiate()
 			turn = Vector3(0.0, 0.0, -PI / 4) if it.slot == "weapon" else Vector3(0.05, -0.45, 0)
+			if it.model == "bow": # Its limbs bend along its other side.
+				turn.y = PI / 2
 		elif it.has("outfit"):
 			model = load("res://assets/characters/dreamer.glb").instantiate()
 			turn = Vector3(0, -0.35, 0)

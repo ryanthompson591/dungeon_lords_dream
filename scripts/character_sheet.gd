@@ -1,16 +1,16 @@
 class_name CharacterSheet
 extends ColorRect
 ## The hero's stats, with a page for his gear and one for his skills. Drag an item from his pack to where he wears it,
-## or double-click it. Click a skill to spend a point on it. Pauses the game while open.
-
-const TIP := "Drag something to a slot above to wear it, or double-click it."
+## or double-click it. His allies' gear is on the same page. Click a skill to spend a point on it. Pauses the game while open.
 
 var _stats := Ui.label("", 19)
 var _gear := VBoxContainer.new()
-var _worn := StashGrid.new(Stash.new(Items.SLOTS.size()), Items.SLOTS.size()) # A copy of what he wears, in the order of Items.SLOTS.
-var _pack: PackView
 var _said := Ui.label("", 19)
-var _refused: ItemSlot # As in StashPanel.
+var _gear_view := GearView.new(_said)
+var _wearing := Ui.label("Wearing", 23, Ui.GOLD, true)
+var _people := HBoxContainer.new() # Whose gear to look at, once he has allies.
+var _faces := {}
+var _about_ally := Ui.label("", 19)
 var _skills := VBoxContainer.new()
 var _pages := {} # Page name -> what scrolls it.
 var _tabs := {}
@@ -61,6 +61,7 @@ func _ready() -> void:
 
 
 func open(page := "Gear") -> void:
+	_gear_view.who = ""
 	refresh()
 	visible = true
 	get_tree().paused = true
@@ -73,8 +74,8 @@ func show_page(page: String) -> void:
 		_pages[p].visible = p == page
 	Ui.show_choice(_tabs, page)
 	if page == "Gear":
-		_pack.grid.slots[0].grab_focus()
-		_said.text = TIP
+		_gear_view.pack.grid.slots[0].grab_focus()
+		_said.text = GearView.TIP
 	else:
 		_pages[page].find_children("*", "Button", true, false)[0].grab_focus()
 
@@ -115,11 +116,7 @@ func refresh() -> void:
 	lines.append("Bosses beaten: %d of 3" % Game.bosses_beaten.size())
 	lines.append("Deaths: %d" % Game.deaths)
 	_stats.text = "\n".join(lines)
-	var slots := Items.SLOTS.keys()
-	for i in slots.size():
-		_worn.stash.slots[i] = Game.worn[slots[i]]
-	_worn.refresh()
-	_pack.refresh()
+	_refresh_people()
 	HeroGear.dress(_model)
 	_refresh_skills()
 
@@ -128,58 +125,36 @@ func refresh() -> void:
 
 func _fill_gear_page() -> void:
 	_gear.add_theme_constant_override("separation", 10)
-	_gear.add_child(Ui.label("Wearing", 23, Ui.GOLD, true))
-	var slots := Items.SLOTS.keys()
-	for i in slots.size():
-		_worn.slots[i].hint = Items.SLOTS[slots[i]]
-	_worn.add_theme_constant_override("h_separation", 18)
-	_gear.add_child(_worn)
-	_pack = PackView.new()
-	_gear.add_child(_pack)
+	_people.alignment = BoxContainer.ALIGNMENT_CENTER
+	_people.add_theme_constant_override("separation", 4)
 	_said.custom_minimum_size = Vector2(560, 52)
 	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_gear.add_child(_said)
-	for grid: StashGrid in [_worn, _pack.grid]:
-		grid.dropped.connect(_on_dropped.bind(grid))
-		grid.sent.connect(_on_sent.bind(grid))
-		grid.looked_at.connect(_describe)
+	for part: Control in [_wearing, _people, _about_ally, _gear_view, _said]:
+		_gear.add_child(part)
+	_gear_view.changed.connect(refresh)
 
 
-func _on_dropped(from: ItemSlot, to: int, grid: StashGrid) -> void:
-	var worn_slots := Items.SLOTS.keys()
-	var why := ""
-	if from.grid == grid:
-		if grid == _pack.grid:
-			Game.pack.move(from.index, Game.pack, to, 9999)
-	elif grid == _pack.grid:
-		why = Game.take_off(worn_slots[from.index], to)
-	elif not Items.is_gear(from.item().id) or Items.ALL[from.item().id].slot != worn_slots[to]:
-		why = "That doesn't go there."
-	else:
-		why = Game.wear(from.index)
-	_changed(why, grid.slots[to])
+## In the dungeon he can only reach those who came along.
+func _refresh_people() -> void:
+	var near: Array = Game.company if Game.phase == "crawl" else Game.allies.keys()
+	for b: Button in _faces.values():
+		_people.remove_child(b)
+		b.queue_free()
+	var names := {"": "You"}
+	for id: String in near:
+		names[id] = Adventurers.ALL[id].name
+	_faces = Ui.choices(_people, names, _show_person, 80)
+	_wearing.visible = near.is_empty()
+	_people.visible = not near.is_empty()
+	_show_person(_gear_view.who if _gear_view.who in near else "")
 
 
-func _on_sent(i: int, _n: int, grid: StashGrid) -> void:
-	_changed(Game.take_off(Items.SLOTS.keys()[i]) if grid == _worn else Game.wear(i), grid.slots[i])
-
-
-func _changed(why: String, at: ItemSlot) -> void:
-	refresh()
-	if why == "":
-		Sfx.play("equip")
-		_describe(at)
-	else:
-		Sfx.play("deny")
-		_said.text = why
-		_refused = at
-
-
-func _describe(slot: ItemSlot) -> void:
-	if slot == _refused:
-		_refused = null
-		return
-	_said.text = TIP if slot.item().is_empty() else StashPanel.about(slot.item())
+func _show_person(who: String) -> void:
+	Ui.show_choice(_faces, who)
+	_about_ally.visible = who != ""
+	if who != "":
+		_about_ally.text = "%s\n%s" % [Allies.describe_level(who), Allies.describe(who).replace("\n", ", ")]
+	_gear_view.show_gear_of(who)
 
 
 # --- Skills ------------------------------------------------------------------

@@ -425,21 +425,51 @@ func _check_allies() -> void:
 	check(Allies.recruit("maelis") and Game.company == ["sister_anwen"] and not Allies.take_along("maelis"), "a second recruit stays behind until there is room")
 	Allies.leave_behind("sister_anwen")
 	check(Allies.take_along("maelis") and Game.company == ["maelis"], "they can be swapped")
-	var heals := Allies.power("sister_anwen")
-	check(heals / Allies.every("sister_anwen") <= 0.5, "healing starts very slow")
-	check(Allies.improve("sister_anwen", "power") and Allies.improve("sister_anwen", "power") and is_equal_approx(Allies.power("sister_anwen"), heals * 1.12), "training makes them stronger")
-	check(not Allies.improve("sister_anwen", "power") and not Allies.improve("sister_anwen", "weapon"), "how far depends on the hero's level")
-	Game.level = 15
-	var money := Game.money
-	check(Allies.improve("sister_anwen", "weapon") and Allies.improve("sister_anwen", "armor") and Game.money == money - 2200 and Allies.protection("sister_anwen") > 0.0, "better gear can be bought")
+	check(Allies.power("sister_anwen") / Allies.every("sister_anwen") <= 0.5, "healing starts very slow")
+	# Levels.
+	check(Allies.level("maelis") == 5 and Allies.level("wren") == 5, "they join at half the hero's level")
+	var weak := [Allies.power("maelis"), Allies.hitpoints("maelis"), -Allies.every("maelis")]
+	check(Allies.gain_xp("maelis", Game.xp_needed(5) - 1) == 0 and Allies.gain_xp("maelis", 1) == 1 and Allies.level("maelis") == 6 and Game.allies.maelis.xp == 0, "a level takes them what it takes the hero")
+	var strong := [Allies.power("maelis"), Allies.hitpoints("maelis"), -Allies.every("maelis")]
+	check([0, 1, 2].all(func(i): return strong[i] > weak[i]), "and makes them stronger, tougher and quicker")
+	check(Allies.gain_xp("maelis", 100000) > 50, "many at once")
+	Game.allies.maelis = Allies.fresh(5)
+	# Gear.
+	Game.pack.clear()
+	for id: String in ["ember_staff", "yew_bow", "chain", "vigor_ring", "round_shield", "ruby"]:
+		Game.pack.add(id, 1, 2 if id == "ember_staff" else 0)
+	check(Game.wear(1, "maelis") != "" and Game.wear(4, "maelis") != "" and Game.wear(5, "maelis") != "" and Game.wear(1) != "", "a mage has no use for a bow, a shield or a ruby, and the hero none for a bow")
+	check(Game.wear(0, "maelis") == "" and Game.wear(2, "maelis") == "" and Game.wear(3, "maelis") == "" and Game.pack.weight() == Items.info("yew_bow").weight + Items.info("round_shield").weight + Items.info("ruby").weight, "what they wear leaves his pack")
+	check(is_equal_approx(Allies.power("maelis"), weak[0] * 1.55) and Allies.hitpoints("maelis") == weak[1] + 25 and is_equal_approx(Allies.protection("maelis"), 0.22), "and all of it helps them")
+	check(Game.everyones_gear().size() == 1 + 2 + 3, "the smith can work on it too")
+	Game.pack.add("mage_staff")
+	check(Game.wear(0, "maelis") == "" and Game.pack.slots[0] == Stash.stack("ember_staff", 1, 2), "a new staff trades places with the old")
+	check(Game.take_off("weapon", -1, "maelis") == "" and Allies.worn("maelis", "weapon").is_empty() and Game.pack.count("mage_staff") == 1, "and can be taken back")
+	Game.found_this_run = ["chain"]
+	Game._lose_finds()
+	check(Allies.worn("maelis", "armor").is_empty() and not Allies.worn("maelis", "charm").is_empty(), "dying costs what he found and gave away")
+	Game.pack.add("lucky_coin")
+	Game.wear(Game.pack.find("lucky_coin"), "maelis")
+	check(Game.charm_bonus("gold_bonus") == 0.25, "a coin is lucky for all of them")
+	Game.sell(Allies.worn("maelis", "charm"))
+	check(Allies.worn("maelis", "charm").is_empty() and Game.charm_bonus("gold_bonus") == 0.0, "what they wear can be sold")
+	for id: String in Allies.candidates():
+		var last := 0.0
+		for tier in 4:
+			Game.allies[id] = Allies.fresh(20)
+			Game.allies[id].worn = Allies.outfit(id, tier, tier)
+			check(Allies.SLOTS.all(func(slot): return Allies.worn(id, slot).is_empty() or Allies.why_not_wear(id, Allies.worn(id, slot).id) == ""), "%s can use gear of quality %d" % [id, tier])
+			check(Allies.power(id) > last, "and it is better")
+			last = Allies.power(id)
+	Game.allies.erase("wren")
+	Game.company = ["maelis"]
 	Game.level = 60
 	Game.money = 1000000
 	for id: String in Allies.candidates():
 		Allies.recruit(id)
-		for what: String in Allies.UNTRAINED:
-			for i in 20:
-				Allies.improve(id, what)
-			check(Allies.level_for(id, what) == 0 and not Allies.can_improve(id, what), "%s's %s has an end" % [id, what])
+		Allies.take_along(id)
+	Game.allies.maelis.worn.weapon.plus = 2
+	Game.allies.maelis.xp = 7
 	check(Game.company.size() == 3, "three at most")
 	Game.today.ally_wounds = {"maelis": 9999}
 	check(Allies.is_down("maelis") and not Allies.is_down("wren"), "one who fell is out until he sleeps")
@@ -455,6 +485,11 @@ func _check_allies() -> void:
 	old.today.erase("ally_wounds")
 	_write(JSON.stringify(old))
 	check(Game.load_game() and Game.allies.is_empty() and Game.today.ally_wounds.is_empty(), "a save from before allies loads")
+	old.level = 30
+	old.allies = {"wren": {"weapon": 2, "armor": 1, "vigor": 6, "power": 6, "haste": 6}, "maelis": {"weapon": 0, "armor": 0, "vigor": 0, "power": 0, "haste": 0}}
+	_write(JSON.stringify(old))
+	check(Game.load_game() and Allies.level("wren") == 30 and Allies.worn("wren", "weapon") == Stash.stack("horn_bow") and Allies.worn("wren", "armor") == Stash.stack("leather"), "bought training becomes levels, and bought gear real gear")
+	check(Allies.level("maelis") == 15 and Allies.worn("maelis", "weapon").is_empty(), "and nobody ends up below a new recruit")
 	Game.friends = {"wren": {"heard": 3, "day": 1}, "osric": {"heard": 3, "day": 1}}
 	var back := {"id": 1, "job": "adventurer", "name": "Nobody", "model": "ranger"}
 	Adventurers.introduce(back, [])
@@ -799,10 +834,8 @@ func _check_starts() -> void:
 		if Game.pack.weight() > Game.pack_weight():
 			wrong.append("more than he can carry")
 		for id: String in Game.allies:
-			for what: String in Game.allies[id]:
-				var needs: int = Allies.LEVELS_PER_TRAINING * Game.allies[id][what] if Allies.STATS.has(what) else (Allies.calling(id).weapons if what == "weapon" else Allies.ARMORS)[Game.allies[id][what]].get("at", 0)
-				if needs > Game.level:
-					wrong.append("%s: %s too far" % [id, what])
+			if Allies.level(id) > Game.level or Allies.SLOTS.any(func(slot): return not Allies.worn(id, slot).is_empty() and Allies.why_not_wear(id, Allies.worn(id, slot).id) != ""):
+				wrong.append("%s has come too far" % id)
 		if Game.company.size() > Allies.most(Game.level):
 			wrong.append("too many allies")
 		wrong = wrong.filter(func(w): return not w is String or w != "")

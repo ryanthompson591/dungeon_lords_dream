@@ -352,7 +352,7 @@ func _near(point: Vector3) -> bool:
 
 
 func _chest_value() -> int:
-	return roundi(chest_coins * (1.0 + Game.item("charm").get("gold_bonus", 0.0)))
+	return roundi(chest_coins * (1.0 + Game.charm_bonus("gold_bonus")))
 
 
 func _open(chest: Dictionary) -> void:
@@ -366,7 +366,7 @@ func _open(chest: Dictionary) -> void:
 	create_tween().tween_property(lid, "rotation:x", LID_OPEN, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(0.4).timeout
 	Fx.burst(self, at + Vector3.UP, Ui.GOLD, 26, 8.0, 0.2)
-	var reverie: int = Game.REVERIE_PER_CHEST + Game.item("charm").get("chest_reverie", 0)
+	var reverie: int = Game.REVERIE_PER_CHEST + int(Game.charm_bonus("chest_reverie"))
 	var coins := _chest_value()
 	var danger := danger_slain
 	chest_coins = 0
@@ -466,6 +466,7 @@ func _on_monster_died(m: Monster) -> void:
 		return
 	_drop(m)
 	_gain_reverie(worth.reverie + int(worth.reverie > 0 and Game.town.is_working("guild")), at)
+	company.gain_xp(worth.xp)
 	var before := Game.level
 	if Game.gain_xp(worth.xp) > 0:
 		hero.on_level_up()

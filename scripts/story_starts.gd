@@ -3,6 +3,7 @@ class_name StoryStarts
 ##   money: in copper.   dig: tunnels, and place: what stands in them, both counted from the cave mouth.
 ##   roads and build: counted from the campfire.   skills: everything bought so far.
 ##   won: quests of the valley. own_boss: he has beaten a boss in his own dungeon.
+##   ally_level: how far his allies have come. pieces: how good their gear is, from 0 to 3.
 ##   levels: what buildings have been raised to.
 ## The rules test checks that a player could have built each of them.
 
@@ -47,7 +48,7 @@ const ALL: Array[Dictionary] = [
 	{"name": "All four spells", "does": "One ally, and the falling star.",
 		"day": 24, "level": 18, "money": 7000, "ore": 8, "reverie": 110, "slain": 210, "potions": 3, "beaten": ["archmage"],
 		"gear": ["greatsword", "swift_boots", "dream_shard"], "sharpened": {"axe": 3, "chain": 2, "knight_shield": 1},
-		"skills": {"roll": 3, "whirl": 3, "block": 3, "bolt": 2, "frost": 2, "mend": 1}, "allies": ["sister_anwen"], "training": 2,
+		"skills": {"roll": 3, "whirl": 3, "block": 3, "bolt": 2, "frost": 2, "mend": 1}, "allies": ["sister_anwen"], "ally_level": 14, "pieces": 1,
 		"dig": [Rect2i(-18, -14, 11, 1), Rect2i(-21, -15, 3, 3)],
 		"place": {Vector2i(-20, -14): "archmage", Vector2i(-14, -14): "guard", Vector2i(-11, -14): "mage", Vector2i(-21, -15): "chest"},
 		"build": {"cottage": Vector2i(7, 2)},
@@ -56,7 +57,7 @@ const ALL: Array[Dictionary] = [
 	{"name": "Two allies", "does": "The best gear, and every boss to fight.",
 		"day": 40, "level": 30, "money": 15000, "ore": 15, "reverie": 160, "slain": 430, "potions": 3, "beaten": ["king"],
 		"gear": ["greataxe", "spiked_shield", "plate"], "sharpened": {"greataxe": 2, "axe": 4, "plate": 2, "spiked_shield": 1},
-		"skills": {"roll": 3, "whirl": 3, "block": 3, "bolt": 2, "frost": 2, "mend": 2, "star": 2}, "allies": ["maelis"], "training": 5, "pieces": 2,
+		"skills": {"roll": 3, "whirl": 3, "block": 3, "bolt": 2, "frost": 2, "mend": 2, "star": 2}, "allies": ["maelis"], "ally_level": 25, "pieces": 2,
 		"dig": [Rect2i(9, -11, 11, 1), Rect2i(20, -12, 3, 3)],
 		"place": {Vector2i(21, -11): "king", Vector2i(-2, -13): "cinderbone", Vector2i(12, -11): "gravecaller", Vector2i(16, -11): "warrior", Vector2i(22, -12): "chest"},
 		"levels": {"tavern": 3, "blacksmith": 3, "cottage#2": 3},
@@ -64,7 +65,7 @@ const ALL: Array[Dictionary] = [
 	{"name": "Three allies", "does": "Level 50, with a full company.",
 		"day": 65, "level": 50, "money": 30000, "ore": 25, "reverie": 250, "slain": 800, "potions": 3,
 		"sharpened": {"greataxe": 4, "plate": 4, "spiked_shield": 3},
-		"skills": {"roll": 3, "whirl": 3, "block": 3, "bolt": 2, "frost": 2, "mend": 2, "star": 2}, "allies": ["wren"], "training": 8, "pieces": 3},
+		"skills": {"roll": 3, "whirl": 3, "block": 3, "bolt": 2, "frost": 2, "mend": 2, "star": 2}, "allies": ["wren"], "ally_level": 45, "pieces": 3},
 ]
 
 
@@ -120,7 +121,8 @@ static func begin(number: int) -> void:
 		Game.learn_iron()
 	Game.skills = last.skills.duplicate()
 	for id: String in Game.allies:
-		Game.allies[id] = {"weapon": last.get("pieces", 0), "armor": last.get("pieces", 0), "vigor": last.training, "power": last.training, "haste": last.training}
+		Game.allies[id] = Allies.fresh(last.ally_level)
+		Game.allies[id].worn = Allies.outfit(id, last.pieces, last.pieces)
 	_equip(gear, sharpened, last.potions)
 	Game.met_edric = Game.beat_own_boss
 	Game.heard_of_gold = "bone_hoard" in Game.quests_won
