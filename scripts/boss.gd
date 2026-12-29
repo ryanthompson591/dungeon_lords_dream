@@ -174,7 +174,7 @@ func _special(hero: Hero, delta: float) -> Vector3:
 ## Vanishes to another tile in the same stretch of dungeon.
 func _blink() -> void:
 	var here := DungeonView.tile_at(global_position)
-	var spots := steps.keys().filter(func(t: Vector2i): return t != here and steps[t] >= 2 and steps[t] <= 4 and not Game.layout.things.has(t))
+	var spots := steps.keys().filter(func(t: Vector2i): return t != here and steps[t] >= 2 and steps[t] <= 4 and not get_parent().layout.things.has(t))
 	if spots.is_empty():
 		return
 	Fx.burst(get_parent(), global_position + Vector3.UP * 1.5, Color("b98cff"), 30, 7.0)
