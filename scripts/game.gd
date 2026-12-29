@@ -12,7 +12,6 @@ const REVERIE_PER_CHEST := 2
 
 const HITPOINTS := 100
 const HITPOINTS_PER_LEVEL := 10
-const HOUSE_HITPOINTS := 25
 const MILITIA_HITPOINTS := 20
 const DAMAGE_PER_LEVEL := 1
 const BREWING_HEALS := 25
@@ -64,7 +63,7 @@ var unlocked: Array = [] # What he can dream of: monsters, bosses, chests and do
 var laura_home := false # He has carried Laura home from it. True once the cutscene after Cinderbone is over.
 var laura_up := false # She has rested, and is about the house and the town. True once "A Seat Facing the Door" is over.
 var friends := {} # Adventurer -> {"heard": how many of their stories, "day": when he last heard one}. See adventurers.gd.
-var allies := {} # Recruited adventurer -> how far each stat and piece of gear has come. See allies.gd.
+var allies := {} # Recruited adventurer -> {"level", "xp", "worn": slot -> stack}. See allies.gd.
 var company: Array = [] # The recruits who come along.
 var found_this_run: Array = [] # Items that are lost if the hero dies before leaving.
 var dungeon_level := 1 # The level of the dungeon he is on, or about to enter.
@@ -131,7 +130,7 @@ func item(slot: String) -> Dictionary:
 
 func max_hitpoints() -> int:
 	var total := HITPOINTS + HITPOINTS_PER_LEVEL * (level - 1) + int(item("charm").get("hitpoints", 0))
-	return total + (HOUSE_HITPOINTS if town.is_working("house") else 0) + (MILITIA_HITPOINTS if town.knows("militia") else 0)
+	return total + (int(TownLayout.at_level("house", town.level_of("house"), "hitpoints")) if town.is_working("house") else 0) + (MILITIA_HITPOINTS if town.knows("militia") else 0)
 
 
 ## Wounds last until he sleeps.
@@ -159,8 +158,8 @@ func max_mana() -> int:
 	return Skills.MANA + Skills.MANA_PER_LEVEL * (level - 1) + int(item("weapon").get("mana", 0))
 
 
-func xp_needed() -> int:
-	return 40 + 20 * (level - 1)
+func xp_needed(at_level := level) -> int:
+	return 40 + 20 * (at_level - 1)
 
 
 ## Returns how many levels were gained. Experience is kept even if the hero dies.
@@ -230,9 +229,14 @@ func upgrade_ore(it: Dictionary) -> int:
 	return it.plus
 
 
+func can_upgrade(it: Dictionary) -> bool:
+	return it.plus < most_upgrades(it.id) and _why_not_pay(upgrade_cost(it), upgrade_ore(it)) == ""
+
+
 func upgrade(it: Dictionary) -> bool:
-	if it.plus >= most_upgrades(it.id) or money < upgrade_cost(it) or ore < upgrade_ore(it):
+	if not can_upgrade(it):
 		return false
+	_hand_over_ore(upgrade_ore(it) - ore)
 	money -= upgrade_cost(it)
 	ore -= upgrade_ore(it)
 	it.plus += 1
@@ -243,35 +247,76 @@ func upgrade(it: Dictionary) -> bool:
 
 ## Sells the blacksmith up to n of the ore he carries. Returns how many went.
 func sell_ore(n: int) -> int:
+	var sold := _hand_over_ore(n)
+	save_game()
+	return sold
+
+
+func _hand_over_ore(n: int) -> int:
 	var sold := 0
 	while sold < n and pack.remove("iron"):
 		found_this_run.erase("iron")
 		sold += 1
 	ore += sold
 	money += sold * Items.worth("iron")
-	save_game()
 	return sold
+
+
+## Work that takes more ore than the blacksmith has uses what the hero carries. He is paid for that first, as when he sells it.
+func _why_not_pay(cost: int, ore_needed: int) -> String:
+	var short := maxi(ore_needed - ore, 0)
+	if short > pack.count("iron"):
+		return "Needs %d more ore" % (short - pack.count("iron"))
+	if money + short * Items.worth("iron") < cost:
+		return "Costs %s" % Money.text(cost)
+	return ""
 
 
 ## Why the blacksmith can't make something now, or "".
 func why_not_make(id: String) -> String:
 	var made: Dictionary = Items.MADE[id]
 	if town.best_level("blacksmith") < made.level:
-		return "Needs a level %d\nblacksmith" % made.level
-	if ore < made.ore:
-		return "Needs %d more ore" % (made.ore - ore)
-	if money < made.cost:
-		return "Costs %s" % Money.text(made.cost)
-	return ""
+		return "Needs a level %d smith" % made.level
+	return _why_not_pay(made.cost, made.ore)
 
 
 ## Has the blacksmith make something. False if he can't, or if it is too heavy to carry.
 func make(id: String) -> bool:
-	if why_not_make(id) != "" or not gain_item(id):
+	if why_not_make(id) != "":
+		return false
+	var handed := _hand_over_ore(Items.MADE[id].ore - ore)
+	if not gain_item(id):
+		pack.add("iron", handed)
+		ore -= handed
+		money -= handed * Items.worth("iron")
 		return false
 	found_this_run.erase(id)
 	ore -= Items.MADE[id].ore
 	money -= Items.MADE[id].cost
+	save_game()
+	return true
+
+
+## The weapons the blacksmith always has ready, cheapest first. How good they get depends on his level: see why_not_buy.
+func smith_sells() -> Array:
+	var out := Items.ALL.keys().filter(func(id: String): return Items.ALL[id].slot == "weapon" and Items.ALL[id].tier > 0 and not Items.ALL[id].has("never_sold"))
+	out.sort_custom(func(a: String, b: String): return Items.cost(a) < Items.cost(b))
+	return out
+
+
+## Why he can't buy a weapon from the blacksmith now, or "".
+func why_not_buy(id: String) -> String:
+	if town.best_level("blacksmith") < Items.ALL[id].tier:
+		return "Needs a level %d smith" % Items.ALL[id].tier
+	return "Costs %s" % Money.text(Items.cost(id)) if money < Items.cost(id) else ""
+
+
+## Buys a weapon from the blacksmith. False if he can't, or if it is too heavy to carry.
+func buy_weapon(id: String) -> bool:
+	if why_not_buy(id) != "" or not gain_item(id):
+		return false
+	found_this_run.erase(id)
+	money -= Items.cost(id)
 	save_game()
 	return true
 
@@ -284,13 +329,12 @@ func sell(it: Dictionary) -> void:
 	if not can_sell(it):
 		return
 	money += Items.worth(it.id, it.plus)
-	for i in pack.slots.size():
-		if is_same(pack.slots[i], it):
-			pack.take(i, 1)
-			break
-	for slot: String in worn:
-		if is_same(worn[slot], it):
-			_bare(slot)
+	for stash: Stash in [pack, treasury]:
+		for i in stash.slots.size():
+			if is_same(stash.slots[i], it):
+				stash.take(i, 1)
+				break
+	_take_from_someone(is_same.bind(it))
 	save_game()
 	gear_changed.emit()
 
@@ -307,32 +351,67 @@ func owns(id: String) -> bool:
 
 ## Every weapon, shield, suit of armor and charm he has with him, worn ones first.
 func gear() -> Array:
-	return (worn.values() + pack.slots).filter(func(it: Dictionary): return not it.is_empty() and Items.is_gear(it.id))
+	return _only_gear(worn.values() + pack.slots)
 
 
-## Wears what is in a slot of the pack. What he had on goes there instead. Returns why not, or "".
-func wear(i: int) -> String:
+## The same, and then what his allies have on.
+func everyones_gear() -> Array:
+	return gear() + _only_gear(allies.values().reduce(func(sum: Array, them: Dictionary): return sum + them.worn.values(), []))
+
+
+## All that, and what he has put in the treasury. The blacksmith can work on any of it.
+func all_gear() -> Array:
+	return everyones_gear() + _only_gear(treasury.slots)
+
+
+func _only_gear(stacks: Array) -> Array:
+	return stacks.filter(func(it: Dictionary): return not it.is_empty() and Items.is_gear(it.id))
+
+
+## Slot -> stack for the hero, or for an ally.
+func worn_by(who := "") -> Dictionary:
+	return worn if who == "" else allies[who].worn
+
+
+## What a charm does for everyone, when the hero or anyone with him wears one. A second of the same adds nothing.
+func charm_bonus(what: String) -> float:
+	var best: float = item("charm").get(what, 0.0)
+	for id: String in company:
+		if not Allies.is_down(id):
+			best = maxf(best, Allies.item(id, "charm").get(what, 0.0))
+	return best
+
+
+## Puts what is in a slot of the pack on the hero, or on an ally. What they had on goes there instead. Returns why not, or "".
+func wear(i: int, who := "") -> String:
 	var it := pack.slots[i]
-	if it.is_empty() or not Items.is_gear(it.id):
-		return "" if it.is_empty() else "He can't wear that."
+	if it.is_empty():
+		return ""
+	if not Items.is_gear(it.id):
+		return "He can't wear that." if who == "" else "%s has no use for that." % Adventurers.ALL[who].name
+	var why := Allies.why_not_wear(who, it.id) if who != "" else ("" if Items.is_for_hero(it.id) else "Only a ranger can use that.")
+	if why != "":
+		return why
+	var has := worn_by(who)
 	var slot: String = Items.ALL[it.id].slot
-	if not pack.can_swap(worn[slot], it):
-		return "The %s is too heavy to carry with the rest." % Items.info(worn[slot].id).name.to_lower()
-	pack.slots[i] = worn[slot]
-	worn[slot] = it
+	if not pack.can_swap(has[slot], it):
+		return "The %s is too heavy to carry with the rest." % Items.info(has[slot].id).name.to_lower()
+	pack.slots[i] = has[slot]
+	has[slot] = it
 	_gear_changed()
 	return ""
 
 
-## Puts what he wears into a slot of the pack, or wherever there is room. Returns why not, or "".
-func take_off(slot: String, i := -1) -> String:
-	var it: Dictionary = worn[slot]
+## Puts what the hero or an ally wears into a slot of the pack, or wherever there is room. Returns why not, or "".
+func take_off(slot: String, i := -1, who := "") -> String:
+	var has := worn_by(who)
+	var it: Dictionary = has[slot]
 	if it.is_empty():
 		return ""
 	if i >= 0 and not pack.slots[i].is_empty():
 		var other := pack.slots[i]
-		return wear(i) if Items.is_gear(other.id) and Items.ALL[other.id].slot == slot else "Something is already there."
-	if slot == "weapon":
+		return wear(i, who) if Items.is_gear(other.id) and Items.ALL[other.id].slot == slot else "Something is already there."
+	if slot == "weapon" and who == "":
 		return "He won't go bare-handed. Drag another weapon here instead."
 	if pack.can_bear(it.id) == 0:
 		return "That is too heavy to carry with the rest."
@@ -340,7 +419,7 @@ func take_off(slot: String, i := -1) -> String:
 		pack.slots[i] = it
 	elif pack.add(it.id, 1, it.plus) == 0:
 		return "His pack is full."
-	worn[slot] = {}
+	has[slot] = {}
 	_gear_changed()
 	return ""
 
@@ -360,7 +439,7 @@ func _gear_changed() -> void:
 ## Gives him an item found on this trip. Gear goes straight on if he has nothing there, or only the first dagger.
 ## False if he can't carry it.
 func gain_item(id: String, plus := 0) -> bool:
-	var slot: String = Items.ALL[id].slot if Items.is_gear(id) else ""
+	var slot: String = Items.ALL[id].slot if Items.is_for_hero(id) else ""
 	if slot != "" and (worn[slot].is_empty() or worn[slot].id == Items.STARTING_WEAPON) and pack.can_swap(worn[slot], {}):
 		var old: Dictionary = worn[slot]
 		worn[slot] = Stash.stack(id, 1, plus)
@@ -387,16 +466,24 @@ func take_potion(id := "potion") -> bool:
 	return pack.remove(id)
 
 
-## Dying costs him what he found on this trip, wherever he has put it since.
+## Dying costs him what he found on this trip, wherever he has put it since, or whoever he has given it to.
 func _lose_finds() -> void:
 	for id: String in found_this_run:
-		if pack.remove(id):
-			continue
-		for slot: String in worn:
-			if worn[slot].get("id", "") == id:
-				_bare(slot)
-				break
+		if not pack.remove(id):
+			_take_from_someone(func(it: Dictionary): return it.get("id", "") == id)
 	gear_changed.emit()
+
+
+## Takes the first thing like this that the hero or an ally has on.
+func _take_from_someone(is_it: Callable) -> void:
+	for who: String in [""] + allies.keys():
+		for slot: String in worn_by(who):
+			if is_it.call(worn_by(who)[slot]):
+				if who == "":
+					_bare(slot)
+				else:
+					allies[who].worn[slot] = {}
+				return
 
 
 ## Empties what he wears in a slot. He is never without a weapon: he draws another, or finds his old dagger.
@@ -406,7 +493,7 @@ func _bare(slot: String) -> void:
 		return
 	var spare := pack.find(Items.STARTING_WEAPON)
 	if spare < 0:
-		spare = pack.slots.find_custom(func(it: Dictionary): return not it.is_empty() and Items.info(it.id).get("slot", "") == "weapon")
+		spare = pack.slots.find_custom(func(it: Dictionary): return not it.is_empty() and Items.is_for_hero(it.id) and Items.ALL[it.id].slot == "weapon")
 	if spare < 0:
 		worn[slot] = Stash.stack(Items.STARTING_WEAPON)
 		return
@@ -578,6 +665,9 @@ func wake_up() -> void:
 	elif gold_is_missing():
 		save_game()
 		change_scene("res://scenes/gold.tscn", "You wake.")
+	elif goblins_are_coming():
+		save_game()
+		change_scene("res://scenes/act_2.tscn", "You wake.")
 	elif lord_is_coming():
 		save_game() # Still as the end of the dream, so that loading it brings the lord.
 		change_scene("res://scenes/lord.tscn", "You wake.")
@@ -617,6 +707,10 @@ func _come_back(words: String) -> void:
 		phase = "town"
 		save_game()
 		change_scene("res://scenes/edric.tscn", words)
+	elif goblins_are_coming():
+		phase = "town"
+		save_game()
+		change_scene("res://scenes/act_2.tscn", words)
 	else:
 		_enter("town", words)
 
@@ -631,6 +725,22 @@ func see_off_lord() -> void:
 	town.lord_visited = true
 	unlock(Valley.AFTER_LORD)
 	laura_up = true
+	_enter("town", "")
+
+
+## The second act begins when he is back from beating the Hollow King in his own dungeon, or the next morning.
+func goblins_are_coming() -> bool:
+	return Valley.OPENS_STAIRS in bosses_beaten and not town.goblins_came
+
+
+## After the page that opens the act.
+func hear_drums() -> void:
+	change_scene("res://scenes/drums.tscn")
+
+
+func meet_wren() -> void:
+	town.goblins_came = true
+	town_message += "\nYour house can become a manor now. Choose Upgrade while building."
 	_enter("town", "")
 
 
@@ -980,7 +1090,7 @@ func load_game(path := save_path) -> bool:
 	# Older saves only have the list, where Cinderbone may be the one from the burning town.
 	beat_own_boss = data.get("beat_own_boss", bosses_beaten.any(func(kind: String): return kind != "cinderbone"))
 	met_edric = data.get("met_edric", false)
-	allies = Allies.from_data(data.get("allies", {}))
+	allies = Allies.from_data(data.get("allies", {}), level)
 	company = data.get("company", []).filter(func(id: String): return allies.has(id)).slice(0, Allies.most(level))
 	town.laura_saved = laura_home
 	town.smith_came = met_edric

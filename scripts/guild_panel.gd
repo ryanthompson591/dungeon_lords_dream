@@ -1,6 +1,6 @@
 class_name GuildPanel
 extends TradePanel
-## Where allies are recruited, chosen, trained and equipped. The rules and prices are in allies.gd.
+## Where allies are recruited, chosen, and handed gear from the hero's pack. The rules are in allies.gd.
 
 const PICTURE := 104
 const GREY := Color("b9b0d0")
@@ -8,6 +8,9 @@ const GREY := Color("b9b0d0")
 var _chosen := ""
 var _cards := HBoxContainer.new()
 var _detail := HBoxContainer.new()
+var _column := VBoxContainer.new() # Who the chosen one is.
+var _gear: GearView
+var _untried := Ui.label("", 21, GREY) # Said in place of the gear of someone who hasn't joined.
 
 
 func _init() -> void:
@@ -18,9 +21,20 @@ func _ready() -> void:
 	super()
 	_cards.add_theme_constant_override("separation", 10)
 	_body.add_child(_cards)
-	_detail.custom_minimum_size = Vector2(1010, 282)
+	_detail.custom_minimum_size = Vector2(1010, 250)
 	_detail.add_theme_constant_override("separation", 24)
 	_body.add_child(_detail)
+	_column.custom_minimum_size.x = 400
+	_column.add_theme_constant_override("separation", 8)
+	_gear = GearView.new(_said)
+	_gear.changed.connect(_on_gear_changed)
+	_untried.custom_minimum_size.x = 540
+	_untried.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for part: Control in [_column, _gear, _untried]:
+		_detail.add_child(part)
+	_said.custom_minimum_size = Vector2(980, 0)
+	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_said.add_theme_font_size_override("font_size", 19)
 
 
 func open(id := "") -> void:
@@ -49,11 +63,23 @@ func refresh(keep := "") -> void:
 	for card: Button in _cards.get_children():
 		var id := card.name.trim_prefix("card_")
 		card.button_pressed = id == _chosen
+		(card.find_child("Calling", true, false) as Label).text = Allies.calling(id).name + (", level %d" % Allies.level(id) if Allies.is_recruited(id) else "")
 		(card.find_child("Status", true, false) as Label).text = _status(id)
-	_clear(_detail)
-	_detail.add_child(_about())
-	_detail.add_child(_improvements())
-	_select(keep)
+	var joined := Allies.is_recruited(_chosen)
+	_gear.visible = joined
+	_untried.visible = not joined
+	if joined:
+		_gear.show_gear_of(_chosen)
+	else:
+		_untried.text = "Would join at level %d. Allies gain levels as they crawl the dungeon with you, and use the gear you hand them." % Allies.level(_chosen)
+	_tell_about()
+	if keep != "":
+		_select(keep)
+
+
+## The slots keep the mouse and the keys while things move.
+func _on_gear_changed() -> void:
+	_tell_about()
 
 
 func _status(id: String) -> String:
@@ -87,7 +113,7 @@ func _card(id: String) -> Button:
 	row.add_child(words)
 	var status := _left("", 16, GREY)
 	status.name = "Status"
-	for l: Label in [_left(who.name, 19, Ui.PARCHMENT), _left(Allies.calling(id).name, 18, Ui.GOLD), status]:
+	for l: Label in [_left(who.name, 19, Ui.PARCHMENT), _named("Calling", Allies.calling(id).name), status]:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.add_child(l)
 	return card
@@ -99,65 +125,36 @@ func _left(text: String, size: int, color := Ui.PARCHMENT, fancy := false) -> La
 	return l
 
 
-func _about() -> Control:
-	var column := VBoxContainer.new()
-	column.custom_minimum_size.x = 380
-	column.add_theme_constant_override("separation", 8)
+func _named(called: String, text: String) -> Label:
+	var l := _left(text, 18, Ui.GOLD)
+	l.name = called
+	return l
+
+
+func _tell_about() -> void:
+	var column := _column
+	_clear(column)
 	column.add_child(_left(Adventurers.ALL[_chosen].name, 30, Ui.GOLD, true))
 	var does := _left(Allies.calling(_chosen).does, 20, GREY)
-	var able := _left(Allies.describe(_chosen), 21)
-	for l: Label in [does, able]:
+	var level := _left(Allies.describe_level(_chosen) if Allies.is_recruited(_chosen) else "Level %d" % Allies.level(_chosen), 20, Ui.GOLD)
+	var able := _left(Allies.describe(_chosen), 20)
+	for l: Label in [does, level, able]:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(l)
 	var why := Allies.why_not_join(_chosen)
 	var button: Button
 	if _chosen in Game.company:
 		why = ""
-		button = _button("join", "Stay here", _leave_behind, 380)
+		button = _button("join", "Stay here", _leave_behind, 400)
 	elif Allies.is_recruited(_chosen):
-		button = _button("join", "Come with me", _take_along, 380)
+		button = _button("join", "Come with me", _take_along, 400)
 	else:
-		button = _button("join", "Recruit  (%s)" % Money.text(Allies.HIRE_COST), _recruit, 380)
+		button = _button("join", "Recruit  (%s)" % Money.text(Allies.HIRE_COST), _recruit, 400)
 	button.disabled = why != ""
 	column.add_child(button)
 	var reason := _left(why, 18, GREY)
 	reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(reason)
-	return column
-
-
-## A row for each stat and each piece of gear.
-func _improvements() -> Control:
-	var rows := VBoxContainer.new()
-	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rows.add_theme_constant_override("separation", 5)
-	for stat: String in Allies.STATS:
-		var now := Allies._done(_chosen, stat)
-		rows.add_child(_row(stat, "%s  %d/%d" % [Allies.STATS[stat].name, now, Allies.MOST_TRAINING], "Train: " + Allies.STATS[stat].does))
-	for slot: String in ["weapon", "armor"]:
-		var worn: String = Allies.weapon(_chosen).name if slot == "weapon" else Allies.ARMORS[Allies._done(_chosen, slot)].name
-		var next := Allies.next_piece(_chosen, slot)
-		var gain := ""
-		if not next.is_empty():
-			gain = "%s: stops %d%%" % [next.name, roundi(next.adds * 100)] if slot == "armor" else "%s: +%d %s" % [next.name, next.adds - Allies.weapon(_chosen).adds, "healed" if Adventurers.ALL[_chosen].ally == "healer" else "damage"]
-		rows.add_child(_row(slot, worn, gain))
-	return rows
-
-
-func _row(what: String, now: String, gain: String) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	var name_ := _left(now, 20)
-	name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name_)
-	var needs := Allies.level_for(_chosen, what)
-	var text := "As good as it gets"
-	if needs > 0:
-		text = "%s   (%s)" % [gain, "level %d" % needs if Game.level < needs else Money.text(Allies.cost(_chosen, what))]
-	var b := _button("improve_" + what, text, _improve.bind(what), 390)
-	b.disabled = not Allies.can_improve(_chosen, what)
-	row.add_child(b)
-	return row
 
 
 func _choose(id: String) -> void:
@@ -183,9 +180,3 @@ func _leave_behind() -> void:
 	Allies.leave_behind(_chosen)
 	_said.text = _room_left()
 	refresh("join")
-
-
-func _improve(what: String) -> void:
-	if Allies.improve(_chosen, what):
-		Sfx.play("learn" if Allies.STATS.has(what) else "equip")
-	refresh("improve_" + what)

@@ -588,6 +588,33 @@ def house():
     ], 6.3
 
 
+def manor():
+    """What the house becomes: the same crooked hands built it, but this time with money."""
+    hall = Stones((0, 1.15, -.30), (2.38, 1.28, 1.70), .32, .56, 191, moss=.3)
+    wing = Stones((1.42, 1.15, .75), (1.02, 1.28, 1.12), .32, .56, 192, moss=.3)
+    tower = Stones((-1.78, 2.60, 1.15), (.84, 2.72, .84), .34, .54, 193, True, taper=.06, moss=.35)
+    roof = Roof((0, 4.18, -.30), 2.15, 2.22, 2.62, 0, sag=.12, seed=194, moss=.25)
+    front = Roof((1.42, 4.20, .55), 1.85, 1.38, 1.62, 90, sag=.05, seed=195, moss=.25)
+    return crooked(196, (.008, 0), .08), [
+        hall.piece("757067"), wing.piece("757067"), tower.piece("757067"),
+        wall((0, 3.28, -.30), (2.44, .98, 1.76), "b8a684"), wall((1.42, 3.28, .78), (1.08, .98, 1.17), "b8a684"),
+        gable((1.42, 4.22, .78), 1.12, 1.55, 1.15, "b8a684"), gable((0, 4.18, 0), 1.55, 1.55, 2.38, "b8a684").turned(90),
+        Piece(framing((0, 3.28, -.30), (2.47, .94, 1.79), posts=4), DARK, wood), Piece(framing((1.42, 3.28, .78), (1.11, .94, 1.20), posts=2), DARK, wood),
+        Piece(beams(((.30, 4.25, 1.98), (1.42, 5.80, 1.98)), ((2.54, 4.25, 1.98), (1.42, 5.80, 1.98)), ((1.42, 4.95, 1.98), (1.42, 5.75, 1.98)), ((.82, 4.95, 1.98), (2.02, 4.95, 1.98)), w=.10), DARK, wood),
+        roof.piece("5c3a2e"), front.piece("5c3a2e"), Spire((-1.78, 5.25, 1.15), 1.08, 2.45, True, 197, moss=.25).piece("5c3a2e"),
+        *door((-.28, .16, 1.44), wide=.48, tall=2.00, color="4c5a34", stone=True),
+        Piece(lambda p: np.minimum(box(p - vec(-.28, .02, 2.05), (.85, .10, .60), .04), box(p - vec(-.28, .14, 1.80), (.68, .10, .38), .04)) + .02 * noise(p, 3, 198), "757067", mossy(.3)),
+        *window((1.42, 1.35, 1.90), 0, .52, .62, arched=True, bars=(3, 2), color="4a463f"),
+        *[w for x in (1.02, 1.82) for w in window((x, 3.30, 1.98), 0, .24, .48, bars=(1, 2))], *window((-.32, 3.30, 1.52), 0, .34, .48, bars=(2, 2), shutters="4c5a34"),
+        *window((1.42, 4.62, 1.97), 0, .20, .22, bars=(1, 1)),
+        *[w for y in (1.75, 3.95) for w in window((-1.78, y, 1.96), 0, .15, .42, arched=True, bars=(0, 1), color="4a463f")],
+        *[w for z in (-1.1, .35) for w in window((2.47, 3.30, z), 90, .30, .46, bars=(1, 2))], *window((2.42, 1.40, -.55), 90, .32, .50, arched=True, color="4a463f"),
+        *window((-2.47, 3.30, -.9), -90, .30, .46, bars=(1, 2)), *window((-2.42, 1.40, -.9), -90, .32, .50, arched=True, color="4a463f"),
+        *chimney((-.95, 5.0, -1.15), .40, 7.30, 199), *chimney((1.95, 5.0, -1.25), .36, 6.95, 200),
+        *lantern((.52, 1.72, 1.78)), *barrel((2.62, 0, 2.05), .24, .65),
+    ], 8.0
+
+
 def cottage():
     stone = Stones((0, .30, 0), (1.90, .40, 1.55), .26, .44, 21)
     roof = Thatch((0, 2.38, 0), 2.00, 2.00, 2.30, sag=.16, seed=22, moss=.45)
@@ -1049,7 +1076,7 @@ WICKS = ((-.78, -.34, .055, .26), (-.66, -.42, .045, .15), (.78, -.34, .055, .22
 
 # Half the width and depth, faces, texture size, and the step it is sculpted with.
 BUILDINGS = {
-    "house": (house, (3.0, 3.0), 11000, 2048, .042), "cottage": (cottage, (2.8, 2.8), 9000, 2048, .042), "blacksmith": (blacksmith, (3.1, 3.0), 12000, 2048, .044),
+    "house": (house, (3.0, 3.0), 11000, 2048, .042), "manor": (manor, (3.2, 3.1), 14000, 2048, .046), "cottage": (cottage, (2.8, 2.8), 9000, 2048, .042), "blacksmith": (blacksmith, (3.1, 3.0), 12000, 2048, .044),
     "tavern": (tavern, (3.1, 3.1), 13000, 2048, .046), "inn": (inn, (3.2, 3.1), 13000, 2048, .046), "church": (church, (3.1, 3.0), 12000, 2048, .050),
     "store": (store, (3.1, 3.0), 12000, 2048, .044), "treasury": (treasury, (3.1, 3.1), 12000, 2048, .046), "altar": (altar, (1.1, .8), 4000, 1024, .014),
     "guild": (guild, (3.3, 3.1), 13000, 2048, .048), "bank": (bank, (3.1, 3.1), 12000, 2048, .046), "cave": (cave, (5.8, 6.2), 11000, 2048, .060), "campfire": (campfire, (1.3, 1.3), 1800, 512, .022),

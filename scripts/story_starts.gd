@@ -5,7 +5,8 @@ class_name StoryStarts
 ##   roads and build: counted from the campfire.
 ##   won: quests of the valley. own_boss: he has beaten a boss in his own dungeon.
 ##   trap_xp: what traps have taught him.   goblin_wins: goblin levels beaten.
-##   levels: what buildings have been raised to.
+##   ally_level: how far his allies have come. pieces: how good their gear is, from 0 to 3.
+##   levels: what buildings have been raised to. goblins: the second act has begun.
 ## The rules test checks that a player could have built each of them.
 
 const ALL: Array[Dictionary] = [
@@ -49,7 +50,7 @@ const ALL: Array[Dictionary] = [
 	{"name": "All four spells", "does": "One ally, and the falling star.",
 		"day": 24, "level": 18, "trap_xp": 6, "money": 7000, "ore": 8, "reverie": 110, "slain": 210, "potions": 3, "beaten": ["archmage"],
 		"gear": ["greatsword", "swift_boots", "dream_shard"], "sharpened": {"axe": 3, "chain": 2, "knight_shield": 1},
-		"allies": ["sister_anwen"], "training": 2,
+		"allies": ["sister_anwen"], "ally_level": 14, "pieces": 1,
 		"dig": [Rect2i(-18, -14, 11, 1), Rect2i(-21, -15, 3, 3)],
 		"place": {Vector2i(-20, -14): "archmage", Vector2i(-14, -14): "guard", Vector2i(-11, -14): "mage", Vector2i(-21, -15): "chest"},
 		"build": {"cottage": Vector2i(7, 2)},
@@ -58,21 +59,25 @@ const ALL: Array[Dictionary] = [
 	{"name": "Two allies", "does": "The best gear, and every boss to fight.",
 		"day": 40, "level": 30, "trap_xp": 8, "money": 15000, "ore": 15, "reverie": 160, "slain": 430, "potions": 3, "beaten": ["king"],
 		"gear": ["greataxe", "spiked_shield", "plate"], "sharpened": {"greataxe": 2, "axe": 4, "plate": 2, "spiked_shield": 1},
-		"allies": ["maelis"], "training": 5, "pieces": 2,
+		"allies": ["maelis"], "ally_level": 25, "pieces": 2,
 		"dig": [Rect2i(9, -11, 11, 1), Rect2i(20, -12, 3, 3)],
 		"place": {Vector2i(21, -11): "king", Vector2i(-2, -13): "cinderbone", Vector2i(12, -11): "gravecaller", Vector2i(16, -11): "warrior", Vector2i(22, -12): "chest"},
 		"levels": {"tavern": 3, "blacksmith": 3, "cottage#2": 3},
 		"learned": ["shrine", "lofts"]},
 	{"name": "The second level", "does": "The Hollow King has fallen, and stairs lead down to goblins, orcs and kobolds.",
 		"day": 42, "level": 31, "trap_xp": 8, "money": 15000, "ore": 15, "reverie": 160, "slain": 450, "potions": 3,
-		"sharpened": {"greataxe": 3, "plate": 3}, "training": 5, "pieces": 2,
+		"sharpened": {"greataxe": 3, "plate": 3}, "ally_level": 25, "pieces": 2,
 		"place": {Vector2i(-2, -7): "stairs_down"},
 		"dig_below": [Rect2i(-2, -11, 1, 4), Rect2i(-5, -15, 7, 4), Rect2i(2, -13, 9, 1), Rect2i(11, -15, 4, 4)],
 		"place_below": {Vector2i(-4, -13): "goblin", Vector2i(0, -13): "kobold", Vector2i(6, -13): "door", Vector2i(12, -14): "goblin_archer", Vector2i(13, -12): "orc", Vector2i(-2, -15): "chest", Vector2i(14, -15): "chest", Vector2i(-2, -10): "jaws", Vector2i(9, -13): "jaws"}},
+	{"name": "The manor", "does": "Act 2 has begun, and the town can grow past level 3.",
+		"day": 50, "level": 35, "trap_xp": 10, "money": 20000, "ore": 20, "reverie": 180, "slain": 550, "potions": 3, "goblins": true,
+		"sharpened": {"greataxe": 4, "plate": 4}, "ally_level": 28, "pieces": 2,
+		"levels": {"house": 2, "blacksmith": 4}},
 	{"name": "Three allies", "does": "Level 50, with a full company, and every kind of trap to try.",
 		"day": 65, "level": 50, "trap_xp": 14, "goblin_wins": 4, "money": 30000, "ore": 25, "reverie": 250, "slain": 800, "potions": 3,
 		"sharpened": {"greataxe": 4, "plate": 4, "spiked_shield": 3},
-		"allies": ["wren"], "training": 8, "pieces": 3,
+		"allies": ["wren"], "ally_level": 45, "pieces": 3,
 		"place_below": {Vector2i(-4, -15): "rockfall", Vector2i(1, -15): "gas", Vector2i(3, -13): "spikes", Vector2i(5, -13): "flames", Vector2i(11, -13): "acid", Vector2i(14, -13): "lightning"}},
 ]
 
@@ -120,6 +125,7 @@ static func begin(number: int) -> void:
 		Game.unlock(Valley.SECOND_NIGHT)
 		Game.beat_own_boss = Game.beat_own_boss or step.has("own_boss")
 		Game.town.lord_visited = Game.town.lord_visited or step.has("lord")
+		Game.town.goblins_came = Game.town.goblins_came or step.has("goblins")
 		for id: String in step.get("allies", []):
 			Game.allies[id] = {}
 			Game.company.append(id)
@@ -137,7 +143,8 @@ static func begin(number: int) -> void:
 	if Game.beat_own_boss:
 		Game.learn_iron()
 	for id: String in Game.allies:
-		Game.allies[id] = {"weapon": last.get("pieces", 0), "armor": last.get("pieces", 0), "vigor": last.training, "power": last.training, "haste": last.training}
+		Game.allies[id] = Allies.fresh(last.ally_level)
+		Game.allies[id].worn = Allies.outfit(id, last.pieces, last.pieces)
 	_equip(gear, sharpened, last.potions)
 	Game.met_edric = Game.beat_own_boss
 	Game.heard_of_gold = "bone_hoard" in Game.quests_won

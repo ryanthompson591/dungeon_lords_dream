@@ -1,0 +1,59 @@
+{
+  "id": "act_2_splash",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#000000",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080,
+          "suggested_hold_ms": 8450,
+          "description": "The hero stands alone before the Goblin Lord and his horde in the Warrens",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "title",
+              "text": "ACT 2",
+              "image": "text/panel_01_text_1.png",
+              "x": 832,
+              "y": 26,
+              "width": 253,
+              "height": 91
+            },
+            {
+              "speaker": "narrator",
+              "style": "title",
+              "text": "GOBLINS",
+              "image": "text/panel_01_text_2.png",
+              "x": 479,
+              "y": 95,
+              "width": 961,
+              "height": 265
+            },
+            {
+              "speaker": "narrator",
+              "style": "blurb",
+              "text": "The dead are quiet at last. But deep below the crypt, something has smelled the gold.",
+              "image": "text/panel_01_text_3.png",
+              "x": 576,
+              "y": 966,
+              "width": 764,
+              "height": 96
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

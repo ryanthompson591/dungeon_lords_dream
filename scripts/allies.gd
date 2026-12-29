@@ -1,5 +1,5 @@
 class_name Allies
-## The adventurers who fight beside the hero: what each kind can do, what makes them better, and what it costs.
+## The adventurers who fight beside the hero: what each kind can do, and how levels and gear make them better.
 ## They are recruited at the guild. Who can be recruited is marked "ally" in adventurers.gd, and ally.gd plays them out.
 ## Game.allies holds everyone recruited, and Game.company those who come along. Tune the balance here.
 
@@ -7,45 +7,28 @@ class_name Allies
 const LIMITS := {10: 1, 30: 2, 50: 3}
 const HIRE_COST := 1000
 
+## They join at this share of the hero's level. From then on they learn from every monster that falls while they stand, as
+## much as he does, so they catch up with him bit by bit.
+const JOINS_AT := 0.5
+
 ## power: hitpoints healed, or damage done, each time.   every: seconds between times.   reach: metres.
-## Each weapon adds to power. "at" is the hero level it can be bought from.
+## grows: the share each level adds to power.   model: what they fight with. Only weapons that look like it suit them.
 const CALLINGS := {
-	"healer": {"name": "Healer", "does": "Heals you, slowly. Heals the others when you are well.", "hitpoints": 90, "power": 3.0, "every": 6.0, "reach": 12.0, "model": "staff",
-		"weapons": [
-			{"name": "Pilgrim's staff", "adds": 0.0},
-			{"name": "Blessed staff", "adds": 1.0, "at": 15, "cost": 1200},
-			{"name": "Silver staff", "adds": 2.0, "at": 25, "cost": 2800},
-			{"name": "Saint's staff", "adds": 4.0, "at": 40, "cost": 6000}]},
-	"ranger": {"name": "Ranger", "does": "Shoots whatever you are fighting.", "hitpoints": 100, "power": 11.0, "every": 1.9, "reach": 11.0, "model": "bow",
-		"weapons": [
-			{"name": "Hunting bow", "adds": 0.0},
-			{"name": "Yew bow", "adds": 2.0, "at": 15, "cost": 1200},
-			{"name": "Horn bow", "adds": 5.0, "at": 25, "cost": 2800},
-			{"name": "Heartwood bow", "adds": 8.0, "at": 40, "cost": 6000}]},
-	"mage": {"name": "Mage", "does": "Throws fire that burns a whole group, and frost that slows.", "hitpoints": 80, "power": 16.0, "every": 3.0, "reach": 10.0, "model": "staff",
-		"weapons": [
-			{"name": "Ash staff", "adds": 0.0},
-			{"name": "Runed staff", "adds": 3.0, "at": 15, "cost": 1200},
-			{"name": "Ember staff", "adds": 7.0, "at": 25, "cost": 2800},
-			{"name": "Star staff", "adds": 12.0, "at": 40, "cost": 6000}]},
+	"healer": {"name": "Healer", "does": "Heals you, slowly. Heals the others when you are well.", "hitpoints": 80, "power": 2.6, "grows": 0.026, "every": 6.0, "reach": 12.0, "model": "staff"},
+	"ranger": {"name": "Ranger", "does": "Shoots whatever you are fighting.", "hitpoints": 90, "power": 10.5, "grows": 0.011, "every": 1.9, "reach": 11.0, "model": "bow"},
+	"mage": {"name": "Mage", "does": "Throws fire that burns a whole group, and frost that slows.", "hitpoints": 70, "power": 15.0, "grows": 0.011, "every": 3.0, "reach": 10.0, "model": "staff"},
 }
-## Adds is the share of damage it stops.
-const ARMORS: Array[Dictionary] = [
-	{"name": "Travelling clothes", "adds": 0.0},
-	{"name": "Padded coat", "adds": 0.12, "at": 15, "cost": 1000},
-	{"name": "Mail shirt", "adds": 0.24, "at": 25, "cost": 2400},
-	{"name": "Warded mail", "adds": 0.36, "at": 40, "cost": 5200},
-]
-## What money can train. Each step costs TRAINING_COST more than the last.
-const STATS := {
-	"vigor": {"name": "Vigor", "adds": 15.0, "does": "+15 hitpoints"},
-	"power": {"name": "Power", "adds": 0.06, "does": "+6% strength"},
-	"haste": {"name": "Haste", "adds": 0.03, "does": "acts 3% sooner"},
+const HITPOINTS_PER_LEVEL := 3
+const FASTER_PER_LEVEL := 0.006
+
+## What they can be handed from the hero's pack. What each does for them is in items.gd: "aid" is what a weapon adds to power.
+const SLOTS: Array[String] = ["weapon", "armor", "charm"]
+## Gear of each quality, for allies from saves in which it was bought, and for story_starts.gd.
+const TIERS := {
+	"staff": ["", "mage_staff", "ember_staff", "star_staff"],
+	"bow": ["", "yew_bow", "horn_bow", "heartwood_bow"],
+	"armor": ["", "leather", "chain", "plate"],
 }
-const TRAINING_COST := 400
-const MOST_TRAINING := 8
-const LEVELS_PER_TRAINING := 5 # One step of each for every this many levels of the hero's.
-const UNTRAINED := {"weapon": 0, "armor": 0, "vigor": 0, "power": 0, "haste": 0}
 
 
 # --- Who may come ------------------------------------------------------------
@@ -111,7 +94,7 @@ static func recruit(id: String) -> bool:
 	if is_recruited(id) or why_not_join(id) != "":
 		return false
 	Game.money -= HIRE_COST
-	Game.allies[id] = UNTRAINED.duplicate()
+	Game.allies[id] = fresh(joining_level(Game.level))
 	if Game.company.size() < most(Game.level):
 		Game.company.append(id)
 	Game.save_game()
@@ -131,62 +114,47 @@ static func leave_behind(id: String) -> void:
 	Game.save_game()
 
 
-# --- Stats and equipment -----------------------------------------------------
+static func joining_level(hero_level: int) -> int:
+	return maxi(int(hero_level * JOINS_AT), 1)
+
+
+# --- Levels ------------------------------------------------------------------
+
+## What Game.allies holds for someone of this level with nothing but their own old things.
+static func fresh(at_level: int) -> Dictionary:
+	return {"level": at_level, "xp": 0, "worn": {"weapon": {}, "armor": {}, "charm": {}}}
+
+
+static func level(id: String) -> int:
+	return Game.allies[id].level if is_recruited(id) else joining_level(Game.level)
+
+
+## Returns how many levels were gained.
+static func gain_xp(id: String, amount: int) -> int:
+	var them: Dictionary = Game.allies[id]
+	var before: int = them.level
+	them.xp += amount
+	while them.xp >= Game.xp_needed(them.level):
+		them.xp -= Game.xp_needed(them.level)
+		them.level += 1
+	return them.level - before
+
 
 static func hitpoints(id: String) -> int:
-	return calling(id).hitpoints + int(STATS.vigor.adds * _done(id, "vigor"))
+	return calling(id).hitpoints + HITPOINTS_PER_LEVEL * (level(id) - 1) + int(item(id, "charm").get("hitpoints", 0))
 
 
 static func power(id: String) -> float:
-	return (calling(id).power + weapon(id).adds) * (1.0 + STATS.power.adds * _done(id, "power"))
+	var aid := 0.0 if item(id, "weapon").is_empty() else Items.aid(item(id, "weapon").id, worn(id, "weapon").plus)
+	return calling(id).power * (1.0 + calling(id).grows * (level(id) - 1)) * (1.0 + aid)
 
 
 static func every(id: String) -> float:
-	return calling(id).every * (1.0 - STATS.haste.adds * _done(id, "haste"))
+	return calling(id).every / (1.0 + FASTER_PER_LEVEL * (level(id) - 1) + item(id, "charm").get("speed_bonus", 0.0))
 
 
 static func protection(id: String) -> float:
-	return ARMORS[_done(id, "armor")].adds
-
-
-static func weapon(id: String) -> Dictionary:
-	return calling(id).weapons[_done(id, "weapon")]
-
-
-static func _done(id: String, what: String) -> int:
-	return int(Game.allies.get(id, UNTRAINED)[what])
-
-
-## The next weapon or armor to buy, or {}.
-static func next_piece(id: String, slot: String) -> Dictionary:
-	var pieces: Array = calling(id).weapons if slot == "weapon" else ARMORS
-	return pieces[_done(id, slot) + 1] if _done(id, slot) + 1 < pieces.size() else {}
-
-
-## What the next step of a stat, or the next weapon or armor, costs.
-static func cost(id: String, what: String) -> int:
-	return TRAINING_COST * (_done(id, what) + 1) if STATS.has(what) else next_piece(id, what).get("cost", 0)
-
-
-## The hero level the next step needs, or 0 if there is no next step.
-static func level_for(id: String, what: String) -> int:
-	if STATS.has(what):
-		return 0 if _done(id, what) >= MOST_TRAINING else LEVELS_PER_TRAINING * (_done(id, what) + 1)
-	return next_piece(id, what).get("at", 0)
-
-
-static func can_improve(id: String, what: String) -> bool:
-	var needs := level_for(id, what)
-	return is_recruited(id) and needs > 0 and Game.level >= needs and Game.money >= cost(id, what)
-
-
-static func improve(id: String, what: String) -> bool:
-	if not can_improve(id, what):
-		return false
-	Game.money -= cost(id, what)
-	Game.allies[id][what] = _done(id, what) + 1
-	Game.save_game()
-	return true
+	return 0.0 if item(id, "armor").is_empty() else item(id, "armor").protection + Items.UPGRADES.armor.adds * worn(id, "armor").plus
 
 
 ## What someone can do now, in a line for each number.
@@ -195,15 +163,70 @@ static func describe(id: String) -> String:
 	return "%s every %.1f seconds\n%d hitpoints, %d%% of damage stopped" % [does, every(id), hitpoints(id), roundi(protection(id) * 100)]
 
 
+static func describe_level(id: String) -> String:
+	return "Level %d, %d of %d experience" % [level(id), Game.allies[id].xp, Game.xp_needed(level(id))]
+
+
+# --- Equipment ---------------------------------------------------------------
+
+## The stack in one of their slots, or {}.
+static func worn(id: String, slot: String) -> Dictionary:
+	return Game.allies[id].worn[slot] if is_recruited(id) else {}
+
+
+static func item(id: String, slot: String) -> Dictionary:
+	var it := worn(id, slot)
+	return {} if it.is_empty() else Items.ALL[it.id].merged({"id": it.id})
+
+
+## Why someone can't use a piece of gear, or "".
+static func why_not_wear(id: String, gear: String) -> String:
+	var it: Dictionary = Items.ALL[gear]
+	var name: String = Adventurers.ALL[id].name
+	if it.slot == "weapon" and it.model != calling(id).model:
+		return "%s fights with a %s." % [name, calling(id).model]
+	if not it.slot in SLOTS:
+		return "%s has no hand free for that." % name
+	return ""
+
+
+## Their worn slots filled with gear of a quality from 0 to 3.
+static func outfit(id: String, weapon_tier: int, armor_tier: int) -> Dictionary:
+	var out: Dictionary = fresh(1).worn
+	for piece: Array in [["weapon", calling(id).model, weapon_tier], ["armor", "armor", armor_tier]]:
+		var what: String = TIERS[piece[1]][clampi(piece[2], 0, 3)]
+		if what != "":
+			out[piece[0]] = Stash.stack(what)
+	return out
+
+
 # --- Saving ------------------------------------------------------------------
 
-## Saved numbers come back as floats, and people or steps may have been taken out of the game since.
-static func from_data(data: Dictionary) -> Dictionary:
+## Saved numbers come back as floats, and people or items may have been taken out of the game since.
+static func from_data(data: Dictionary, hero_level: int) -> Dictionary:
 	var out := {}
 	for id: String in data:
-		if id in candidates():
-			out[id] = UNTRAINED.duplicate()
-			for what: String in UNTRAINED:
-				var last: int = MOST_TRAINING if STATS.has(what) else (calling(id).weapons.size() if what == "weapon" else ARMORS.size()) - 1
-				out[id][what] = clampi(int(data[id].get(what, 0)), 0, last)
+		if not id in candidates():
+			continue
+		var them: Dictionary = data[id]
+		if not them.has("level"):
+			out[id] = _from_bought(id, them, hero_level)
+			continue
+		out[id] = fresh(maxi(int(them.level), 1))
+		out[id].xp = int(them.xp)
+		for slot in SLOTS:
+			var it: Dictionary = them.worn.get(slot, {})
+			if not it.is_empty() and Items.exists(it.id):
+				out[id].worn[slot] = Stash.stack(it.id, 1, int(it.plus))
+	return out
+
+
+## Older saves have what money bought them: up to 8 steps of training in each of three things, one for every 5 of the
+## hero's levels, and gear of a quality from 0 to 3. That becomes a level and real gear at least as good.
+static func _from_bought(id: String, them: Dictionary, hero_level: int) -> Dictionary:
+	var steps := 0
+	for what: String in ["vigor", "power", "haste"]:
+		steps += int(them.get(what, 0))
+	var out := fresh(clampi(roundi(steps * 5 / 3.0), joining_level(hero_level), hero_level))
+	out.worn = outfit(id, int(them.get("weapon", 0)), int(them.get("armor", 0)))
 	return out

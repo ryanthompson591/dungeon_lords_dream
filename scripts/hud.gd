@@ -195,7 +195,7 @@ func _draw_allies() -> void:
 	var font := _message.get_theme_default_font()
 	var at := Vector2(24, 34)
 	for a in _company.allies:
-		var words := "%s%s" % [Adventurers.ALL[a.id].name, "  (down)" if a.is_down() else ""]
+		var words := "%s  %d%s" % [Adventurers.ALL[a.id].name, Allies.level(a.id), "  (down)" if a.is_down() else ""]
 		_allies.draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, Ui.INK)
 		_allies.draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("9a92ac") if a.is_down() else Ui.PARCHMENT)
 		var bar := Rect2(at + Vector2(0, 8), ALLY_BAR)

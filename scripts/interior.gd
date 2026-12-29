@@ -59,7 +59,7 @@ func _ready() -> void:
 	_add_spot(room.door(), "Leave", _leave)
 	_fill()
 	_show_money()
-	_hud.say(TownLayout.BUILDINGS[_kind].name, 1.5)
+	_hud.say(TownLayout.at_level(_kind, Game.town.level_of(Game.inside), "name"), 1.5)
 	Music.play("town")
 
 
@@ -236,9 +236,9 @@ func _say(person: Dictionary, words: String, answers: Array) -> void:
 func _talk_to_smith(person: Dictionary) -> void:
 	var words := "Put it on the bench and let me see it. I'll make it better, or I'll buy it off you."
 	if Game.pack.count("iron") > 0:
-		words = "Is that iron? Real iron? Sell it to me, and I'll show you what I can do."
+		words = "Is that iron? Real iron? Hand it over, and I'll forge you something better than copper."
 	elif Game.ore > 0:
-		words = "I have %d iron ore put by. Tell me what you want made of it." % Game.ore
+		words = "I have %d iron ore put by. Tell me what you want forged from it." % Game.ore
 	_say(person, words, [["Trade at the forge", _trade]])
 
 

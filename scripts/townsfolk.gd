@@ -19,7 +19,7 @@ const JOBS := {
 	"villager": {"name": "Villagers", "one": "villager", "models": ["farmer", "townswoman", "elder"], "does": "Farm, trade and pay taxes."},
 }
 const WORK := {"builder": 1, "journeyman": 2, "master": 3} # How much each kind of builder gets done in a day.
-const BECOMES := {"journeyman": "master"} # What someone rises to when their home has room for that instead.
+const BECOMES := {"builder": "journeyman", "journeyman": "master"} # What someone rises to when their home has room for that instead.
 ## Whoever runs a building moves in the moment it opens. Everyone else comes a few at a time, overnight.
 const STAFF: Array[String] = ["smith", "keeper", "shopkeeper", "banker", "priest"]
 const NAMES: Array[String] = [

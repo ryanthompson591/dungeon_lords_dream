@@ -22,7 +22,6 @@ const FROST_EVERY := 3 # Every third spell is frost, which does half the damage.
 const FROST_SECONDS := 2.5
 const COLORS := {"healer": Color("8dffb0"), "ranger": Color("d8c08a"), "mage": Color("ff9a4a")}
 const FROST := Color("8fdcff")
-const METALS: Array[Color] = [Color.WHITE, Color("d8b890"), Color("b8d0ff"), Color("ffe27a")] # What each better weapon looks like.
 const MOVES := {"healer": "hero/Spellcast_Raise", "ranger": "hero/2H_Ranged_Shoot", "mage": "hero/Spellcast_Shoot"}
 
 var id := ""
@@ -33,6 +32,7 @@ var max_hitpoints := 1
 var _company: Company
 var _place := 0
 var _model: Node3D
+var _hand := BoneAttachment3D.new()
 var _anim: AnimationPlayer
 var _facing := Vector3.FORWARD
 var _wait := 1.0 # Until the next arrow or spell.
@@ -73,22 +73,39 @@ func _ready() -> void:
 	_anim.add_animation_library("hero", _company.hero._anim.get_animation_library(""))
 	Fx.loop(_anim, ["hero/Idle", "hero/Running_A", "hero/Walking_Backwards"])
 	_anim.play("hero/Idle")
-	_hold(Allies.calling(id).model, "handslot.l" if calling == "ranger" else "handslot.r")
+	_hand.bone_name = "handslot.l" if calling == "ranger" else "handslot.r"
+	_model.find_child("Skeleton3D", true, false).add_child(_hand)
+	_take_up_weapon()
+	Game.gear_changed.connect(_on_gear_changed)
 
 
 func is_down() -> bool:
 	return hitpoints <= 0
 
 
-func _hold(piece: String, bone: String) -> void:
-	var hand := BoneAttachment3D.new()
-	hand.bone_name = bone
-	_model.find_child("Skeleton3D", true, false).add_child(hand)
-	var thing: Node3D = load("res://assets/weapons/%s.glb" % piece).instantiate()
-	hand.add_child(thing)
-	var better: int = Game.allies[id].weapon
-	if better > 0:
-		Fx.tint(thing, METALS[better])
+func _take_up_weapon() -> void:
+	HeroGear.hold(_hand, Allies.calling(id).model, Allies.item(id, "weapon").get("shade", Color.WHITE))
+
+
+## He may hand them something at any time.
+func _on_gear_changed() -> void:
+	_take_up_weapon()
+	_match_hitpoints()
+
+
+## Better or worse hitpoints leave their wounds as they were.
+func _match_hitpoints() -> void:
+	var more := Allies.hitpoints(id) - max_hitpoints
+	max_hitpoints += more
+	if not is_down():
+		hitpoints = maxi(hitpoints + more, 1)
+	changed.emit()
+
+
+func on_level_up() -> void:
+	_match_hitpoints()
+	Fx.float_text(get_parent(), global_position + Vector3.UP * 2.9, "%s is level %d" % [Adventurers.ALL[id].name, Allies.level(id)], Ui.GOLD, 0.9)
+	Fx.burst(get_parent(), global_position + Vector3.UP, Ui.GOLD, 24, 6.0)
 
 
 func _physics_process(delta: float) -> void:

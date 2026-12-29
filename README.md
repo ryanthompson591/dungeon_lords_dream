@@ -72,6 +72,9 @@ Laura sleeps in the hero's bed at first. Once `Game.laura_up` is set, she stands
 With the hoard won, an open inn and a boss in the dungeon, a lord comes the next time the hero wakes. After his visit the
 adventurers guild can be built.
 
+Act 2 opens when he comes home from beating the Hollow King in his own dungeon: a title page, then "The Drums Below". From
+then on his house can be raised to a manor (75 hitpoints instead of 25), and with that the cottage, tavern and blacksmith to level 6.
+
 Each night the dream first says what is new for the dungeon: monsters, bosses, and items that can now turn up in its chests.
 In the morning the town tells who has moved in, what the builders have finished, and what the store and the bank did.
 
@@ -123,8 +126,15 @@ building a level, and it stays open meanwhile:
 | 1 | an apprentice | 3 minor healing potions | once |
 | 2 | and a journeyman | 3 minor, 1 major | 3 times, shields twice |
 | 3 | an apprentice and a master | 8 minor, 4 major, 3 mana | 5 times, shields 3 times |
+| 4 | and 2 more villagers | 8 minor, 6 major, 5 mana | 6 times, shields 4 times |
+| 5 | a journeyman and a master | 8 minor, 9 major, 7 mana | 7 times, shields 5 times |
+| 6 | two masters, and 2 more villagers | 10 minor, 12 major, 10 mana | 8 times, shields 6 times |
 
-Every open building can be entered (E at its door). The blacksmith upgrades weapons, shields and armor, and buys them.
+Levels 4 to 6 need a manor, which is what the house becomes at its second level.
+
+Every open building can be entered (E at its door). The blacksmith upgrades and buys any weapon, shield or armor the hero wears,
+carries or keeps in the treasury, and what his allies have on. He always has ordinary weapons for sale, bows and staffs too, better ones
+at each level, and forges stronger iron ones from ore.
 The tavern has adventurers to meet, each with a story told a part a day, or sooner over a drink. You can sleep in your
 own house or at the inn. At the adventurers guild he recruits allies.
 
@@ -139,8 +149,8 @@ Beaten monsters sometimes drop a piece of their gear, and bosses always do: see 
 `Game.drop_chance`. He picks it up by walking over it. Only what the dungeon knows can turn up in its chests, and it learns
 that from what he sacrifices on the altar inside the cave mouth. One click there gives a thing up for Reverie
 ("SACRIFICES" in `scripts/items.gd`). The first boss beaten there brings iron ore too. Ore is for
-the blacksmith, who buys it and uses it up on upgrades after the first and on making weapons and iron armor. What each takes is
-in `scripts/items.gd` ("MADE").
+the blacksmith, who buys it and uses it up on upgrades after the first and on forging iron weapons and armor. If he is short of it, he
+buys what the hero carries as part of the work. What each takes is in `scripts/items.gd` ("MADE").
 The general store buys anything, and keeps all of the same thing in one slot with a count. Each day a trader and the adventurers
 who live in town bring it new things, which he can buy to sacrifice, and other people buy some of what it has. The more it has of
 one thing, the faster that sells.
@@ -150,7 +160,11 @@ What he puts in the treasury is safe there, and weighs nothing on him.
 
 From level 10 one ally can follow him into the dungeon and the burning town, two from level 30 and three from level 50. A healer
 slowly heals him, a ranger shoots and a mage casts, all from behind him: monsters hunt only the hero, though a stray blow hurts
-anyone. An ally who goes down is out until he sleeps. The guild's roster is where they are recruited, chosen, trained and equipped.
+anyone. An ally who goes down is out until he sleeps. The guild's roster is where they are recruited and
+chosen. They join at half the hero's level, and learn as much as he does from each monster that falls while they stand.
+
+He can hand them a weapon, armor and a charm out of his pack, at the roster or on the character sheet, also in the dungeon. Healers
+and mages use staffs, and rangers bows. Those turn up like any other gear.
 
 ## Where to change things
 
@@ -164,7 +178,7 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
   whatever that newly allows. Call `Game._tell` during the night to add a line to the morning news.
 - `scripts/skills.gd`: every skill and spell, the level each comes at, and its numbers. `scripts/hero.gd` plays them out.
 - `scripts/adventurers.gd`: the named adventurers, their stories, advice and gifts.
-- `scripts/allies.gd`: how many allies he may take, what each kind does, and what their training and gear cost and add. `scripts/ally.gd`
+- `scripts/allies.gd`: how many allies he may take, what each kind does, and what levels and gear add. `scripts/gear_view.gd` is where gear is handed over. `scripts/ally.gd`
   plays them out. Give an adventurer an `"ally"` in `adventurers.gd` to let the guild recruit them.
 - `scripts/room.gd` builds the inside of each building, and `scripts/interior.gd` decides who is there and what they do.
 - `scripts/hero.gd` and `scripts/monster.gd`: speed, health and attack timing. Each monster's numbers are in the
@@ -177,8 +191,8 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
   on fire, and `scripts/burning_town.gd` has its rules.
 - `scripts/valley.gd`: the quests, when each opens, and what it unlocks and pays. `scripts/quest_map.gd` has the maps of the mines and the
   hoard, drawn as text, `scripts/quest_view.gd` their looks and `scripts/quest_level.gd` the rules all quests share.
-- `assets/intro`, `assets/burning_town`, `assets/rescue`, `assets/lord`, `assets/edric` and `assets/gold` hold the comics that open the game, lead to the
-  burning town, follow Cinderbone's fall, bring the lord, bring Edric and tell of the stolen gold. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
+- `assets/intro`, `assets/burning_town`, `assets/rescue`, `assets/lord`, `assets/edric`, `assets/gold`, `assets/act_2` and `assets/drums` hold the comics that open the game, lead to the
+  burning town, follow Cinderbone's fall, bring the lord, bring Edric, tell of the stolen gold and open the second act. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
 - `scripts/town_layout.gd`: the town's size, buildings, decorations, their prices and the road price. Each building's `work` is how
   long it takes to build, and `levels` is what it can be raised to. `scripts/townsfolk.gd` has how much each builder does a day.
 - `scripts/potions.gd`: what each potion costs and does.

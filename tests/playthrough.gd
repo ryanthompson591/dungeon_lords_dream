@@ -21,6 +21,7 @@ extends Node
 ## burning: open the path south, take it to the burning town, leave, die there, and beat its boss to unlock it
 ## news: be told what is new to the dungeon at night, and who has come to town in the morning
 ## lord: wake with an inn, a boss and Laura home, see the lord, and get the guild
+## act2: come home from beating the Hollow King, see the second act open, make the house a manor and go in
 ## valley: go to the dungeon and the valley with their keys, win the iron mines and the Bone King's Hoard, and unlock what they bring
 ## valley_fights: fight through both with heroes of different levels
 ## burning_fights: fight through the burning town with heroes of different levels
@@ -79,6 +80,7 @@ func _run(mode: String) -> void:
 		"news": await _news()
 		"lord": await _lord()
 		"edric": await _edric()
+		"act2": await _act_2()
 		"valley": await _valley()
 		"valley_fights": await _valley_fights()
 		"burning_fights": await _burning_fights()
@@ -570,7 +572,7 @@ func _drops() -> void:
 	Game.drop_chance = 0.0
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
 		m.take_hit(crawl.hero.position, 99999, 1.0)
-	_expect(crawl.drops.size() == 1 and crawl.drops[0].id == "greatsword" and Game.offered.has("iron") and "Iron ore" in crawl._hud._message.text, "a boss always drops its gear, and makes iron loot")
+	_expect(crawl.drops.size() == 1 and crawl.drops[0].id in DungeonLayout.MONSTERS.captain.drops and Game.offered.has("iron") and "Iron ore" in crawl._hud._message.text, "a boss always drops its gear, and makes iron loot")
 
 
 ## Kills fill every chest, opening one empties them all, and more kills fill them again.
@@ -771,9 +773,9 @@ func _mouse() -> void:
 	Game.equip("dagger")
 	await _tap(KEY_C)
 	_expect(Game.sheet.visible and get_tree().paused, "C opens the character sheet")
-	await _drag(_slot(Game.sheet._pack.grid, Game.pack.find("greatsword")), _slot(Game.sheet._worn, 0), 4)
+	await _drag(_slot(Game.sheet._gear_view.pack.grid, Game.pack.find("greatsword")), _slot(Game.sheet._gear_view.worn, 0), 4)
 	_expect(Game.worn.weapon.id == "greatsword" and Game.pack.count("dagger") == 1, "dragging gear onto him wears it")
-	await _drag(_slot(Game.sheet._pack.grid, Game.pack.find("dagger")), _slot(Game.sheet._pack.grid, 20), 4)
+	await _drag(_slot(Game.sheet._gear_view.pack.grid, Game.pack.find("dagger")), _slot(Game.sheet._gear_view.pack.grid, 20), 4)
 	_expect(Game.pack.find("dagger") == 20, "and things can be moved about in the pack")
 	await _tap(KEY_C)
 	_expect(not Game.sheet.visible and not get_tree().paused, "C closes it")
@@ -1151,9 +1153,14 @@ func _allies() -> void:
 	await _press("card_maelis")
 	await _press("join")
 	_expect(Game.company == ["sister_anwen", "maelis"], "they change places")
-	await _press("improve_vigor")
-	await _press("improve_weapon")
-	_expect(Game.allies.maelis.vigor == 1 and Game.allies.maelis.weapon == 1 and Game.money == 7000 - 400 - 1200, "training and a better staff")
+	Game.pack.add("ember_staff")
+	Game.pack.add("yew_bow")
+	inside._guild.refresh()
+	var view: GearView = inside._guild._gear
+	await _drag(_slot(view.pack.grid, Game.pack.find("yew_bow")), _slot(view.worn, 0), 4)
+	_expect(Game.pack.count("yew_bow") == 1 and "staff" in inside._guild._said.text, "a mage won't take a bow, and says why")
+	await _drag(_slot(view.pack.grid, Game.pack.find("ember_staff")), _slot(view.worn, 0), 4)
+	_expect(Allies.worn("maelis", "weapon").get("id", "") == "ember_staff" and Game.pack.count("ember_staff") == 0 and Game.money == 7000, "but a better staff")
 	await _tap(KEY_ESCAPE)
 	# Down a long, winding tunnel after him.
 	Game.layout = DungeonLayout.new()
@@ -1173,10 +1180,18 @@ func _allies() -> void:
 	_expect(allies.map(func(a: Ally): return a.id) == ["sister_anwen", "maelis"], "both came along")
 	var healer: Ally = allies[0]
 	var mage: Ally = allies[1]
+	Game.pack.add("vigor_ring")
+	var tough := mage.max_hitpoints
+	await _tap(KEY_C)
+	Game.sheet._show_person("maelis")
+	await _frames(2)
+	await _drag(_slot(Game.sheet._gear_view.pack.grid, Game.pack.find("vigor_ring")), _slot(Game.sheet._gear_view.worn, 2), 4)
+	await _tap(KEY_C)
+	_expect(mage.max_hitpoints == tough + 25 and mage.hitpoints == tough + 25 and not get_tree().paused, "he can hand over a ring in the dungeon")
 	hero.hitpoints -= 20
 	var before := hero.hitpoints
 	await _seconds(13.0)
-	_expect(hero.hitpoints > before and hero.hitpoints <= before + 9, "the healer heals him slowly: %d in 13 seconds" % (hero.hitpoints - before))
+	_expect(hero.hitpoints > before and hero.hitpoints <= before + 12, "the healer heals him slowly: %d in 13 seconds" % (hero.hitpoints - before))
 	for tile: Vector2i in [_at(15, 8), _at(18, 8)]:
 		await _travel(tile)
 	crawl._open_door(crawl.doors[0])
@@ -1195,6 +1210,9 @@ func _allies() -> void:
 	await _seconds(8.0)
 	_expect(foe.health < 500 and foe._timer > 900.0, "the mage hurts it without making it flinch: %d" % (500 - foe.health))
 	foe._timer = 0.0
+	var learned: int = Game.allies.maelis.xp
+	crawl.company.gain_xp(foe.worth.xp)
+	_expect(Game.allies.maelis.xp == learned + foe.worth.xp and Game.allies.wren.xp == 0, "those who came along learn from a kill")
 	var well := healer.hitpoints
 	healer.take_hit(foe.global_position, 10)
 	_expect(healer.hitpoints == well - 10, "allies can be hurt")
@@ -1220,15 +1238,15 @@ func _allies() -> void:
 	_expect(get_tree().current_scene.company.allies.size() == 2, "they come to the burning town too")
 
 
-## [level, weapon, armor, how far the allies are trained and equipped, monsters]
+## [level, weapon, armor, the allies' level, how good their gear is, monsters, allies]
 func _ally_fights() -> void:
 	var only := OS.get_cmdline_user_args().slice(1)
 	for f: Array in [
-			[10, "greatsword", "chain", 0, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["sister_anwen"]],
-			[10, "greatsword", "chain", 2, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["wren"]],
-			[10, "greatsword", "chain", 2, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["maelis"]],
-			[30, "greataxe", "plate", 6, 2, ["warrior", "gravecaller", "warrior", "guard", "mage"], ["maelis", "wren"]],
-			[50, "greataxe", "plate", 8, 3, ["warrior", "gravecaller", "warrior", "guard", "mage"], ["sister_anwen", "maelis", "wren"]]]:
+			[10, "greatsword", "chain", 5, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["sister_anwen"]],
+			[10, "greatsword", "chain", 5, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["wren"]],
+			[10, "greatsword", "chain", 5, 0, ["warrior", "mage", "warrior", "skeleton", "mage"], ["maelis"]],
+			[30, "greataxe", "plate", 25, 2, ["warrior", "gravecaller", "warrior", "guard", "mage"], ["maelis", "wren"]],
+			[50, "greataxe", "plate", 45, 3, ["warrior", "gravecaller", "warrior", "guard", "mage"], ["sister_anwen", "maelis", "wren"]]]:
 		if not only.is_empty() and not f[6][0] + str(f[0]) in only:
 			continue
 		for with_them: bool in [false, true]:
@@ -1244,7 +1262,8 @@ func _ally_fights() -> void:
 				Game.gain_item(f[2])
 				if with_them:
 					for id: String in f[6]:
-						Game.allies[id] = {"weapon": f[4], "armor": f[4], "vigor": f[3], "power": f[3], "haste": f[3]}
+						Game.allies[id] = Allies.fresh(f[3])
+						Game.allies[id].worn = Allies.outfit(id, f[4], f[4])
 						Game.company.append(id)
 				_simple_dungeon(f[5])
 				Game.phase = "crawl"
@@ -1282,16 +1301,21 @@ func _trade(inside: Node) -> void:
 	Game.pack.add("iron", 3)
 	Game.money = 1600 - 750
 	inside._smithy.refresh()
+	await _press("TabForge")
 	await _press("SellAllOre")
 	_expect(Game.ore == 3 and Game.money == 1600 and Game.pack.count("iron") == 0, "he sells the smith his ore")
-	await _press("TabMake")
-	await _press("make_axe")
-	_expect(Game.ore == 1 and Game.money == 1300 and Game.owns("axe"), "who makes an axe from it")
-	Game.pack.remove("axe")
+	await _press("make_iron_axe")
+	_expect(Game.ore == 0 and Game.money == 1100 and Game.owns("iron_axe"), "who forges an iron axe from it")
+	Game.pack.remove("iron_axe")
+	await _press("TabBuy")
+	await _press("buy_yew_bow")
+	_expect(Game.money == 650 and Game.pack.count("yew_bow") == 1, "he sells a bow for a ranger")
+	Game.pack.remove("yew_bow")
 	Game.money = 1600
-	await _press("TabUpgrade")
+	await _press("TabArmor")
 	await _press("upgrade_chain")
 	_expect(is_equal_approx(Game.protection(), 0.26) and Game.money == 1100, "so does the chainmail")
+	await _press("TabWeapons")
 	await _press("sell_sword")
 	_expect(Game.owns("sword"), "one press doesn't sell")
 	await _press("sell_sword")
@@ -1639,6 +1663,72 @@ func _lord() -> void:
 	_expect(Game.town.lord_visited, "and he comes only once")
 
 
+func _act_2() -> void:
+	Game._reset()
+	Game.level = 30
+	Game.money = 40000
+	var fire := TownLayout.CAMPFIRE
+	for x in range(1, 7):
+		Game.town.roads[fire + Vector2i(x, 0)] = true
+	Game.town.build("house", fire + Vector2i(2, 1))
+	Game.town.build("tavern", fire + Vector2i(4, 1))
+	Game.town.finish_all()
+	for level in 2:
+		Game.town.raise("tavern")
+		Game.town.finish_all()
+	Game.met_edric = true
+	Game.town.lord_visited = true
+	Game.laura_home = true
+	Game.laura_up = true
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	Game.return_with_money(0)
+	await _scene("Town")
+	_expect(not Game.town.goblins_came and "Hollow King" in Game.town.why_not_raise("house", Game.money), "no second act before the Hollow King falls")
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	Game.bosses_beaten = ["king"]
+	Game.return_with_money(0)
+	await _scene("Act2")
+	# Quitting here must not lose it.
+	_expect(Game.load_game() and Game.goblins_are_coming(), "a save from during it still has it to come")
+	await _watch(1)
+	await _scene("Drums")
+	await _watch(9)
+	await _scene("Town")
+	var town = get_tree().current_scene
+	_expect(Game.town.goblins_came and "manor" in town._hud._message.text, "then he is home, and hears of the manor")
+	Game.go_inside("house")
+	await _scene("Interior")
+	Game.go_outside()
+	await _scene("Town")
+	town = get_tree().current_scene
+	town.start_building()
+	town.choose_tool("upgrade")
+	town._move_cursor(Game.town.buildings.tavern)
+	_expect("manor" in town._panel._tip.text, "the tavern can't go past level 3 yet")
+	town._move_cursor(Game.town.buildings.house)
+	_expect(town._panel._tip.text.begins_with("Your manor: +75"), "the tip tells what a manor brings")
+	var money: int = Game.money
+	await _tap(KEY_SPACE)
+	_expect(money - Game.money == 10000 and Game.town.called("house") == "Your manor", "it costs a gold")
+	await _tap(KEY_B)
+	Game.town.finish_all()
+	Game.go_inside("house")
+	await _scene("Interior")
+	var home = get_tree().current_scene
+	_expect(home.room.size.x == 14.0 and home._spots.any(func(p): return p.prompt == "Talk to Laura") and home._spots.any(func(p): return "Sleep" in p.prompt), "the manor has its hall, with Laura and the bed in it")
+	var lost := await _unreachable(home)
+	_expect(lost.is_empty(), "and everything there can be reached %s" % [lost])
+	Game.go_outside()
+	await _scene("Town")
+	_expect(Game.town.why_not_raise("tavern", Game.money) == "", "now the tavern can go on to level 4")
+	Game.continue_game()
+	await _scene("Town")
+	await _arrive_in_town()
+	_expect(Game.town.has_manor(), "and the second act opens only once")
+
+
 func _edric() -> void:
 	Game._reset()
 	Game.level = 60
@@ -1695,6 +1785,7 @@ func _edric() -> void:
 ## Beats the boss of the quest he is on, and waits for the scene that follows.
 func _stairs() -> void:
 	Game._reset()
+	Game.town.goblins_came = true # So that no cutscene comes between.
 	Game.unlock(Valley.SECOND_NIGHT)
 	Game.reverie = 200
 	Game.announced = Game.known_to_dungeon()

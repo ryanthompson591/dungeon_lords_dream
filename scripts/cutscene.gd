@@ -1,12 +1,14 @@
 extends Control
 ## A comic told panel by panel. scenes/intro.tscn opens a new game, scenes/burning_intro.tscn leads to the
-## burning town, scenes/rescue.tscn follows its boss, in scenes/lord.tscn a lord visits, and in
-## scenes/edric.tscn a smith does. cutscene.json in the comic's folder holds the pages: which pictures, where they go on
+## burning town, scenes/rescue.tscn follows its boss, in scenes/lord.tscn a lord visits, in
+## scenes/edric.tscn a smith does, and scenes/act_2.tscn and scenes/drums.tscn open the second act.
+## cutscene.json in the comic's folder holds the pages: which pictures, where they go on
 ## a 1920x1080 canvas, how long each panel stays up, and any music that begins with it.
 
 @export_dir var folder := "res://assets/intro"
 @export var music := "title"
 @export var next := "new_game" ## What Game does once it is over.
+@export var words_below := false ## The comic has words at the foot of its page, so the hint goes in a corner instead.
 
 const FADE := 0.6
 const TEXT_DELAY := 0.35 # Between a panel and its first balloon, and between balloons.
@@ -42,7 +44,7 @@ func _ready() -> void:
 	_canvas.add_child(_texts)
 	_canvas.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_hint = Ui.label("Next: Space, click or gamepad A      Skip: Esc or Start", 18)
-	add_child(Ui.pin(_hint, PRESET_CENTER_BOTTOM, 24))
+	add_child(Ui.pin(_hint, PRESET_TOP_RIGHT if words_below else PRESET_CENTER_BOTTOM, 24))
 	var fade := _hint.create_tween()
 	fade.tween_interval(HINT_SECONDS)
 	fade.tween_property(_hint, "modulate:a", 0.0, 1.0)

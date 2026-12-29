@@ -208,7 +208,8 @@ func _check_builders() -> void:
 	t.finish_all()
 	t.settle()
 	check(t.people_with("journeyman").is_empty() and t.people_with("master")[0].name == who and t.work_a_day() == 4, "the journeyman becomes the master of a level 3 cottage")
-	check("highest" in t.why_not_raise("cottage", 9999) and "only one" in t.why_not_raise("house", 9999), "levels have an end")
+	check("manor" in t.why_not_raise("cottage", 9999) and "only one" in t.why_not_raise("store", 9999), "without a manor, levels end at 3")
+	_check_manor(t)
 	copy = TownLayout.from_data(JSON.parse_string(JSON.stringify(t.to_data())))
 	check(copy.level_of("cottage") == 3 and copy.people == t.people and copy.work_a_day() == 4, "levels survive saving")
 	var spent: int = t.paid["cottage"]
@@ -218,6 +219,29 @@ func _check_builders() -> void:
 	check(t.works.is_empty(), "clearing a building site ends its work")
 	for kind: String in TownLayout.BUILDINGS:
 		check(TownLayout.BUILDINGS[kind].get("work", 0) > 0, "%s takes work" % kind)
+
+
+## With a town whose cottage is at level 3, and its house a house. Leaves it as it was.
+func _check_manor(was: TownLayout) -> void:
+	var t := TownLayout.from_data(JSON.parse_string(JSON.stringify(was.to_data())))
+	check("Hollow King" in t.why_not_raise("house", 1 << 30), "the house can't become a manor before the second act")
+	t.goblins_came = true
+	t = TownLayout.from_data(JSON.parse_string(JSON.stringify(t.to_data())))
+	check(t.goblins_came and t.why_not_raise("house", 1 << 30) == "" and t.why_not_raise("house", 100) != "", "then it can, for a price")
+	t.raise("house")
+	check(t.called("house") == "Your manor" and not t.has_manor() and t.why_not_raise("cottage", 1 << 30) != "", "it brings nothing until it is finished")
+	t.finish_all()
+	check(t.has_manor() and "highest" in t.why_not_raise("house", 1 << 30), "the manor is the most a house can be")
+	for level: int in [4, 5, 6]:
+		check(t.why_not_raise("cottage", 1 << 30) == "", "with it the cottage can reach level %d" % level)
+		t.raise("cottage")
+		t.finish_all()
+		t.settle(9)
+	check(t.level_of("cottage") == 6 and "highest" in t.why_not_raise("cottage", 1 << 30), "and no further")
+	check(t.people_with("master").size() == 2 and t.people_with("builder").is_empty() and t.people_with("journeyman").is_empty(), "its builders have both become masters")
+	for kind: String in TownLayout.BUILDINGS:
+		check(ResourceLoader.exists(TownLayout.PIECES % TownLayout.at_level(kind, 6, "model", kind)), "%s has a model" % kind)
+		check(kind == "house" or TownLayout.most_levels(kind) in [1, 6], "%s has one level or six" % kind)
 
 
 func _check_potions() -> void:
@@ -330,14 +354,44 @@ func _check_smith_and_friends() -> void:
 	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
 	Game.town.buildings["blacksmith"] = TownLayout.CAMPFIRE + Vector2i(2, 0)
 	Game.pack.add("iron", 12)
-	check(Game.why_not_make("sword") == "Needs 2 more ore" and Game.sell_ore(1) == 1 and Game.sell_ore(99) == 11 and Game.ore == 12 and Game.money == 3000 and Game.pack.is_empty(), "the smith buys ore and keeps it")
+	check(Game.why_not_make("iron_sword") == "" and Game.sell_ore(1) == 1 and Game.sell_ore(99) == 11 and Game.ore == 12 and Game.money == 3000 and Game.pack.is_empty(), "the smith buys ore and keeps it")
 	check("level 2" in Game.why_not_make("iron_armor") and not Game.make("iron_armor"), "iron armor needs a better blacksmith")
 	Game.town.levels["blacksmith"] = 2
 	check(Game.make("iron_armor") and Game.worn.armor.id == "iron_armor" and Game.ore == 2 and Game.money == 1800 and Game.found_this_run.is_empty(), "and enough ore")
-	check(not Game.make("greatsword") and Game.make("sword") and Game.ore == 0 and Game.money == 1500, "what he can make depends on the ore he has left")
-	Game.ore = 2
+	check(Game.why_not_make("iron_bow") == "Needs 2 more ore" and not Game.make("iron_bow"), "what he can make depends on the ore he has left")
+	Game.pack.add("iron", 3)
+	Game.money = 200
+	check(Game.why_not_make("iron_sword") == "Costs 5 silver", "ore he carries is paid for, but may not cover the work")
+	Game.money = 250
+	check(Game.make("iron_sword") and Game.ore == 0 and Game.pack.count("iron") == 2 and Game.money == 0 and Game.owns("iron_sword"), "ore he carries goes straight into the work")
+	Game.pack.add("iron")
+	Game.money = 5000
 	Game.pack.add("idol", 99)
-	check(not Game.make("axe") and Game.ore == 2 and Game.money == 1500, "nothing is spent on what is too heavy to carry")
+	Game.pack.add("goblet", 99)
+	var bears := Game.pack.weight()
+	check(not Game.make("iron_greatsword") and not Game.make("iron_armor"), "without enough ore nothing is made")
+	Game.ore = 6
+	check(not Game.make("iron_greatsword") and Game.ore == 6 and Game.money == 5000 and Game.pack.weight() == bears, "nothing is spent on what is too heavy to carry")
+	Game.ore = 5
+	check(not Game.make("iron_greatsword") and Game.ore == 5 and Game.money == 5000 and Game.pack.count("iron") == 3, "and he keeps his ore")
+	for pair: Array in [["iron_sword", "sword"], ["iron_axe", "axe"], ["iron_greatsword", "greatsword"], ["iron_greataxe", "greataxe"], ["iron_staff", "ember_staff"]]:
+		check(Items.ALL[pair[0]].damage > Items.ALL[pair[1]].damage, "%s hits harder than %s" % pair)
+	check(Items.aid("iron_bow") > Items.aid("horn_bow"), "and so does the bow")
+	# Buying weapons, and working on what lies in the treasury.
+	Game._reset()
+	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
+	Game.town.buildings["blacksmith"] = TownLayout.CAMPFIRE + Vector2i(2, 0)
+	Game.money = 1000
+	check("yew_bow" in Game.smith_sells() and not "dagger" in Game.smith_sells() and not Game.smith_sells().any(func(id: String): return Items.MADE.has(id)), "the smith sells weapons, but iron ones have to be forged")
+	check("level 2" in Game.why_not_buy("horn_bow") and not Game.buy_weapon("horn_bow"), "better ones need a better smith")
+	check(Game.buy_weapon("yew_bow") and Game.pack.count("yew_bow") == 1 and Game.money == 550 and Game.found_this_run.is_empty(), "he buys a bow")
+	check(Game.buy_weapon("sword") and Game.worn.weapon.id == "sword" and not Game.buy_weapon("sword") and Game.money == 150, "and a sword, while he can pay")
+	Game.treasury.add("axe")
+	Game.money = 400
+	var stored: Dictionary = Game.all_gear().filter(func(it: Dictionary): return it.id == "axe")[0]
+	check(Game.upgrade(stored) and Game.treasury.slots[0].plus == 1, "what is in the treasury can be upgraded there")
+	Game.sell(stored)
+	check(Game.treasury.is_empty() and Game.money == Items.worth("axe", 1), "and sold")
 	for id: String in Items.MADE:
 		check(Items.MADE[id].cost > Items.worth(id), "making a %s to sell doesn't pay" % id)
 	var people := []
@@ -350,6 +404,7 @@ func _check_smith_and_friends() -> void:
 		var a: Dictionary = Adventurers.ALL[id]
 		check(Items.ALL.has(a.gear) and a.talks.size() == 3 and ResourceLoader.exists("res://assets/characters/%s.glb" % a.model), "%s is complete" % a.name)
 	Game.friends = {"wren": {"heard": 2, "day": 5}}
+	Game.gain_item("iron_armor")
 	Game.phase = "town"
 	Game.save_game()
 	Game._reset()
@@ -498,21 +553,51 @@ func _check_allies() -> void:
 	check(Allies.recruit("maelis") and Game.company == ["sister_anwen"] and not Allies.take_along("maelis"), "a second recruit stays behind until there is room")
 	Allies.leave_behind("sister_anwen")
 	check(Allies.take_along("maelis") and Game.company == ["maelis"], "they can be swapped")
-	var heals := Allies.power("sister_anwen")
-	check(heals / Allies.every("sister_anwen") <= 0.5, "healing starts very slow")
-	check(Allies.improve("sister_anwen", "power") and Allies.improve("sister_anwen", "power") and is_equal_approx(Allies.power("sister_anwen"), heals * 1.12), "training makes them stronger")
-	check(not Allies.improve("sister_anwen", "power") and not Allies.improve("sister_anwen", "weapon"), "how far depends on the hero's level")
-	Game.level = 15
-	var money := Game.money
-	check(Allies.improve("sister_anwen", "weapon") and Allies.improve("sister_anwen", "armor") and Game.money == money - 2200 and Allies.protection("sister_anwen") > 0.0, "better gear can be bought")
+	check(Allies.power("sister_anwen") / Allies.every("sister_anwen") <= 0.5, "healing starts very slow")
+	# Levels.
+	check(Allies.level("maelis") == 5 and Allies.level("wren") == 5, "they join at half the hero's level")
+	var weak := [Allies.power("maelis"), Allies.hitpoints("maelis"), -Allies.every("maelis")]
+	check(Allies.gain_xp("maelis", Game.xp_needed(5) - 1) == 0 and Allies.gain_xp("maelis", 1) == 1 and Allies.level("maelis") == 6 and Game.allies.maelis.xp == 0, "a level takes them what it takes the hero")
+	var strong := [Allies.power("maelis"), Allies.hitpoints("maelis"), -Allies.every("maelis")]
+	check([0, 1, 2].all(func(i): return strong[i] > weak[i]), "and makes them stronger, tougher and quicker")
+	check(Allies.gain_xp("maelis", 100000) > 50, "many at once")
+	Game.allies.maelis = Allies.fresh(5)
+	# Gear.
+	Game.pack.clear()
+	for id: String in ["ember_staff", "yew_bow", "chain", "vigor_ring", "round_shield", "ruby"]:
+		Game.pack.add(id, 1, 2 if id == "ember_staff" else 0)
+	check(Game.wear(1, "maelis") != "" and Game.wear(4, "maelis") != "" and Game.wear(5, "maelis") != "" and Game.wear(1) != "", "a mage has no use for a bow, a shield or a ruby, and the hero none for a bow")
+	check(Game.wear(0, "maelis") == "" and Game.wear(2, "maelis") == "" and Game.wear(3, "maelis") == "" and Game.pack.weight() == Items.info("yew_bow").weight + Items.info("round_shield").weight + Items.info("ruby").weight, "what they wear leaves his pack")
+	check(is_equal_approx(Allies.power("maelis"), weak[0] * 1.55) and Allies.hitpoints("maelis") == weak[1] + 25 and is_equal_approx(Allies.protection("maelis"), 0.22), "and all of it helps them")
+	check(Game.everyones_gear().size() == 1 + 2 + 3, "the smith can work on it too")
+	Game.pack.add("mage_staff")
+	check(Game.wear(0, "maelis") == "" and Game.pack.slots[0] == Stash.stack("ember_staff", 1, 2), "a new staff trades places with the old")
+	check(Game.take_off("weapon", -1, "maelis") == "" and Allies.worn("maelis", "weapon").is_empty() and Game.pack.count("mage_staff") == 1, "and can be taken back")
+	Game.found_this_run = ["chain"]
+	Game._lose_finds()
+	check(Allies.worn("maelis", "armor").is_empty() and not Allies.worn("maelis", "charm").is_empty(), "dying costs what he found and gave away")
+	Game.pack.add("lucky_coin")
+	Game.wear(Game.pack.find("lucky_coin"), "maelis")
+	check(Game.charm_bonus("gold_bonus") == 0.25, "a coin is lucky for all of them")
+	Game.sell(Allies.worn("maelis", "charm"))
+	check(Allies.worn("maelis", "charm").is_empty() and Game.charm_bonus("gold_bonus") == 0.0, "what they wear can be sold")
+	for id: String in Allies.candidates():
+		var last := 0.0
+		for tier in 4:
+			Game.allies[id] = Allies.fresh(20)
+			Game.allies[id].worn = Allies.outfit(id, tier, tier)
+			check(Allies.SLOTS.all(func(slot): return Allies.worn(id, slot).is_empty() or Allies.why_not_wear(id, Allies.worn(id, slot).id) == ""), "%s can use gear of quality %d" % [id, tier])
+			check(Allies.power(id) > last, "and it is better")
+			last = Allies.power(id)
+	Game.allies.erase("wren")
+	Game.company = ["maelis"]
 	Game.level = 60
 	Game.money = 1000000
 	for id: String in Allies.candidates():
 		Allies.recruit(id)
-		for what: String in Allies.UNTRAINED:
-			for i in 20:
-				Allies.improve(id, what)
-			check(Allies.level_for(id, what) == 0 and not Allies.can_improve(id, what), "%s's %s has an end" % [id, what])
+		Allies.take_along(id)
+	Game.allies.maelis.worn.weapon.plus = 2
+	Game.allies.maelis.xp = 7
 	check(Game.company.size() == 3, "three at most")
 	Game.today.ally_wounds = {"maelis": 9999}
 	check(Allies.is_down("maelis") and not Allies.is_down("wren"), "one who fell is out until he sleeps")
@@ -528,6 +613,11 @@ func _check_allies() -> void:
 	old.today.erase("ally_wounds")
 	_write(JSON.stringify(old))
 	check(Game.load_game() and Game.allies.is_empty() and Game.today.ally_wounds.is_empty(), "a save from before allies loads")
+	old.level = 30
+	old.allies = {"wren": {"weapon": 2, "armor": 1, "vigor": 6, "power": 6, "haste": 6}, "maelis": {"weapon": 0, "armor": 0, "vigor": 0, "power": 0, "haste": 0}}
+	_write(JSON.stringify(old))
+	check(Game.load_game() and Allies.level("wren") == 30 and Allies.worn("wren", "weapon") == Stash.stack("horn_bow") and Allies.worn("wren", "armor") == Stash.stack("leather"), "bought training becomes levels, and bought gear real gear")
+	check(Allies.level("maelis") == 15 and Allies.worn("maelis", "weapon").is_empty(), "and nobody ends up below a new recruit")
 	Game.friends = {"wren": {"heard": 3, "day": 1}, "osric": {"heard": 3, "day": 1}}
 	var back := {"id": 1, "job": "adventurer", "name": "Nobody", "model": "ranger"}
 	Adventurers.introduce(back, [])
@@ -604,7 +694,7 @@ func _check_items() -> void:
 	var dropped := []
 	for kind: String in DungeonLayout.MONSTERS:
 		dropped.append_array(DungeonLayout.MONSTERS[kind].drops)
-	check(dropped.all(func(id): return Items.is_gear(id)) and Items.ALL.keys().all(func(id): return not Items.is_gear(id) or id in [Items.STARTING_WEAPON, "iron_armor"] or dropped.count(id) == 1), "every piece of gear is dropped by one kind of monster")
+	check(dropped.all(func(id): return Items.is_gear(id)) and Items.ALL.keys().all(func(id): return not Items.is_gear(id) or id == Items.STARTING_WEAPON or Items.MADE.has(id) or dropped.count(id) == 1), "every piece of gear but what the smith makes is dropped by one kind of monster")
 	var tally := {"skeleton": {}, "mage": {}, "warrior": {}, "boneling": {}, "king": {}}
 	for kind: String in tally:
 		for i in 3000:
@@ -733,6 +823,9 @@ func _check_saving() -> void:
 	Game.town.buildings["house"] = TownLayout.CAMPFIRE + Vector2i(2, 0)
 	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
 	check(Game.max_hitpoints() == 125, "a house on a road adds 25 hitpoints")
+	Game.town.levels["house"] = 2
+	check(Game.max_hitpoints() == 175, "a manor adds 75")
+	Game.town.levels.erase("house")
 	Game.gain_item("sword")
 	check(Game.weapon_damage() == 20, "a better weapon goes straight into his hand")
 	Game.gain_item("knight_shield")
@@ -878,10 +971,8 @@ func _check_starts() -> void:
 		if Game.pack.weight() > Game.pack_weight():
 			wrong.append("more than he can carry")
 		for id: String in Game.allies:
-			for what: String in Game.allies[id]:
-				var needs: int = Allies.LEVELS_PER_TRAINING * Game.allies[id][what] if Allies.STATS.has(what) else (Allies.calling(id).weapons if what == "weapon" else Allies.ARMORS)[Game.allies[id][what]].get("at", 0)
-				if needs > Game.level:
-					wrong.append("%s: %s too far" % [id, what])
+			if Allies.level(id) > Game.level or Allies.SLOTS.any(func(slot): return not Allies.worn(id, slot).is_empty() and Allies.why_not_wear(id, Allies.worn(id, slot).id) != ""):
+				wrong.append("%s has come too far" % id)
 		if Game.company.size() > Allies.most(Game.level):
 			wrong.append("too many allies")
 		wrong = wrong.filter(func(w): return not w is String or w != "")
