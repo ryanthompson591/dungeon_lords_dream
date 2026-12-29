@@ -1,36 +1,48 @@
 class_name TunnelMesh
 extends Node3D
-## Draws carved-rock tunnels for a set of open map tiles. It only draws; collision is DungeonView's job.
-## The rock comes in blocks centred on the corners where four tiles meet (see tools/art/tunnels.py).
+## Draws tunnels for a set of open map tiles, carved from rock or built of brick. It only draws; collision is
+## DungeonView's job. They come in blocks centred on the corners where four tiles meet (see tools/art/tunnels.py and
+## tools/art/bricks.py).
 
 const TILE := 4.0
 const ROCK_HEIGHT := 2.4
-const BLOCKS := preload("res://assets/tunnels/blocks.glb")
 const SHADER := preload("res://assets/tunnels/rock.gdshader")
+const FOLDER := "res://assets/tunnels/"
+## What each look is made of: its blocks, the pictures for its walls and its floor, and how the shader lays them.
+const LOOKS := {
+	"rock": {"blocks": "blocks", "wall": "rock", "floor": "earth", "shader": {}},
+	"brick": {"blocks": "bricks", "wall": "clay", "floor": "paving", "shader": {"scale": 0.25, "top_earth": 0.0, "mottle": 0.0, "top_tint": Color(0.34, 0.36, 0.42)}},
+}
 const CORNERS: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 0)]
 const SINK_TIME := 0.25
 const RING := 2 # Sculpted rock kept around the tunnels, in tiles.
 const BEYOND := 8 # Plain rock around that, further than the camera can see.
 
-static var _blocks := {}
+static var _blocks := {} # Look -> name -> mesh.
 
 const MOST_HOLES := 16 # As in the shader.
 
 var material := ShaderMaterial.new()
+var _look: String
 var _holed: ShaderMaterial # The same, for the few blocks with openings in their floor.
 var _sink_from := INF
 var _sink_tween: Tween
 
 
-func _init() -> void:
+func _init(look := "rock") -> void:
+	_look = look
+	var made_of: Dictionary = LOOKS[look]
 	material.shader = SHADER
-	for kind: String in ["rock", "earth"]:
-		for map: String in ["color", "normal"]:
-			material.set_shader_parameter("%s_%s" % [kind, map], load("res://assets/tunnels/%s_%s.png" % [kind, map]))
-	if _blocks.is_empty():
-		var source := BLOCKS.instantiate()
+	for map: String in ["color", "normal"]:
+		material.set_shader_parameter("rock_" + map, load(FOLDER + "%s_%s.png" % [made_of.wall, map]))
+		material.set_shader_parameter("earth_" + map, load(FOLDER + "%s_%s.png" % [made_of.floor, map]))
+	for key: String in made_of.shader:
+		material.set_shader_parameter(key, made_of.shader[key])
+	if not _blocks.has(look):
+		_blocks[look] = {}
+		var source: Node = load(FOLDER + made_of.blocks + ".glb").instantiate()
 		for b: MeshInstance3D in source.find_children("*", "MeshInstance3D", true, false):
-			_blocks[String(b.name)] = b.mesh
+			_blocks[look][String(b.name)] = b.mesh
 		source.free()
 
 
@@ -80,7 +92,7 @@ func build(open_tiles: Array, origin: Vector2i, holes: Array[Rect2] = []) -> voi
 			if open.has(c + CORNERS[i]):
 				mask |= 1 << i
 		var block := MeshInstance3D.new()
-		block.mesh = _blocks["block_%d_%d_%d" % [mask, posmod(c.x, 2), posmod(c.y, 2)]]
+		block.mesh = _blocks[_look]["block_%d_%d_%d" % [mask, posmod(c.x, 2), posmod(c.y, 2)]]
 		var middle := Vector2(c.x - origin.x - 0.5, c.y - origin.y - 0.5) * TILE
 		var around := Rect2(middle - Vector2.ONE * TILE / 2, Vector2.ONE * TILE)
 		block.material_override = _holed if holes.any(around.intersects) else material
