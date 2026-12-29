@@ -90,6 +90,8 @@ func _status(id: String) -> String:
 		if Allies.quest_first(id) != "":
 			return "Not yet"
 		return Money.text(Allies.HIRE_COST)
+	if Allies.is_captive(id):
+		return "In your prison"
 	if Allies.is_down(id):
 		return "Hurt until you sleep"
 	return "Comes with you" if id in Game.company else "Stays here"

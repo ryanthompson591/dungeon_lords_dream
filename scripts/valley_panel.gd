@@ -38,6 +38,7 @@ func _input(event: InputEvent) -> void:
 
 func _row(id: String, won: bool) -> Control:
 	var quest: Dictionary = Valley.QUESTS[id]
+	var goes_back := won and not Rooms.unseen(id).is_empty()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	var face := ModelIcon.of_monster(DungeonLayout.MONSTERS[quest.boss].model, 84)
@@ -48,11 +49,11 @@ func _row(id: String, won: bool) -> Control:
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.custom_minimum_size.x = 520
 	row.add_child(words)
-	for l: Label in [Ui.label(quest.name, 26, Ui.PARCHMENT if won else Ui.GOLD, true), Ui.label("%s is beaten." % DungeonLayout.MONSTERS[quest.boss].name if won else quest.does, 20)]:
+	for l: Label in [Ui.label(quest.name, 26, Ui.PARCHMENT if won else Ui.GOLD, true), Ui.label(quest.does if not won else "%s is beaten.%s" % [DungeonLayout.MONSTERS[quest.boss].name, " There is something here you haven't found." if goes_back else ""], 20)]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		words.add_child(l)
-	var go := _button("go_" + id, "Won" if won else "Travel", _go.bind(id), 130)
-	go.disabled = won
+	var go := _button("go_" + id, "Go back" if goes_back else ("Won" if won else "Travel"), _go.bind(id), 130)
+	go.disabled = won and not goes_back
 	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(go)
 	return row

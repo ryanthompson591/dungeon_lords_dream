@@ -18,6 +18,7 @@ func _ready() -> void:
 	_check_store()
 	_check_skills()
 	_check_traps()
+	_check_rooms()
 	_check_allies()
 	_check_money()
 	_check_bank()
@@ -539,6 +540,84 @@ func _check_traps() -> void:
 	Game._reset()
 
 
+func _check_rooms() -> void:
+	Game._reset()
+	var d := Dungeon.new()
+	for y in range(6, 17):
+		for x in range(12, 19):
+			if not d.level(1).is_floor(at(x, y)):
+				d.level(1).dig(at(x, y))
+	for id: String in Rooms.ALL:
+		check(Rooms.quest_with(id) != "" and "found" in Valley.how_to_unlock(id) and not Game.is_unlocked(id), "%s is found on a quest" % id)
+	check(d.why_not_place(1, "treasury", at(12, 10), 99) != "" and d.why_not_place(1, "treasury", at(13, 10), 24) != "" and d.why_not_place(1, "treasury", at(13, 10), 25) == "", "a room needs a hall, and has a price")
+	d.place(1, "treasury", at(13, 10))
+	check(d.why_not_place(1, "treasury", at(17, 10), 99) != "" and d.why_not_place(1, "garden", at(15, 10), 99) != "" and d.why_not_place(1, "garden", at(16, 10), 99) == "", "one of each, and none share a hall")
+	check(d.why_not_place(1, "captain", at(14, 9), 99) != "" and d.why_not_place(1, "captain", at(15, 9), 99) == "" and d.why_not_place(1, "skeleton", at(14, 9), 99) == "", "a boss needs its hall to itself, but others may guard a room")
+	d.place(1, "captain", at(15, 9))
+	check("Captain" in d.why_not_place(1, "garden", at(16, 10), 99), "and a room can't be put there afterwards")
+	for x in range(12, 15):
+		for y in range(9, 12):
+			d.level(2).tunnels[at(x, y)] = true
+	check("another level" in d.why_not_place(2, "treasury", at(13, 10), 99) and d.why_not_place(2, "prison", at(13, 10), 99) == "", "one of each in the whole dungeon")
+	d.level(1).erase(at(12, 9))
+	check(d.level(1).cramped_rooms() == [at(13, 10)], "it can lose its hall")
+	check(d.erase(1, at(13, 10)) == 25 and not d.has_room("treasury"), "erasing it gives the Reverie back")
+	# Mushrooms.
+	Game.pack.add("mushroom", 5)
+	check(Game.sell_mushrooms() == 0 and Game.pack.count("mushroom") == 5, "nobody buys mushrooms without a tavern")
+	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
+	Game.town.build("tavern", TownLayout.CAMPFIRE + Vector2i(1, 1))
+	Game.town.finish_all()
+	Game.town.settle(9)
+	var each := Items.worth("mushroom")
+	Game.money = 0
+	check(Game.potions_for_sale("potion") == 3 and Game.sell_mushrooms() == 5 and Game.money == 5 * each and Game.potions_for_sale("potion") == 8, "the tavern buys them, and has that many more potions")
+	Game.money = 99999
+	for i in 4:
+		Game.buy_potion("potion")
+	Game.today = Game.FRESH_DAY.duplicate(true)
+	check(Game.potions_for_sale("potion") == 7 and Game.brewed.potion == 4, "those keep until they are bought")
+	Game.town.levels["tavern"] = 3
+	Game.brewed = {}
+	Game.mushrooms_sold = 0
+	Game.pack.clear()
+	Game.pack.add("mushroom", 6)
+	Game.sell_mushrooms()
+	check(Game.brewed == {"potion": 2, "major_potion": 2, "mana_potion": 2}, "a better tavern makes every kind it knows")
+	# Drinks and the prison.
+	Game.level = 30
+	var hitpoints := Game.max_hitpoints()
+	var mana := Game.max_mana()
+	for id: String in ["maelis", "wren", "sister_anwen"]:
+		Game.allies[id] = Allies.fresh(10)
+	Game.company = ["maelis", "wren"]
+	var hers := Allies.hitpoints("wren")
+	Game.today.ally_wounds = {"maelis": Allies.hitpoints("maelis")}
+	Game.drink_brew(Rooms.ALE)
+	check(Game.max_hitpoints() == roundi(hitpoints * 1.25) and Game.max_mana() == mana and Allies.hitpoints("wren") == roundi(hers * 1.25), "ale brings hitpoints, to allies too")
+	check(Allies.is_down("maelis") and not Allies.is_down("wren"), "but doesn't raise the fallen")
+	Game.today.brew = Rooms.MEAD
+	check(Game.max_mana() == roundi(mana * 1.25) and Game.max_hitpoints() == hitpoints, "mead brings mana")
+	Game.today.brew = ""
+	Game.capture("maelis")
+	Game.hoard = 1234
+	check(Game.company == ["wren"] and Allies.why_not_join("maelis") != "" and not Allies.take_along("maelis"), "a captive can't come along")
+	Game.save_path = "user://rules_test.json"
+	Game.save_game()
+	Game._reset()
+	check(Game.captives.is_empty() and Game.hoard == 0 and Game.load_game() and Game.captives == ["maelis"] and Game.hoard == 1234 and Game.brewed.mana_potion == 2 and Game.mushrooms_sold == 6, "rooms survive saving")
+	check(Game.free_captive("maelis") and Game.company == ["wren", "maelis"] and Allies.wounds("maelis") == roundi(Allies.hitpoints("maelis") * 0.5), "freed the same day, they are half well")
+	Game.capture("maelis")
+	Game.today = Game.FRESH_DAY.duplicate(true)
+	Game.company.append("sister_anwen")
+	check(not Game.free_captive("maelis") and Allies.wounds("maelis") == 0 and Game.captives.is_empty() and Allies.why_not_join("maelis") != "", "another day they are well, but there may be no room for them")
+	Game.capture("wren")
+	Game._let_captives_go()
+	check(Game.captives.is_empty() and "Wren" in Game.town_message, "without a prison everyone goes free")
+	Saves.remove_all()
+	Game._reset()
+
+
 func _check_allies() -> void:
 	Game.save_path = "user://rules_test.json"
 	Game._reset()
@@ -915,12 +994,17 @@ func _check_unlocked() -> void:
 	check(Game.unlocked == ["skeleton", "mage", "chest"], "a new game has only skeletons, mages and chests")
 	var brought := Valley.START + Valley.SECOND_NIGHT + Valley.SECOND_LEVEL + Traps.brought_by(99)
 	for id: String in Valley.QUESTS:
-		brought += Valley.QUESTS[id].unlocks
+		brought += Valley.QUESTS[id].unlocks + Valley.QUESTS[id].get("holds", [])
 		check((Valley.QUESTS[id].boss in Valley.QUESTS[id].unlocks or not DungeonLayout.can_be_dreamed(Valley.QUESTS[id].boss)) and ResourceLoader.exists(Valley.QUESTS[id].scene), "%s has a place and brings its boss" % id)
 		if id != "burning_town":
 			var map: DungeonLayout = RaidMap.new() if id == "raid" else QuestMap.new(id)
 			check(map.cut_off_tiles().is_empty() and map.cramped_bosses().is_empty() and Valley.QUESTS[id].boss in map.things.values(), "and its boss can be reached")
 			check(map.things.values().all(func(kind: String): return kind in brought or not DungeonLayout.can_be_dreamed(kind)), "and it holds nothing he can't have by then")
+			var held := map.rooms().map(func(t: Vector2i): return map.things[t])
+			held.sort()
+			var said: Array = Valley.QUESTS[id].get("holds", []).duplicate()
+			said.sort()
+			check(held == said and map.cramped_rooms().is_empty(), "and the special rooms it is said to")
 	check((DungeonLayout.MONSTERS.keys().filter(DungeonLayout.can_be_dreamed) + [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP] + Traps.ALL.keys()).all(func(kind: String): return brought.count(kind) == 1), "everything comes to him once")
 	for kind: String in brought:
 		if not kind in Valley.START:

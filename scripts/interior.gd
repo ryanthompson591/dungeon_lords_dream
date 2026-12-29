@@ -284,6 +284,9 @@ func _talk_to_keeper(person: Dictionary, words := "") -> void:
 		var left := Game.potions_for_sale(id)
 		if left > 0:
 			answers.append(["%s, %d left (%s)" % [Potions.ALL[id].name, left, Money.text(Potions.ALL[id].cost)], _buy_potion.bind(person, id)])
+	var mushrooms := Game.pack.count("mushroom")
+	if mushrooms > 0:
+		answers.append(["Sell %d mushroom%s (%s)" % [mushrooms, "" if mushrooms == 1 else "s", Money.text(mushrooms * Items.worth("mushroom"))], _sell_mushrooms.bind(person)])
 	answers.append(["Who is here?", func(): _talk_to_keeper(person, _who_is_here())])
 	_say(person, words, answers)
 
@@ -306,6 +309,13 @@ func _buy_potion(person: Dictionary, id: String) -> void:
 		return
 	Sfx.play("deny")
 	_talk_to_keeper(person, "That's %s, and you have %s. I don't do credit. Look around you." % [Money.text(cost), Money.text(Game.money)] if Game.money < cost else "You can hardly stand under all that. Put something down first.")
+
+
+func _sell_mushrooms(person: Dictionary) -> void:
+	var sold := Game.sell_mushrooms()
+	Sfx.play("coin")
+	_show_money()
+	_talk_to_keeper(person, "Cave mushrooms! Nothing makes a better potion. There. %d more on the shelf, and they'll keep until you want them." % sold)
 
 
 func _pay(cost: int) -> bool:

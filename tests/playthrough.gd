@@ -26,6 +26,8 @@ extends Node
 ## valley_fights: fight through both with heroes of different levels
 ## burning_fights: fight through the burning town with heroes of different levels
 ## duels:  fight many skeletons skilfully and by mashing, and report how each goes
+## rooms: find a special room on a quest, go back for one after it is won, and place one in the dream
+## rooms_used: drink, pick mushrooms, take the gold and free a captive in his own dungeon, and sell the mushrooms
 ## skills: use every skill and spell with its key, and the skills page
 ## gifted: the same fights with and without using what a hero of that level can do, to see how much it helps
 ## newfoes: the same for the other kinds of monster
@@ -73,6 +75,8 @@ func _run(mode: String) -> void:
 		"skills": await _skills()
 		"stairs": await _stairs()
 		"traps": await _traps()
+		"rooms": await _rooms()
+		"rooms_used": await _rooms_used()
 		"lower_fights": await _lower_fights()
 		"gifted": await _compare_gifted()
 		"people": await _people()
@@ -750,7 +754,7 @@ func _mouse() -> void:
 	_point(_on_screen(_at(15, 12)))
 	await _frames(2)
 	_expect(not panel._name_tag.visible, "the name goes when the pointer does")
-	_expect(panel.after("erase", 1) == "darts" and panel.after("lightning", 1) == "skeleton" and panel.after("skeleton", -1) == "lightning", "shoulder buttons go through every category")
+	_expect(panel.after("erase", 1) == "darts" and panel.after("lightning", 1) == "treasury" and panel.after("prison", 1) == "skeleton" and panel.after("skeleton", -1) == "prison", "shoulder buttons go through every category")
 	await _click(_on_screen(_at(15, 12)))
 	await _click(panel.tabs["Special"].get_global_rect().get_center())
 	await _click(panel.buttons["chest"].get_global_rect().get_center())
@@ -2213,6 +2217,169 @@ func _traps() -> void:
 	_expect(Game.goblin_wins == 1 and Game.is_unlocked("spikes") and "Spike trap".to_lower() in get_tree().current_scene._hud._message.text, "clearing the second level brings new traps")
 
 
+## Digs a hall of 3 by 3 tiles around a tile, and puts something in the middle.
+func _hall_for(kind: String, middle: Vector2i) -> void:
+	for x in [-1, 0, 1]:
+		for y in [-1, 0, 1]:
+			Game.layout.tunnels[middle + Vector2i(x, y)] = true
+	Game.layout.things[middle] = kind
+
+
+func _rooms() -> void:
+	# Finding them.
+	Game.start_from(3)
+	await _scene("Town")
+	_expect(not Game.is_unlocked("garden"), "nobody starts with a garden")
+	Game.go_to_valley("iron_mines")
+	await _scene("IronMines")
+	var mines = get_tree().current_scene
+	for m: Monster in get_tree().get_nodes_in_group("enemies"):
+		if m is not Boss:
+			m.free()
+	var garden: Vector2i = mines.layout.rooms()[0]
+	await _travel(garden + Vector2i(1, 1))
+	_expect(Game.is_unlocked("garden") and "mushroom garden" in mines._hud._message.text and mines._room_in_reach() == null, "walking into the garden in the mines is enough to dream of it")
+	Game.quests_won.append("bone_hoard")
+	Game.heard_of_gold = true
+	Game.return_from_valley(true, "iron_mines")
+	await _scene("Town")
+	var town = get_tree().current_scene
+	await _tap(KEY_V)
+	town.find_child("go_bone_hoard", true, false).pressed.emit()
+	await _scene("BoneHoard")
+	var hoard = get_tree().current_scene
+	_expect(not get_tree().get_nodes_in_group("enemies").any(func(m): return m is Boss), "he can go back to a level he has won, where the boss is gone")
+	for m: Monster in get_tree().get_nodes_in_group("enemies"):
+		m.free()
+	for tile: Vector2i in hoard.layout.rooms():
+		await _travel(tile + Vector2i(-1, 1))
+		_expect(Game.is_unlocked(hoard.layout.things[tile]), "and finds the %s" % hoard.layout.things[tile])
+	var money := Game.money
+	hoard._leave()
+	await _scene("Town")
+	_expect(Game.money == money and Rooms.unseen("bone_hoard").is_empty(), "it doesn't pay twice")
+	Game.unlock(["brewery"])
+	# Placing one with the keys.
+	Game._reset()
+	Game.unlock(Rooms.ALL.keys())
+	Game.reverie = 60
+	for y in range(8, 17):
+		Game.layout.dig(_at(15, y))
+	for x in [14, 16]:
+		for y in [11, 12, 13]:
+			Game.layout.dig(_at(x, y))
+	Game.layout.place("skeleton", _at(15, 8))
+	Game.phase = "dream"
+	Game.save_game()
+	Game.continue_game()
+	await _scene("Dream")
+	await _dream_up(KEY_6, KEY_1, _at(15, 9))
+	_expect(not Game.dungeon.has_room("treasury"), "a treasury doesn't fit in a tunnel")
+	await _dream_up(KEY_6, KEY_1, _at(15, 12))
+	_expect(Game.layout.things.get(_at(15, 12), "") == "treasury" and Game.reverie == 35, "but it does in a hall")
+
+
+## All four, side by side up one tunnel.
+func _rooms_used() -> void:
+	Game._reset()
+	Game.level = 30
+	for y in range(-1, 17):
+		Game.layout.tunnels[_at(15, y)] = true
+	for i in 4:
+		var kind: String = ["brewery", "garden", "treasury", "prison"][i]
+		_hall_for(kind, _at(17 if i % 2 == 0 else 13, 14 - i * 4))
+	Game.layout.place("skeleton", _at(15, -1))
+	Game.layout.place("warrior", _at(15, 6))
+	for id: String in ["maelis", "wren"]:
+		Game.allies[id] = Allies.fresh(20)
+		Game.company.append(id)
+	Game.money = 0
+	Game.phase = "crawl"
+	get_tree().change_scene_to_file("res://scenes/crawl.tscn")
+	await _frames(3)
+	await _scene("Crawl")
+	var crawl = get_tree().current_scene
+	var hero: Hero = crawl.hero
+	_expect(crawl.rooms.size() == 4, "all four stand")
+	var mids := {}
+	for tile: Vector2i in crawl.rooms:
+		mids[crawl.rooms[tile].kind] = tile
+	await _travel(mids.brewery + Vector2i(-1, 1))
+	await _walk(DungeonView.tile_center(mids.brewery) + Vector3(-1.4, 0, 2.2))
+	hero.hitpoints -= 100
+	var had := hero.hitpoints
+	var most := hero.max_hitpoints
+	_expect("red ale" in crawl._room_prompt(crawl.rooms[mids.brewery]), "there is ale on the left")
+	await _tap(KEY_E)
+	_expect(Game.today.brew == "ale" and hero.max_hitpoints == roundi(most * 1.25) and hero.hitpoints == had + hero.max_hitpoints - most and crawl.company.allies[0].max_hitpoints == Allies.hitpoints("maelis"), "a round of ale strengthens everyone")
+	await _tap(KEY_E)
+	_expect(hero.max_hitpoints == roundi(most * 1.25) and "cold" in crawl._room_prompt(crawl.rooms[mids.brewery]), "but only once a day")
+	await _travel(mids.garden + Vector2i(1, 1))
+	await _walk(DungeonView.tile_center(mids.garden) + Vector3(1.5, 0, 1.5))
+	await _tap(KEY_E)
+	_expect(Game.pack.count("mushroom") == Rooms.MUSHROOMS and Game.today.picked == Rooms.MUSHROOMS, "he picks the mushrooms")
+	# A woken monster finds its way round what stands in a room.
+	await _travel(mids.treasury + Vector2i(1, 0))
+	var foe: Monster = get_tree().get_nodes_in_group("enemies").filter(func(m): return m.kind == "warrior")[0]
+	hero.max_hitpoints = 9999
+	hero.hitpoints = 9999
+	foe.wake()
+	var frames := 0
+	while Hero._flat(foe.global_position - hero.global_position).length() > 3.0 and frames < 900:
+		await get_tree().physics_frame
+		frames += 1
+	_expect(frames < 900, "a monster comes round the gold to him")
+	foe.take_hit(hero.position, 99999, 0.0)
+	await _frames(3)
+	var share := roundi(crawl.chest_coins * Rooms.TREASURY_SHARE)
+	_expect(absi(Game.hoard - share) <= 1 and share > 0 and crawl.rooms[mids.treasury].coins_shown() > 0, "a kill adds to the gold, %d" % Game.hoard)
+	await _walk(DungeonView.tile_center(mids.treasury) + Vector3(1.9, 0, 1.9))
+	await _tap(KEY_E)
+	_expect(crawl.carried > 0 and Game.hoard == 0 and crawl.rooms[mids.treasury].coins_shown() == 0, "and he takes it")
+	# The prison.
+	var mage: Ally = crawl.company.allies[0]
+	mage.take_hit(Vector3.ZERO, 99999)
+	_expect(Game.captives == ["maelis"] and Game.company == ["wren"], "whoever falls is a captive")
+	await _seconds(2.0)
+	_expect(crawl.company.allies.size() == 1 and crawl.rooms[mids.prison]._held.get_child_count() == 1, "and is dragged to the prison")
+	await _travel(mids.prison + Vector2i(1, 1))
+	await _walk(DungeonView.tile_center(mids.prison) + Vector3(0.5, 0, 2.3))
+	await _tap(KEY_E)
+	await _seconds(1.0)
+	_expect(Game.captives.is_empty() and Game.company == ["wren", "maelis"] and crawl.company.allies.size() == 2 and crawl.company.allies[1].hitpoints == Allies.hitpoints("maelis") - roundi(Allies.hitpoints("maelis") * 0.5) and hero.state == Hero.State.MOVE, "he opens the cage, and she fights on")
+	crawl.company.allies[1].take_hit(Vector3.ZERO, 99999)
+	await _seconds(2.0)
+	hero.hitpoints = hero.max_hitpoints
+	crawl._leave()
+	await _scene("Town")
+	Game.sleep()
+	await _scene("Dream")
+	_expect(Game.captives == ["maelis"] and Game.today.brew == "" and Game.today.picked == 0, "she is still there after a night, and the rest is ready again")
+	get_tree().current_scene.wake()
+	await _scene("Town")
+	await _into_cave()
+	crawl = get_tree().current_scene
+	_expect(crawl.company.allies.size() == 1 and crawl.rooms[mids.prison]._held.get_child_count() == 1, "waiting in the cage")
+	# Selling the mushrooms.
+	crawl._leave()
+	await _scene("Town")
+	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
+	Game.town.build("tavern", TownLayout.CAMPFIRE + Vector2i(1, 1))
+	Game.town.finish_all()
+	Game.town.settle(9)
+	Game.go_inside("tavern")
+	await _scene("Interior")
+	var inside = get_tree().current_scene
+	inside._talk_to(inside._who_runs_it())
+	var money := Game.money
+	var before := Game.potions_for_sale("potion")
+	var sell: Array = inside._talk._answers.get_children().filter(func(b): return "mushroom" in b.text)
+	_expect(sell.size() == 1, "the keeper asks for mushrooms")
+	sell[0].pressed.emit()
+	await _frames(2)
+	_expect(Game.money == money + 4 * Items.worth("mushroom") and Game.potions_for_sale("potion") == before + 4 and Game.pack.count("mushroom") == 0, "she buys them, and has 4 more potions")
+
+
 ## In the crawl, with traps every other tile from (15, 13) on and a sleeping skeleton at the end.
 func _trapped(kinds: Array, trap_xp := 0) -> Hero:
 	Game._reset()
@@ -2389,7 +2556,11 @@ func _valley() -> void:
 	_expect(["bone_king", "guard", "ghoul"].all(Game.is_unlocked) and Game.money == money + Money.GOLD, "beating the Bone King brings him, his guards and ghouls, and gold")
 	town = get_tree().current_scene
 	await _tap(KEY_V)
-	_expect(town._valley.visible and town._valley.find_children("go_*", "Button", true, false).all(func(b): return b.disabled), "what is won can't be fought again")
+	_expect(town._valley.visible and not town.find_child("go_iron_mines", true, false).disabled and not town.find_child("go_bone_hoard", true, false).disabled and town.find_child("go_burning_town", true, false).disabled, "he can go back only where he has missed a room")
+	await _tap(KEY_ESCAPE)
+	Game.unlock(Rooms.ALL.keys())
+	await _tap(KEY_V)
+	_expect(town._valley.visible and town._valley.find_children("go_*", "Button", true, false).all(func(b): return b.disabled), "what is won and seen is over")
 	await _tap(KEY_ESCAPE)
 	_expect(not town._valley.visible and not get_tree().paused, "Esc closes the choice")
 	# The Bone King in a dungeon of his own.
@@ -2877,7 +3048,11 @@ func _crawl() -> void:
 
 ## Walks tile to tile, fighting whatever wakes up. With fight off, just walks.
 func _travel(goal: Vector2i, careful = null) -> void:
-	var paths: Dictionary = get_tree().current_scene.layout.paths_to(goal)
+	var layout: DungeonLayout = get_tree().current_scene.layout
+	var around := {} # What stands in the middle of a special room can't be walked through.
+	for middle in layout.rooms():
+		around[middle] = true
+	var paths := layout.paths_to(goal, {}, around)
 	var scene := get_tree().current_scene
 	for i in 300:
 		if get_tree().current_scene != scene or Game.is_changing():
@@ -2890,6 +3065,8 @@ func _travel(goal: Vector2i, careful = null) -> void:
 		var here := DungeonView.tile_at(hero.position)
 		if here == goal:
 			return
+		if around.has(here): # Brushing past it.
+			paths[here] = scene._beside_room(here, hero.position)
 		await _walk(DungeonView.tile_center(paths[here]))
 	_expect(false, "travelled to %s" % goal)
 

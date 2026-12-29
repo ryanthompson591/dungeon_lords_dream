@@ -69,6 +69,10 @@ var laura_up := false # She has rested, and is about the house and the town. Tru
 var friends := {} # Adventurer -> {"heard": how many of their stories, "day": when he last heard one}. See adventurers.gd.
 var allies := {} # Recruited adventurer -> {"level", "xp", "worn": slot -> stack}. See allies.gd.
 var company: Array = [] # The recruits who come along.
+var captives: Array = [] # Allies who fell in his own dungeon, and are locked up in its prison until he frees them. See rooms.gd.
+var hoard := 0 # The gold in the dungeon's treasury, in copper.
+var brewed := {} # Potion -> how many more of it the tavern has made from his mushrooms. They stay until he buys them.
+var mushrooms_sold := 0
 var found_this_run: Array = [] # Items that are lost if the hero dies before leaving.
 var dungeon_level := 1 # The level of the dungeon he is on, or about to enter.
 var carried := 0 # Money he has picked up on this trip and takes along to another level.
@@ -78,8 +82,9 @@ var came_by := NO_STAIRS # The tile of the stairs he has just taken.
 ## Tiles on deeper levels have the level before them: see tile_key.
 ## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. left: tile -> what he left in that chest. doors: tiles of open doors. wounds: hitpoints lost.
 ## traps: tiles of traps that went off or were disarmed. beat_goblins: whether he has cleared the second level.
+## picked: mushrooms picked in the garden. brew: what was drunk in the brewery, or "".
 ## sold: potions the tavern has sold. ally_wounds: the same for each ally.
-const FRESH_DAY := {"slain": {}, "opened": [], "left": {}, "dropped": [], "doors": [], "traps": [], "beat_goblins": false, "chest_coins": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "sold": {}, "ally_wounds": {}, "visits": 0, "fell": false}
+const FRESH_DAY := {"slain": {}, "opened": [], "left": {}, "dropped": [], "doors": [], "traps": [], "beat_goblins": false, "chest_coins": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "sold": {}, "picked": 0, "brew": "", "ally_wounds": {}, "visits": 0, "fell": false}
 var today := FRESH_DAY.duplicate(true)
 
 var phase := "dream" # The scene to resume: dream, crawl or town.
@@ -135,7 +140,8 @@ func item(slot: String) -> Dictionary:
 
 func max_hitpoints() -> int:
 	var total := HITPOINTS + HITPOINTS_PER_LEVEL * (level - 1) + int(item("charm").get("hitpoints", 0))
-	return total + (int(TownLayout.at_level("house", town.level_of("house"), "hitpoints")) if town.is_working("house") else 0) + (int(TownLayout.BUILDINGS.farm.hitpoints) if town.is_working("farm") else 0) + (MILITIA_HITPOINTS if town.knows("militia") else 0)
+	total += (int(TownLayout.at_level("house", town.level_of("house"), "hitpoints")) if town.is_working("house") else 0) + (int(TownLayout.BUILDINGS.farm.hitpoints) if town.is_working("farm") else 0) + (MILITIA_HITPOINTS if town.knows("militia") else 0)
+	return roundi(total * (1.0 + Rooms.ALE_HITPOINTS)) if today.brew == Rooms.ALE else total
 
 
 ## Wounds last until he sleeps.
@@ -160,7 +166,8 @@ func learn_from_trap(kind: String) -> bool:
 
 
 func max_mana() -> int:
-	return Skills.MANA + Skills.MANA_PER_LEVEL * (level - 1) + int(item("weapon").get("mana", 0))
+	var total := Skills.MANA + Skills.MANA_PER_LEVEL * (level - 1) + int(item("weapon").get("mana", 0))
+	return roundi(total * (1.0 + Rooms.MEAD_MANA)) if today.brew == Rooms.MEAD else total
 
 
 func xp_needed(at_level := level) -> int:
@@ -179,9 +186,34 @@ func gain_xp(amount: int) -> int:
 
 ## How many of a potion the tavern still has today.
 func potions_for_sale(id: String) -> int:
+	return _daily_potions(id) + (int(brewed.get(id, 0)) if town.best_level("tavern") > 0 else 0)
+
+
+## Those it makes every day.
+func _daily_potions(id: String) -> int:
+	return maxi(int(tavern_sells().get(id, 0)) - int(today.sold.get(id, 0)), 0)
+
+
+## Potion -> how many the tavern makes a day.
+func tavern_sells() -> Dictionary:
 	var tavern := town.best_level("tavern")
-	var stock: Dictionary = TownLayout.at_level("tavern", tavern, "sells") if tavern > 0 else {}
-	return maxi(int(stock.get(id, 0)) - int(today.sold.get(id, 0)), 0)
+	return TownLayout.at_level("tavern", tavern, "sells") if tavern > 0 else {}
+
+
+## Sells the tavern all the mushrooms he carries. It makes one more potion from each, of every kind it knows in turn.
+## Returns how many went.
+func sell_mushrooms() -> int:
+	var kinds := tavern_sells().keys()
+	var sold := 0
+	while not kinds.is_empty() and pack.remove("mushroom"):
+		found_this_run.erase("mushroom")
+		var id: String = kinds[mushrooms_sold % kinds.size()]
+		brewed[id] = int(brewed.get(id, 0)) + 1
+		mushrooms_sold += 1
+		sold += 1
+	money += sold * Items.worth("mushroom")
+	save_game()
+	return sold
 
 
 ## Buys one from the tavern. False if it has none left, or he lacks the money or the room.
@@ -189,7 +221,10 @@ func buy_potion(id: String) -> bool:
 	if potions_for_sale(id) == 0 or money < Potions.ALL[id].cost or not add_potion(id):
 		return false
 	money -= Potions.ALL[id].cost
-	today.sold[id] = int(today.sold.get(id, 0)) + 1
+	if _daily_potions(id) > 0:
+		today.sold[id] = int(today.sold.get(id, 0)) + 1
+	else: # Those from his mushrooms go last, as they keep.
+		brewed[id] -= 1
 	save_game()
 	return true
 
@@ -506,9 +541,46 @@ func _bare(slot: String) -> void:
 	pack.slots[spare] = {}
 
 
+# --- Special rooms -----------------------------------------------------------
+
+## Everyone drinks one round. What it does lasts until he sleeps. Whoever is down stays down.
+func drink_brew(brew: String) -> void:
+	var down := allies.keys().filter(Allies.is_down)
+	today.brew = brew
+	for id: String in down:
+		today.ally_wounds[id] = Allies.hitpoints(id)
+	gear_changed.emit()
+
+
+## An ally who fell is locked up until the hero comes for them, today or another day. Somebody else can take their place.
+func capture(id: String) -> void:
+	today.ally_wounds[id] = Allies.hitpoints(id)
+	company.erase(id)
+	captives.append(id)
+
+
+## Lets someone out. True if there is room for them to come along.
+func free_captive(id: String) -> bool:
+	captives.erase(id)
+	if Allies.is_down(id):
+		today.ally_wounds[id] = roundi(Allies.hitpoints(id) * (1.0 - Rooms.FREED_WITH))
+	if company.size() >= Allies.most(level):
+		return false
+	company.append(id)
+	return true
+
+
+## Without a prison in the dungeon nobody can be kept there.
+func _let_captives_go() -> void:
+	if captives.is_empty() or dungeon.has_room(Rooms.PRISON):
+		return
+	town_message += "\nWith the prison gone, %s found the way home." % " and ".join(captives.map(func(id: String): return Adventurers.ALL[id].name))
+	captives = []
+
+
 ## Everything that can be placed in the dungeon now, and then every item that can turn up in its chests.
 func known_to_dungeon() -> Array:
-	return (DungeonLayout.MONSTERS.keys() + [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP] + Traps.ALL.keys()).filter(is_unlocked) + offered.keys().map(func(id): return String(id))
+	return (DungeonLayout.MONSTERS.keys() + [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP] + Traps.ALL.keys() + Rooms.ALL.keys()).filter(is_unlocked) + offered.keys().map(func(id): return String(id))
 
 
 ## What the dungeon has learned since this was last asked, for the dream to announce.
@@ -616,6 +688,10 @@ func _reset() -> void:
 	friends = {}
 	allies = {}
 	company = []
+	captives = []
+	hoard = 0
+	brewed = {}
+	mushrooms_sold = 0
 	town_message = ""
 	news = []
 	announced = []
@@ -666,6 +742,7 @@ func wake_up() -> void:
 	from_south = false
 	from_bridge = false
 	town_message = "Morning. The cave to the north is deeper than it was last night." + town_message
+	_let_captives_go()
 	if edric_is_coming():
 		save_game() # Still as the end of the dream, as for the lord.
 		change_scene("res://scenes/edric.tscn", "You wake.")
@@ -1070,7 +1147,7 @@ func save_game() -> bool:
 		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home, "laura_up": laura_up,
 		"unlocked": unlocked, "quests_won": quests_won, "heard_of_gold": heard_of_gold,
 		"beat_own_boss": beat_own_boss, "met_edric": met_edric,
-		"allies": allies, "company": company, "news": news, "announced": announced,
+		"allies": allies, "company": company, "captives": captives, "hoard": hoard, "brewed": brewed, "mushrooms_sold": mushrooms_sold, "news": news, "announced": announced,
 	}))
 
 
@@ -1128,6 +1205,11 @@ func load_game(path := save_path) -> bool:
 	met_edric = data.get("met_edric", false)
 	allies = Allies.from_data(data.get("allies", {}), level)
 	company = data.get("company", []).filter(func(id: String): return allies.has(id)).slice(0, Allies.most(level))
+	captives = data.get("captives", []).filter(func(id: String): return allies.has(id) and not id in company)
+	hoard = int(data.get("hoard", 0))
+	mushrooms_sold = int(data.get("mushrooms_sold", 0))
+	for id: String in data.get("brewed", {}):
+		brewed[id] = int(data.brewed[id])
 	town.laura_saved = laura_home
 	town.smith_came = met_edric
 	today.merge(data.get("today", {}), true)

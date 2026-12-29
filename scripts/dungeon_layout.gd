@@ -52,7 +52,7 @@ const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vect
 
 var number := 1 # Which level of the dungeon this is. Only the first has the cave mouth.
 var tunnels := {} # Vector2i -> true
-var things := {} # Vector2i -> CHEST, DOOR, STAIRS_DOWN, STAIRS_UP or a key of MONSTERS or Traps.ALL
+var things := {} # Vector2i -> CHEST, DOOR, STAIRS_DOWN, STAIRS_UP or a key of MONSTERS, Traps.ALL or Rooms.ALL
 
 
 func _init(which := 1) -> void:
@@ -64,6 +64,8 @@ static func cost_of(kind: String) -> int:
 		CHEST: return CHEST_COST
 		DOOR: return DOOR_COST
 		STAIRS_DOWN, STAIRS_UP: return STAIRS_COST
+	if Rooms.is_room(kind):
+		return Rooms.ALL[kind].cost
 	return Traps.ALL[kind].cost if Traps.is_trap(kind) else MONSTERS[kind].cost
 
 
@@ -175,6 +177,25 @@ func cramped_bosses() -> Array[Vector2i]:
 	return out
 
 
+## The middles of the special rooms here.
+func rooms() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for t: Vector2i in things:
+		if Rooms.is_room(things[t]):
+			out.append(t)
+	return out
+
+
+## The corners of a room's hall where nothing stands, as (-1, 1) and so on.
+func free_corners(middle: Vector2i) -> Array:
+	return [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)].filter(func(c: Vector2i): return not things.has(middle + c))
+
+
+## Special rooms that have lost part of their hall.
+func cramped_rooms() -> Array[Vector2i]:
+	return rooms().filter(func(t: Vector2i): return not has_hall(t))
+
+
 ## True if the 3 by 3 tiles around this one are all dug.
 func has_hall(tile: Vector2i) -> bool:
 	for x in [-1, 0, 1]:
@@ -244,6 +265,19 @@ func why_not_place(kind: String, tile: Vector2i, reverie: int) -> String:
 			return "There can only be one %s." % MONSTERS[kind].name
 		if not has_hall(tile):
 			return "A boss needs a hall. Dig 3 by 3 tiles around this spot."
+		for t in rooms():
+			if t != tile and Rooms.covers(t, tile):
+				return "The %s takes up too much of this hall for a boss to fight in." % Rooms.ALL[things[t]].name.to_lower()
+	if Rooms.is_room(kind):
+		if kind in things.values():
+			return "There can only be one %s." % Rooms.ALL[kind].name.to_lower()
+		if not has_hall(tile):
+			return "This room needs a hall. Dig 3 by 3 tiles around this spot."
+		for t: Vector2i in things:
+			if t != tile and Rooms.is_room(things[t]) and Rooms.overlap(t, tile):
+				return "This is too close to the %s. Each room needs a hall of its own." % Rooms.ALL[things[t]].name.to_lower()
+			if t != tile and is_boss(things[t]) and Rooms.covers(tile, t):
+				return "The %s needs this hall to fight in." % MONSTERS[things[t]].name
 	var refund := cost_of(things[tile]) if things.has(tile) else 0
 	if reverie + refund < cost_of(kind):
 		return "That costs %d Reverie. You have %d." % [cost_of(kind), reverie]

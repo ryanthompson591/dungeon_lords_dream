@@ -45,6 +45,11 @@ func _draw() -> void:
 					var turn := 0.55 + i * 0.58
 					_shape([ring.call(turn - 0.2, 0.31), ring.call(turn + 0.2, 0.31), ring.call(turn, 0.1)].map(func(p: Vector2): return [p.x, p.y]), BONE)
 			_line(Vector2(0.36, 0.89), Vector2(0.64, 0.89), 0.1, Color("7c4c34"))
+		DreamPanel.ROOMS: # An arched door, ajar on a lit room.
+			_shape([[0.12, 0.94], [0.12, 0.42], [0.24, 0.18], [0.5, 0.06], [0.76, 0.18], [0.88, 0.42], [0.88, 0.94]], STEEL.darkened(0.25))
+			_shape([[0.26, 0.94], [0.26, 0.46], [0.35, 0.29], [0.5, 0.21], [0.65, 0.29], [0.74, 0.46], [0.74, 0.94]], Color("ffc45a"))
+			_shape([[0.26, 0.94], [0.26, 0.46], [0.35, 0.29], [0.47, 0.24], [0.47, 0.98]], WOOD)
+			draw_circle(Vector2(0.41, 0.64), 0.035, Ui.INK)
 		DreamPanel.DIGGING: # A pickaxe.
 			_line(Vector2(0.18, 0.88), Vector2(0.68, 0.32), 0.1, WOOD)
 			_shape([[0.24, 0.13], [0.5, 0.1], [0.74, 0.24], [0.89, 0.49], [0.88, 0.77], [0.75, 0.55], [0.62, 0.39], [0.45, 0.26]], STEEL)
