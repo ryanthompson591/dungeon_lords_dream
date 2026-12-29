@@ -2,7 +2,7 @@ extends Node
 ## Saves a picture of each screen: godot res://tests/screenshots.tscn -- <out dir> <screen>
 ## Screens: path_start, path, path_end, burning, burning_alley, burning_square, burning_boss, burning_won, burning_intro, rescue, lord, edric, title, valley, mines, mines_boss, hoard, hoard_boss, load, save, pause, start, intro, dream, dream_monsters, dream_bosses, dream_bosses_open, dream_special, dream_traps, traps, traps_off, traps_skill, news, news_later, morning, crawl, tunnel, fight, warriors, mages, captain, archmage, king, zoo, door, door_open, chest, cleared, sheet, skills, block, whirl, bolt, frost, star, camp, town, sites, raising, build, map, bridge, hill, residents, learning, unlock, panel, decor, decorating,
 ## and the inside of each building: blacksmith, forge, buying, making, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight, ally_sheet what one wears.
-## goblin_hall, goblin_yard, goblin_boss, turnip, farm, mill, farm_outside, all_buildings (the panel with every one unlocked).
+## goblin_hall, goblin_yard, goblin_boss, turnip, farm, mill, farm_outside, camp_yard, camp_boss, fort_yard, fort_boss, cave_yard, cave_boss, valley_ahead, tale, all_buildings (the panel with every one unlocked).
 ## drops, found, looting, altar, pack, iron_armor (worn), shop and vault show things being moved, and altar_room where the altar stands
 
 const LOWER := {"stairs": "crawl", "stairs_close": "crawl", "lower": "crawl", "lower_fight": "crawl", "dream_stairs": "dream", "dream_lower": "dream", "dream_lower_monsters": "dream"}
@@ -121,7 +121,7 @@ func _run(out: String, screen: String) -> void:
 		Game.town.levels["house"] = 2
 		Game.laura_home = true
 		Game.laura_up = true
-	var scene: String = {"goblin_hall": "goblin_hall", "goblin_yard": "goblin_hall", "goblin_boss": "goblin_hall", "farm_outside": "town", "all_buildings": "town", "raid": "raid", "raid_road": "raid", "raid_captain": "raid", "raid_won": "raid", "raid_bridge": "town", "manor_outside": "town", "mines": "iron_mines", "mines_boss": "iron_mines", "hoard": "bone_hoard", "hoard_boss": "bone_hoard", "valley": "town", "making": "interior", "buying": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "news": "dream", "news_later": "dream", "morning": "town", "dream_bosses_open": "dream", "dream_special": "dream", "dream_traps": "dream", "traps": "crawl", "traps_off": "crawl", "traps_skill": "crawl", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "drops": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "ally_sheet": "crawl", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
+	var scene: String = {"camp_yard": "orc_camp", "camp_boss": "orc_camp", "fort_yard": "orc_fort", "fort_boss": "orc_fort", "cave_yard": "troll_cave", "cave_boss": "troll_cave", "valley_ahead": "town", "goblin_hall": "goblin_hall", "goblin_yard": "goblin_hall", "goblin_boss": "goblin_hall", "farm_outside": "town", "all_buildings": "town", "raid": "raid", "raid_road": "raid", "raid_captain": "raid", "raid_won": "raid", "raid_bridge": "town", "manor_outside": "town", "mines": "iron_mines", "mines_boss": "iron_mines", "hoard": "bone_hoard", "hoard_boss": "bone_hoard", "valley": "town", "making": "interior", "buying": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "news": "dream", "news_later": "dream", "morning": "town", "dream_bosses_open": "dream", "dream_special": "dream", "dream_traps": "dream", "traps": "crawl", "traps_off": "crawl", "traps_skill": "crawl", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "drops": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "ally_sheet": "crawl", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
 	scene = LOWER.get(screen, scene)
 	if screen.begins_with("lower"):
 		Game.dungeon_level = 2
@@ -141,6 +141,12 @@ func _run(out: String, screen: String) -> void:
 		StoryStarts.begin(4)
 	if screen in ["farm_outside", "all_buildings"]:
 		StoryStarts.begin(StoryStarts.ALL.size() - 1)
+	if screen == "valley_ahead":
+		StoryStarts.begin(8)
+		Game.town.tobin_came = true
+	if screen == "tale":
+		StoryStarts.begin(8)
+		Game.quests_won.append("goblin_hall")
 	if screen == "valley":
 		StoryStarts.begin(3)
 		Game.heard_of_gold = true
@@ -293,7 +299,25 @@ func _run(out: String, screen: String) -> void:
 		"raid_bridge":
 			await _stand(s._bridge_foot() + Vector3(4, 0, 0))
 			await _seconds(1.2)
-		"valley":
+		"tale":
+			for i in 2:
+				s._next()
+			await _seconds(1.2)
+		"camp_yard", "fort_yard", "cave_yard":
+			s.hero.max_hitpoints = 9999
+			s.hero.hitpoints = 9999
+			await _stand(DungeonView.tile_center(QuestMap.corner(s.quest) + {"camp_yard": Vector2i(12, 9), "fort_yard": Vector2i(12, 8), "cave_yard": Vector2i(6, 14)}[screen]))
+			await _seconds(1.2)
+		"camp_boss", "fort_boss", "cave_boss":
+			var boss: Boss = get_tree().get_nodes_in_group("enemies").filter(func(m): return m is Boss)[0]
+			await _stand(boss.position + Vector3(-3, 0, 4.5))
+			s.hero.max_hitpoints = 99999
+			s.hero.hitpoints = 99999
+			boss.wake()
+			await _seconds(0.7)
+			boss._begin({"camp_boss": "summon", "fort_boss": "leap", "cave_boss": "quake"}[screen])
+			await _seconds({"camp_boss": 2.2, "fort_boss": 0.95, "cave_boss": 1.3}[screen])
+		"valley", "valley_ahead":
 			await _seconds(1.0)
 			s._go_to_valley()
 			await _seconds(0.5)

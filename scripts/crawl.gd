@@ -28,6 +28,10 @@ const MONSTER_SCENES := {
 	"raider_archer": preload("res://scenes/monsters/raider_archer.tscn"),
 	"raid_captain": preload("res://scenes/monsters/raid_captain.tscn"),
 	"goblin_lord": preload("res://scenes/monsters/goblin_lord.tscn"),
+	"troll": preload("res://scenes/monsters/troll.tscn"),
+	"orc_chief": preload("res://scenes/monsters/orc_chief.tscn"),
+	"orc_general": preload("res://scenes/monsters/orc_general.tscn"),
+	"cavern_troll": preload("res://scenes/monsters/cavern_troll.tscn"),
 }
 
 var layout: DungeonLayout = Game.dungeon.level(Game.dungeon_level)

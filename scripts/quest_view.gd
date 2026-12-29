@@ -7,8 +7,14 @@ const PROPS := {
 	"iron_mines": ["res://assets/dungeon/crates_stacked.glb", "res://assets/dungeon/barrel_small.glb", "res://assets/dungeon/barrel_large.glb"],
 	"bone_hoard": ["res://assets/dungeon/chest_gold.glb", "res://assets/dungeon/trunk_medium_A.glb", "res://assets/dungeon/chest_gold.glb"],
 	"goblin_hall": ["res://assets/dungeon/crates_stacked.glb", "res://assets/dungeon/barrel_large.glb", "res://assets/dungeon/keg.glb"],
+	"orc_camp": ["res://assets/dungeon/keg.glb", "res://assets/dungeon/crates_stacked.glb", "res://assets/dungeon/barrel_large.glb"],
+	"orc_fort": ["res://assets/dungeon/crates_stacked.glb", "res://assets/dungeon/trunk_medium_A.glb", "res://assets/dungeon/barrel_small.glb"],
+	"troll_cave": ["res://assets/dungeon/barrel_small.glb", "res://assets/dungeon/trunk_medium_A.glb", "res://assets/dungeon/crates_stacked.glb"],
 }
-const ROCK := {"iron_mines": Color(0.95, 0.88, 0.86), "bone_hoard": Color(0.82, 0.84, 1.0), "goblin_hall": Color(0.92, 1.0, 0.88)}
+const ROCK := {"iron_mines": Color(0.95, 0.88, 0.86), "bone_hoard": Color(0.82, 0.84, 1.0), "goblin_hall": Color(0.92, 1.0, 0.88),
+	"orc_camp": Color(1.05, 0.86, 0.74), "orc_fort": Color(0.78, 0.76, 0.84), "troll_cave": Color(0.72, 0.9, 0.92)}
+const HEAPS := {"iron_mines": "ore", "bone_hoard": "coins", "goblin_hall": "crop", "orc_camp": "bones", "orc_fort": "coins", "troll_cave": "bones"}
+const HEAPED := {"orc_fort": 0.12, "orc_camp": 0.25} # The share of the walls with something against them, where it isn't the usual.
 const COINS_IN_HEAP := 90
 const LUMPS := 7
 const CROP_IN_HEAP := 13
@@ -37,23 +43,25 @@ func build(new_layout: DungeonLayout) -> void:
 			if has_torch:
 				continue
 			var roll := _rng.randf()
-			if roll < 0.55:
-				if quest == "iron_mines":
+			if roll < HEAPED.get(quest, 0.55):
+				if HEAPS[quest] == "bones":
+					piece("bones", tile_center(tile) + out * 1.2 + along, _rng.randf() * TAU).scale = Vector3.ONE * _rng.randf_range(1.0, 1.6)
+				elif HEAPS[quest] == "ore":
 					_add_ore(tile_center(tile) + out * 1.5 + along)
-				elif quest == "goblin_hall":
+				elif HEAPS[quest] == "crop":
 					_add_crop(tile_center(tile) + out * 1.35 + along)
 				else:
 					_add_heap(tile_center(tile) + out * 1.3 + along, _rng.randf_range(0.5, 0.9))
-			elif roll < 0.7:
+			elif roll < HEAPED.get(quest, 0.55) + (0.35 if quest in ["orc_camp", "orc_fort"] else 0.15):
 				var thing: Node3D = load(PROPS[quest][_rng.randi() % 3]).instantiate()
 				thing.position = tile_center(tile) + out * 1.2 + along
 				thing.rotation.y = atan2(-out.x, -out.z) + _rng.randf_range(-0.25, 0.25)
 				thing.scale = Vector3.ONE * _rng.randf_range(0.65, 0.85)
 				Fx.tint(thing, Color(0.45, 0.44, 0.42))
 				add_child(thing)
-	if quest == "iron_mines":
+	if HEAPS[quest] == "ore":
 		_draw(_ore, _lump(), [])
-	elif quest == "goblin_hall":
+	elif HEAPS[quest] == "crop":
 		_draw(_coins, _vegetable(), _coin_tints)
 	else:
 		_draw(_coins, _coin(), _coin_tints)

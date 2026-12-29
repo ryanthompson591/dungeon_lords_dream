@@ -6,6 +6,7 @@ class_name StoryStarts
 ##   won: quests of the valley. own_boss: he has beaten a boss in his own dungeon.
 ##   trap_xp: what traps have taught him.   goblin_wins: goblin levels beaten.
 ##   ally_level: how far his allies have come. pieces: how good their gear is, from 0 to 3.
+##   tales: stories that have opened quests of the valley.
 ##   levels: what buildings have been raised to. goblins: the second act has begun.
 ## The rules test checks that a player could have built each of them.
 
@@ -74,8 +75,13 @@ const ALL: Array[Dictionary] = [
 		"day": 50, "level": 35, "trap_xp": 10, "money": 20000, "ore": 20, "reverie": 180, "slain": 550, "potions": 3, "goblins": true,
 		"sharpened": {"greataxe": 4, "plate": 4}, "ally_level": 28, "pieces": 2,
 		"levels": {"house": 2, "blacksmith": 4}},
-	{"name": "Three allies", "does": "Level 50, with a full company and every kind of trap. The Goblin Lord is beaten.",
-		"day": 65, "level": 50, "trap_xp": 14, "goblin_wins": 4, "money": 30000, "ore": 25, "reverie": 250, "slain": 800, "potions": 3, "beaten": ["goblin_lord"], "won": ["goblin_hall"],
+	{"name": "The goblin levels", "does": "All four are open, to try in any order. Press V in town.",
+		"day": 58, "level": 44, "trap_xp": 12, "money": 25000, "ore": 22, "reverie": 220, "slain": 680, "potions": 3,
+		"tales": ["turnip", "goose_lady", "burned_paper", "long_sleep"],
+		"sharpened": {"greataxe": 5, "plate": 5}, "ally_level": 38, "pieces": 3,
+		"levels": {"blacksmith": 5}},
+	{"name": "Three allies", "does": "Level 50, with a full company and every kind of trap. All the goblin levels are won.",
+		"day": 65, "level": 50, "trap_xp": 14, "goblin_wins": 4, "money": 30000, "ore": 25, "reverie": 250, "slain": 800, "potions": 3, "beaten": ["goblin_lord", "orc_chief", "orc_general", "cavern_troll"], "won": ["goblin_hall", "orc_camp", "orc_fort", "troll_cave"],
 		"build": {"farm": Vector2i(7, -1), "mill": Vector2i(5, 2)},
 		"sharpened": {"greataxe": 4, "plate": 4, "spiked_shield": 3},
 		"allies": ["wren"], "ally_level": 45, "pieces": 3,
@@ -130,6 +136,7 @@ static func begin(number: int) -> void:
 		Game.unlock(Valley.SECOND_NIGHT)
 		Game.beat_own_boss = Game.beat_own_boss or step.has("own_boss")
 		Game.town.lord_visited = Game.town.lord_visited or step.has("lord")
+		Game.tales.append_array(step.get("tales", []))
 		Game.town.goblins_came = Game.town.goblins_came or step.has("goblins")
 		for id: String in step.get("allies", []):
 			Game.allies[id] = {}
@@ -153,13 +160,13 @@ static func begin(number: int) -> void:
 	_equip(gear, sharpened, last.potions)
 	Game.met_edric = Game.beat_own_boss
 	Game.heard_of_gold = "bone_hoard" in Game.quests_won
-	Game.town.tobin_came = "goblin_hall" in Game.quests_won
+	Game.town.tobin_came = "turnip" in Game.tales
 	Game.learn_stairs()
 	Game.saw_fire = Game.burning_town_is_beaten()
 	Game.laura_home = Game.saw_fire
 	Game.town.laura_saved = Game.laura_home
 	Game.town.smith_came = Game.met_edric
-	Game.laura_up = Game.town.lord_visited
+	Game.laura_up = Game.town.lord_visited and (not "long_sleep" in Game.tales or "troll_cave" in Game.quests_won)
 	Game.town.settle(Game.town.places().size())
 	Game.town.unlock()
 	Game.announced = Game.known_to_dungeon()
