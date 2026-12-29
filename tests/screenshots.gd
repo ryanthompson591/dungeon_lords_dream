@@ -51,7 +51,7 @@ func _run(out: String, screen: String) -> void:
 		Game.company = ["sister_anwen", "maelis", "wren"].slice(0, Allies.most(Game.level))
 		for id: String in ["sister_anwen", "maelis", "wren"]:
 			Game.allies[id] = {"weapon": 1, "armor": 1, "vigor": 3, "power": 2, "haste": 1}
-	if screen in ["path_start", "path", "path_end", "town", "sites", "raising", "build", "map", "bridge", "hill", "cave", "residents", "learning", "decor", "decorating"]:
+	if screen in ["path_start", "path", "path_end", "town", "sites", "raising", "manor_outside", "build", "map", "bridge", "hill", "cave", "residents", "learning", "decor", "decorating"]:
 		var fire := TownLayout.CAMPFIRE
 		for x in range(-4, 10):
 			Game.town.roads[fire + Vector2i(x, 1)] = true
@@ -82,7 +82,7 @@ func _run(out: String, screen: String) -> void:
 			Game.offered[id] = 1
 		for it: Array in [["plate", 1], ["crown", 2], ["idol", 4], ["candlestick", 7], ["greataxe", 1], ["necklace", 1], ["potion", 6]]:
 			Game.treasury.add(it[0], it[1])
-	if screen in ["store", "treasury", "shop", "vault", "blacksmith", "forge", "making", "tavern", "talk", "keeper", "house", "laura", "laura_up", "laura_close", "inn", "church", "guild", "roster", "bank", "savings", "cottage"]:
+	if screen in ["store", "treasury", "shop", "vault", "blacksmith", "forge", "making", "tavern", "talk", "keeper", "house", "manor", "laura", "laura_up", "laura_close", "inn", "church", "guild", "roster", "bank", "savings", "cottage"]:
 		var fire := TownLayout.CAMPFIRE
 		for x in range(0, 18):
 			Game.town.roads[fire + Vector2i(x, 1)] = true
@@ -98,9 +98,13 @@ func _run(out: String, screen: String) -> void:
 		if screen.begins_with("laura"):
 			Game.laura_home = true
 			Game.laura_up = screen == "laura_up"
-		Game.inside = {"laura": "house", "laura_up": "house", "laura_close": "house", "forge": "blacksmith", "making": "blacksmith", "talk": "tavern", "keeper": "tavern", "roster": "guild", "shop": "store", "vault": "treasury", "savings": "bank"}.get(screen, screen)
+		Game.inside = {"manor": "house", "laura": "house", "laura_up": "house", "laura_close": "house", "forge": "blacksmith", "making": "blacksmith", "talk": "tavern", "keeper": "tavern", "roster": "guild", "shop": "store", "vault": "treasury", "savings": "bank"}.get(screen, screen)
 		screen = {"forge": "forge", "making": "making", "talk": "talk", "keeper": "keeper", "laura_close": "laura_close", "roster": "roster", "shop": "shop", "vault": "vault", "savings": "savings"}.get(screen, "interior")
-	var scene: String = {"mines": "iron_mines", "mines_boss": "iron_mines", "hoard": "bone_hoard", "hoard_boss": "bone_hoard", "valley": "town", "making": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "news": "dream", "news_later": "dream", "morning": "town", "dream_bosses_open": "dream", "dream_special": "dream", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "drops": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
+	if screen.begins_with("manor") or Game.inside == "house" and OS.get_cmdline_user_args()[1] == "manor":
+		Game.town.levels["house"] = 2
+		Game.laura_home = true
+		Game.laura_up = true
+	var scene: String = {"mines": "iron_mines", "mines_boss": "iron_mines", "hoard": "bone_hoard", "hoard_boss": "bone_hoard", "valley": "town", "making": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "news": "dream", "news_later": "dream", "morning": "town", "dream_bosses_open": "dream", "dream_special": "dream", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "drops": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town", "manor_outside": "town"}.get(screen, screen)
 	scene = LOWER.get(screen, scene)
 	if screen.begins_with("lower"):
 		Game.dungeon_level = 2
@@ -146,7 +150,7 @@ func _run(out: String, screen: String) -> void:
 			elif screen == "save":
 				Game.saves.open_to_save()
 			await _frames(5)
-		"intro", "burning_intro", "rescue", "lord", "edric":
+		"intro", "burning_intro", "rescue", "lord", "edric", "act_2", "drums":
 			while s._panel < s._pages[0].panels.size() - 1:
 				s._next()
 			await get_tree().create_timer(2.5).timeout
@@ -415,6 +419,10 @@ func _run(out: String, screen: String) -> void:
 			var site: Vector3 = TownLayout.building_center(Game.town.buildings["blacksmith"])
 			await _stand(site + Vector3(1.2, 0, 5.4))
 			await _seconds(2.2)
+		"manor_outside":
+			Game.town.buildings.erase("blacksmith")
+			s._show_town()
+			await _stand(TownLayout.building_center(Game.town.buildings["house"]) + Vector3(1.0, 0, 5.4))
 		"raising":
 			s.start_building()
 			s.choose_tool("upgrade")

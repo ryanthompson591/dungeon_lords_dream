@@ -1,0 +1,268 @@
+{
+  "id": "drums_below",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 1864,
+          "height": 504,
+          "suggested_hold_ms": 4600,
+          "description": "The hero, in better clothes now, and Laura stroll through their busy town",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "The town was growing, and all was well.",
+              "image": "text/panel_01_text_1.png",
+              "x": 46,
+              "y": 46,
+              "width": 307,
+              "height": 93
+            }
+          ]
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 28,
+          "y": 546,
+          "width": 1004,
+          "height": 506,
+          "suggested_hold_ms": 3550,
+          "description": "The ground shakes; Laura grips his arm",
+          "texts": [
+            {
+              "speaker": "laura",
+              "style": "speech",
+              "text": "Do you hear drums?",
+              "image": "text/panel_02_text_1.png",
+              "x": 96,
+              "y": 567,
+              "width": 236,
+              "height": 150
+            },
+            {
+              "speaker": "drums",
+              "style": "shout",
+              "text": "BOOM",
+              "image": "text/panel_02_text_2.png",
+              "x": 766,
+              "y": 909,
+              "width": 228,
+              "height": 132
+            }
+          ]
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 1046,
+          "y": 546,
+          "width": 846,
+          "height": 506,
+          "suggested_hold_ms": 2150,
+          "description": "Goblins burst out of the town square",
+          "texts": [
+            {
+              "speaker": "crowd",
+              "style": "shout",
+              "text": "GOBLINS!",
+              "image": "text/panel_03_text_1.png",
+              "x": 1115,
+              "y": 545,
+              "width": 270,
+              "height": 130
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_2",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_04",
+          "image": "panels/panel_04.png",
+          "x": 28,
+          "y": 28,
+          "width": 904,
+          "height": 504,
+          "suggested_hold_ms": 2850,
+          "description": "Three goblins run off with a chicken, a sack of gold and a giant cheese",
+          "texts": [
+            {
+              "speaker": "goblin",
+              "style": "speech",
+              "text": "Shiny! Shiny!",
+              "image": "text/panel_04_text_1.png",
+              "x": 65,
+              "y": 37,
+              "width": 210,
+              "height": 100
+            },
+            {
+              "speaker": "goblin",
+              "style": "speech",
+              "text": "Cheese!",
+              "image": "text/panel_04_text_2.png",
+              "x": 537,
+              "y": 37,
+              "width": 155,
+              "height": 115
+            }
+          ]
+        },
+        {
+          "id": "panel_05",
+          "image": "panels/panel_05.png",
+          "x": 28,
+          "y": 546,
+          "width": 904,
+          "height": 506,
+          "suggested_hold_ms": 2150,
+          "description": "An arrow knocks a goblin out of the air behind the hero",
+          "texts": [
+            {
+              "speaker": "arrow",
+              "style": "shout",
+              "text": "CLANG!",
+              "image": "text/panel_05_text_1.png",
+              "x": 687,
+              "y": 917,
+              "width": 226,
+              "height": 126
+            }
+          ]
+        },
+        {
+          "id": "panel_06",
+          "image": "panels/panel_06.png",
+          "x": 946,
+          "y": 28,
+          "width": 946,
+          "height": 1024,
+          "suggested_hold_ms": 2500,
+          "description": "The ranger Wren kneels on a rooftop with her bow",
+          "texts": [
+            {
+              "speaker": "wren",
+              "style": "speech",
+              "text": "You're welcome.",
+              "image": "text/panel_06_text_1.png",
+              "x": 981,
+              "y": 86,
+              "width": 343,
+              "height": 148
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_3",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_07",
+          "image": "panels/panel_07.png",
+          "x": 28,
+          "y": 28,
+          "width": 904,
+          "height": 504,
+          "suggested_hold_ms": 6350,
+          "description": "Wren and the hero talk after the fight",
+          "texts": [
+            {
+              "speaker": "wren",
+              "style": "speech",
+              "text": "Wren Alder, ranger. I've tracked them for weeks.",
+              "image": "text/panel_07_text_1.png",
+              "x": 46,
+              "y": 35,
+              "width": 272,
+              "height": 135
+            },
+            {
+              "speaker": "hero",
+              "style": "speech",
+              "text": "Where do they come from?",
+              "image": "text/panel_07_text_2.png",
+              "x": 697,
+              "y": 41,
+              "width": 222,
+              "height": 129
+            }
+          ]
+        },
+        {
+          "id": "panel_08",
+          "image": "panels/panel_08.png",
+          "x": 28,
+          "y": 546,
+          "width": 904,
+          "height": 506,
+          "suggested_hold_ms": 6350,
+          "description": "Night: the ghost woman shows him the hole the goblins left",
+          "texts": [
+            {
+              "speaker": "winged_woman",
+              "style": "spirit",
+              "text": "An old place lies below. Dream it open, and you will find them.",
+              "image": "text/panel_08_text_1.png",
+              "x": 359,
+              "y": 559,
+              "width": 260,
+              "height": 192
+            }
+          ],
+          "music": "dream"
+        },
+        {
+          "id": "panel_09",
+          "image": "panels/panel_09.png",
+          "x": 946,
+          "y": 28,
+          "width": 946,
+          "height": 1024,
+          "suggested_hold_ms": 5300,
+          "description": "The hero and Wren look down on the goblin city, the Warrens",
+          "texts": [
+            {
+              "speaker": "hero",
+              "style": "speech",
+              "text": "That's a lot of goblins.",
+              "image": "text/panel_09_text_1.png",
+              "x": 1178,
+              "y": 279,
+              "width": 218,
+              "height": 193
+            },
+            {
+              "speaker": "wren",
+              "style": "speech",
+              "text": "Then we'd better get started.",
+              "image": "text/panel_09_text_2.png",
+              "x": 1583,
+              "y": 469,
+              "width": 284,
+              "height": 183
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -59,7 +59,7 @@ func _ready() -> void:
 	_add_spot(room.door(), "Leave", _leave)
 	_fill()
 	_show_money()
-	_hud.say(TownLayout.BUILDINGS[_kind].name, 1.5)
+	_hud.say(TownLayout.at_level(_kind, Game.town.level_of(Game.inside), "name"), 1.5)
 	Music.play("town")
 
 

@@ -4,7 +4,7 @@ class_name StoryStarts
 ##   dig_below and place_below: the same for the second level.
 ##   roads and build: counted from the campfire.
 ##   won: quests of the valley. own_boss: he has beaten a boss in his own dungeon.
-##   levels: what buildings have been raised to.
+##   levels: what buildings have been raised to. goblins: the second act has begun.
 ## The rules test checks that a player could have built each of them.
 
 const ALL: Array[Dictionary] = [
@@ -68,6 +68,10 @@ const ALL: Array[Dictionary] = [
 		"place": {Vector2i(-2, -7): "stairs_down"},
 		"dig_below": [Rect2i(-2, -11, 1, 4), Rect2i(-5, -15, 7, 4), Rect2i(2, -13, 9, 1), Rect2i(11, -15, 4, 4)],
 		"place_below": {Vector2i(-4, -13): "goblin", Vector2i(0, -13): "kobold", Vector2i(6, -13): "door", Vector2i(12, -14): "goblin_archer", Vector2i(13, -12): "orc", Vector2i(-2, -15): "chest", Vector2i(14, -15): "chest"}},
+	{"name": "The manor", "does": "Act 2 has begun, and the town can grow past level 3.",
+		"day": 50, "level": 35, "money": 20000, "ore": 20, "reverie": 180, "slain": 550, "potions": 3, "goblins": true,
+		"sharpened": {"greataxe": 4, "plate": 4}, "training": 6, "pieces": 2,
+		"levels": {"house": 2, "blacksmith": 4}},
 	{"name": "Three allies", "does": "Level 50, with a full company.",
 		"day": 65, "level": 50, "money": 30000, "ore": 25, "reverie": 250, "slain": 800, "potions": 3,
 		"sharpened": {"greataxe": 4, "plate": 4, "spiked_shield": 3},
@@ -118,6 +122,7 @@ static func begin(number: int) -> void:
 		Game.unlock(Valley.SECOND_NIGHT)
 		Game.beat_own_boss = Game.beat_own_boss or step.has("own_boss")
 		Game.town.lord_visited = Game.town.lord_visited or step.has("lord")
+		Game.town.goblins_came = Game.town.goblins_came or step.has("goblins")
 		for id: String in step.get("allies", []):
 			Game.allies[id] = {}
 			Game.company.append(id)

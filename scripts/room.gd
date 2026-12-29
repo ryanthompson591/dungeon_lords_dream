@@ -25,7 +25,7 @@ func build(kind: String) -> void:
 	match kind:
 		"blacksmith": _blacksmith()
 		"tavern": _tavern()
-		"house": _house()
+		"house": _manor() if Game.town.has_manor() else _house()
 		"inn": _inn()
 		"church": _church()
 		"guild": _guild()
@@ -129,6 +129,43 @@ func _house() -> void:
 	model("props/chest", Vector3(-4.2, 0, 1.2), Vector3(0, PI / 2, 0), 1.0)
 	_solid(Vector3(-4.2, 0.5, 1.2), Vector3(1.0, 1, 1.5))
 	things = {"bed": Vector3(-2.0, 0, -1.9), "chest": Vector3(-3.0, 0, 1.2)}
+
+
+## The house once it is a manor: a hall with a long table, and his bed at the end of it.
+func _manor() -> void:
+	_shell(Vector2(14, 10), paint(2, Color("b09a74")), _wood)
+	if Game.laura_up:
+		_place(Vector3(1.0, 0, -3.1), 0.3) # Laura, by the hearth
+	var bed := Vector3(-5.2, 0, -3.2)
+	if Game.laura_home and not Game.laura_up:
+		_bed(bed, Color.TRANSPARENT)
+		var laura := Sleeper.new(Townsfolk.model_of("laura"), ["Skirt", "Shawl"])
+		laura.position = bed
+		add_child(laura)
+	else:
+		_bed(bed, Color("7c2f35"))
+	_hearth(Vector3(2.6, 0, -4.55))
+	_rug(Vector3(-3.6, 0, -1.0), Vector2(3.0, 2.0), Color("34506b"))
+	_rug(Vector3(2.4, 0, 0.7), Vector2(6.4, 3.8), Color("6b3038"))
+	_table(Vector3(2.4, 0, 0.6), Vector2(4.6, 1.4))
+	for x: float in [0.9, 2.4, 3.9]:
+		_stool(Vector3(x, 0, -0.6))
+		_stool(Vector3(x, 0, 1.8))
+	for x: float in [1.4, 3.4]:
+		_candle(Vector3(x, 1.0, 0.6))
+	_mug(Vector3(0.7, 1.0, 0.9))
+	_mug(Vector3(2.5, 1.0, 0.2))
+	# Banners on the back wall, on either side of the hearth.
+	for x: float in [-1.6, 0.0, 5.2]:
+		box(Vector3(x, 1.5, -4.86), Vector3(0.85, 1.9, 0.05), cloth(Color("4c5a34")))
+		box(Vector3(x, 3.4, -4.84), Vector3(1.05, 0.09, 0.1), _dark)
+		box(Vector3(x, 2.2, -4.82), Vector3(0.34, 0.34, 0.04), _brass, false, 0.0, PI / 4)
+	box(Vector3(6.3, 0, -1.4), Vector3(0.9, 2.2, 2.2), _dark, true) # A cupboard
+	_barrel(Vector3(6.0, 0, 3.8))
+	model("props/chest", Vector3(-6.2, 0, 1.2), Vector3(0, PI / 2, 0), 1.0)
+	_solid(Vector3(-6.2, 0.5, 1.2), Vector3(1.0, 1, 1.5))
+	_lantern(Vector3(-3.0, 3.0, 0.5))
+	things = {"bed": bed + Vector3(1.4, 0, 0.5), "chest": Vector3(-5.0, 0, 1.2)}
 
 
 func _cottage() -> void:

@@ -53,6 +53,9 @@ Laura sleeps in the hero's bed at first. Once `Game.laura_up` is set, she stands
 With the hoard won, an open inn and a boss in the dungeon, a lord comes the next time the hero wakes. After his visit the
 adventurers guild can be built.
 
+Act 2 opens when he comes home from beating the Hollow King in his own dungeon: a title page, then "The Drums Below". From
+then on his house can be raised to a manor (75 hitpoints instead of 25), and with that the cottage, tavern and blacksmith to level 6.
+
 Each night the dream first says what is new for the dungeon: monsters, bosses, and items that can now turn up in its chests.
 In the morning the town tells who has moved in, what the builders have finished, and what the store and the bank did.
 
@@ -104,6 +107,11 @@ building a level, and it stays open meanwhile:
 | 1 | an apprentice | 3 minor healing potions | once |
 | 2 | and a journeyman | 3 minor, 1 major | 3 times, shields twice |
 | 3 | an apprentice and a master | 8 minor, 4 major, 3 mana | 5 times, shields 3 times |
+| 4 | and 2 more villagers | 8 minor, 6 major, 5 mana | 6 times, shields 4 times |
+| 5 | a journeyman and a master | 8 minor, 9 major, 7 mana | 7 times, shields 5 times |
+| 6 | two masters, and 2 more villagers | 10 minor, 12 major, 10 mana | 8 times, shields 6 times |
+
+Levels 4 to 6 need a manor, which is what the house becomes at its second level.
 
 Every open building can be entered (E at its door). The blacksmith upgrades weapons, shields and armor, and buys them.
 The tavern has adventurers to meet, each with a story told a part a day, or sooner over a drink. You can sleep in your
@@ -157,8 +165,8 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
   on fire, and `scripts/burning_town.gd` has its rules.
 - `scripts/valley.gd`: the quests, when each opens, and what it unlocks and pays. `scripts/quest_map.gd` has the maps of the mines and the
   hoard, drawn as text, `scripts/quest_view.gd` their looks and `scripts/quest_level.gd` the rules all quests share.
-- `assets/intro`, `assets/burning_town`, `assets/rescue`, `assets/lord`, `assets/edric` and `assets/gold` hold the comics that open the game, lead to the
-  burning town, follow Cinderbone's fall, bring the lord, bring Edric and tell of the stolen gold. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
+- `assets/intro`, `assets/burning_town`, `assets/rescue`, `assets/lord`, `assets/edric`, `assets/gold`, `assets/act_2` and `assets/drums` hold the comics that open the game, lead to the
+  burning town, follow Cinderbone's fall, bring the lord, bring Edric, tell of the stolen gold and open the second act. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
 - `scripts/town_layout.gd`: the town's size, buildings, decorations, their prices and the road price. Each building's `work` is how
   long it takes to build, and `levels` is what it can be raised to. `scripts/townsfolk.gd` has how much each builder does a day.
 - `scripts/potions.gd`: what each potion costs and does.
