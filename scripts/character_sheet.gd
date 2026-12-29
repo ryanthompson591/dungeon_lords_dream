@@ -111,7 +111,7 @@ func refresh() -> void:
 	lines.append("%s: %d" % [Game.REVERIE, Game.reverie])
 	lines.append("%s a night: %d" % [Game.REVERIE, Game.NIGHTLY_REVERIE])
 	lines.append("Monsters slain: %d" % Game.slain)
-	lines.append("Bosses beaten: %d of 3" % Game.bosses_beaten.size())
+	lines.append("Bosses beaten: %d of %d" % [Game.bosses_beaten.size(), DungeonLayout.MONSTERS.keys().filter(DungeonLayout.is_boss).size()])
 	lines.append("Deaths: %d" % Game.deaths)
 	_stats.text = "\n".join(lines)
 	var slots := Items.SLOTS.keys()
