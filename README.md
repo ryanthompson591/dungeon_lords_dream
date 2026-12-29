@@ -73,6 +73,8 @@ Laura sleeps in the hero's bed at first. Once `Game.laura_up` is set, she stands
 With the hoard won, an open inn and a boss in the dungeon, a lord comes the next time the hero wakes. After his visit the
 adventurers guild can be built, and his raiders camp across the river. Until they are beaten, crossing the town's bridge
 starts the raid. Ser Osric fights beside the hero there whatever his level, and joins the guild when their captain falls.
+The captain whirls after the hero with his sword out and is dizzy afterwards, leaps at him (get off the mark), cuts three times
+running, and calls men out of the tents. Below half health he whirls for longer and leaps twice. See `scripts/raid_captain.gd`.
 
 Act 2 opens when he comes home from beating the Hollow King in his own dungeon: a title page, then "The Drums Below". From
 then on his house can be raised to a manor (75 hitpoints instead of 25), and with that the cottage, tavern and blacksmith to level 6.

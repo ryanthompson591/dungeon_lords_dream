@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/boss.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/orc_chief.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/characters/monster_orc.glb" id="2"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]
@@ -22,8 +22,8 @@ attack_range = 3.8
 attack_half_angle = 85.0
 windup_time = 0.75
 recover_time = 0.9
-specials = Array[String](["charge", "summon"])
-special_every = 3.8
+specials = Array[String](["axes", "hook", "summon"])
+special_every = 3.2
 tint = Color(1.35, 0.85, 0.75, 1)
 helper = "orc"
 helper_health = 0.35

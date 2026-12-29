@@ -12,8 +12,23 @@ const MOVES := {
 	"ring": {"windup": 0.9, "nearest": 0.0, "furthest": 8.0, "anim": "Spellcast_Shoot"},
 	"blink": {"windup": 0.35, "nearest": 0.0, "furthest": 5.0, "anim": "Spellcast_Shoot"},
 	"eruption": {"windup": 0.7, "nearest": 0.0, "furthest": 14.0, "anim": "Spellcast_Shoot"},
-	"leap": {"windup": 0.5, "nearest": 3.5, "furthest": 12.0, "anim": "2H_Melee_Attack_Chop"},
+	# Only the raid captain knows these. See raid_captain.gd.
+	"whirl": {"windup": 0.9, "nearest": 0.0, "furthest": 8.0, "anim": "2H_Melee_Attack_Slice"},
+	"leap": {"windup": 0.6, "nearest": 3.5, "furthest": 12.0, "anim": "Jump_Start"},
+	"cuts": {"windup": 0.6, "nearest": 0.0, "furthest": 4.0, "anim": "2H_Melee_Attack_Slice"},
+	# The bosses below ground have their own as well. See brute.gd and the scripts that extend it.
+	"bowl": {"windup": 0.6, "nearest": 3.0, "furthest": 14.0, "anim": "1H_Melee_Attack_Chop"},
+	"feast": {"windup": 0.4, "nearest": 2.5, "furthest": 16.0, "anim": "Taunt"},
+	"burp": {"windup": 0.8, "nearest": 0.0, "furthest": 5.5, "anim": "Taunt"},
+	"bounce": {"windup": 0.7, "nearest": 2.5, "furthest": 13.0, "anim": "Taunt"},
+	"axes": {"windup": 0.6, "nearest": 2.5, "furthest": 11.0, "anim": "1H_Melee_Attack_Slice_Diagonal"},
+	"hook": {"windup": 0.75, "nearest": 4.0, "furthest": 11.0, "anim": "1H_Melee_Attack_Stab"},
+	"volley": {"windup": 0.7, "nearest": 0.0, "furthest": 14.0, "anim": "Cheer"},
+	"cross": {"windup": 0.6, "nearest": 0.0, "furthest": 9.0, "anim": "2H_Melee_Attack_Chop"},
+	"guard": {"windup": 0.25, "nearest": 0.0, "furthest": 5.0, "anim": "Blocking"},
 	"quake": {"windup": 0.9, "nearest": 0.0, "furthest": 9.0, "anim": "2H_Melee_Attack_Chop"},
+	"sweep": {"windup": 1.1, "nearest": 0.0, "furthest": 7.0, "anim": "2H_Melee_Attack_Spin"},
+	"boulders": {"windup": 0.7, "nearest": 4.0, "furthest": 16.0, "anim": "2H_Melee_Attack_Slice"},
 }
 const CHARGE_LENGTH := 13.0
 const CHARGE_SPEED := 17.0
@@ -22,28 +37,17 @@ const FAN_SPREAD := 0.24 # Radians between bolts.
 const RING_BOLTS := 14
 const HELPERS := 2
 const ERUPTIONS := 5
-const LEAP_TIME := 0.8 # In the air. The floor reddens where it will come down.
-const LEAP_HEIGHT := 3.2
-const LEAP_REACH := 2.7
-const QUAKE_RINGS := 3
-const QUAKE_STEP := 2.7 # Metres from one ring to the next.
-const REGROWS_AFTER := 4.0 # Seconds without a blow.
 
 @export var specials: Array[String] = []
 @export var special_every := 4.0
 @export var helper := "skeleton" ## Whom it calls.
 @export var helper_health := 1.0 ## The share of their usual health they come with.
 
-@export var regrows := 0.0 ## The share of its health that comes back each second while nobody hits it.
-
 var full_health := 1
 var helpers: Array[Monster] = []
 
 var _move := "" # The special being used, or "" for an ordinary attack.
 var _wait := 1.5 # Until the next special.
-var _leap_to := Vector3.ZERO
-var _unhurt := 0.0 # Seconds since the last blow.
-var _regrown := 0.0 # Part of a hitpoint.
 var _charge_left := 0.0
 var _charge_hit := false
 var _usual_warning: Mesh
@@ -58,17 +62,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not state in [State.DORMANT, State.RISING]:
 		_wait -= delta
-		_regrow(delta)
 	super(delta)
-
-
-func _regrow(delta: float) -> void:
-	_unhurt += delta
-	if regrows <= 0.0 or _unhurt < REGROWS_AFTER or health >= full_health or state == State.DEAD:
-		return
-	_regrown += regrows * full_health * delta
-	health = mini(health + int(_regrown), full_health)
-	_regrown -= int(_regrown)
 
 
 func wake() -> void:
@@ -78,7 +72,6 @@ func wake() -> void:
 
 func take_hit(from: Vector3, amount: int, _push_by: float) -> void:
 	# Too heavy to shove around, and it finishes what it started.
-	_unhurt = 0.0
 	var before := state
 	var time_left := _timer
 	super(from, amount, 0.0)
@@ -176,59 +169,10 @@ func _strike(hero: Hero) -> void:
 			_blink()
 		"eruption":
 			_erupt(hero)
-		"leap":
-			state = State.SPECIAL
-			_timer = LEAP_TIME
-			_leap_to = Hero._flat(hero.global_position)
-			var e := Eruption.new()
-			e.damage = damage
-			e.delay = LEAP_TIME
-			e.radius = LEAP_REACH
-			e.position = _leap_to
-			get_parent().add_child(e)
-			_anim.play("Jump_Idle", 0.1)
-		"quake":
-			_quake()
-
-
-func _special(hero: Hero, delta: float) -> Vector3:
-	return _fly() if _move == "leap" else _run_down(hero, delta)
-
-
-## Leaping: comes down where the hero was, just short of it so that it doesn't land on his head.
-func _fly() -> Vector3:
-	_model.position.y = sin(clampf(_timer / LEAP_TIME, 0.0, 1.0) * PI) * LEAP_HEIGHT
-	if _timer <= 0.0:
-		_model.position.y = 0.0
-		state = State.RECOVER
-		_timer = recover_time * 1.5
-		_anim.play("Idle_Combat", 0.2)
-		get_tree().call_group("camera", "shake", 0.45)
-		return Vector3.ZERO
-	var gap := Hero._flat(_leap_to - global_position)
-	return gap.limit_length(maxf(gap.length() - 1.2, 0.0)) / maxf(_timer, 0.05)
-
-
-## The floor bursts in rings, one after another. Between two bursts there is time to roll inward.
-func _quake() -> void:
-	Sfx.play_at("slam", global_position)
-	get_tree().call_group("camera", "shake", 0.5)
-	for ring in range(1, QUAKE_RINGS + 1):
-		var count := ring * 6
-		for i in count:
-			var at := Hero._flat(global_position) + Vector3(ring * QUAKE_STEP, 0, 0).rotated(Vector3.UP, TAU * i / count)
-			if not get_parent().layout.is_floor(DungeonView.tile_at(at)):
-				continue
-			var e := Eruption.new()
-			e.damage = damage
-			e.delay = 0.1 + ring * 0.42
-			e.quiet = i > 0
-			e.position = at
-			get_parent().add_child(e)
 
 
 ## Charging: runs straight on until it hits a wall or runs out of breath.
-func _run_down(hero: Hero, delta: float) -> Vector3:
+func _special(hero: Hero, delta: float) -> Vector3:
 	_charge_left -= delta
 	if _charge_left <= 0.0 or is_on_wall():
 		state = State.RECOVER

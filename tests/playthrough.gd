@@ -1802,6 +1802,27 @@ func _raid() -> void:
 	osric.take_hit(Vector3.ZERO, 9999)
 	var boss: Boss = get_tree().get_nodes_in_group("enemies").filter(func(m): return m is Boss)[0]
 	boss.wake()
+	raid.hero.guard_used = 99
+	raid.hero.blessed = false
+	raid.hero.position = boss.position + Vector3(0, 0, 5)
+	await _seconds(0.6)
+	for special: String in ["whirl", "leap", "cuts"]:
+		raid.hero._invincible = 0.0
+		raid.hero.hitpoints = 9999
+		boss._begin(special)
+		while boss.state in [Monster.State.WINDUP, Monster.State.SPECIAL]:
+			await _frames(1)
+		_expect(boss.state == Monster.State.RECOVER and raid.hero.hitpoints < 9999 and boss._model.position.y == 0.0, "his %s hurts whoever stands still (%d), and leaves him open for %.1f s" % [special, 9999 - raid.hero.hitpoints, boss._timer])
+		await _frames(2)
+	raid.hero.position = boss.position + Vector3(0, 0, 4)
+	boss._begin("leap")
+	while boss.state == Monster.State.WINDUP:
+		await _frames(1)
+	raid.hero.hitpoints = 9999
+	raid.hero.position += Vector3(0, 0, 4)
+	while boss.state == Monster.State.SPECIAL:
+		await _frames(1)
+	_expect(raid.hero.hitpoints == 9999, "stepping off the mark gets him clear of the leap")
 	raid._on_boss_called(boss, 2)
 	_expect(boss.helpers.size() == 2 and boss.helpers.all(func(m): return m.kind == "raider" and raid.layout.is_floor(DungeonView.tile_at(m.position))), "the captain calls his men out of the tents")
 	var money := Game.money
@@ -1840,7 +1861,7 @@ func _raid_fights() -> void:
 		var left := 0
 		var down := 0
 		var time := 0.0
-		var rounds := 5
+		var rounds := int(OS.get_environment("ROUNDS")) if OS.has_environment("ROUNDS") else 5
 		for i in rounds:
 			while Game.is_changing():
 				await _frames(1)
@@ -1919,6 +1940,7 @@ func _turnip() -> void:
 	await _seconds(3.0)
 	var now := get_tree().get_nodes_in_group("enemies")
 	_expect(now.size() > count and now.filter(func(m): return m.kind == "goblin").size() > kinds.count("goblin"), "he calls goblins to his side")
+	await _try_moves(hall, lord)
 	var traps: int = Game.goblin_wins
 	var money := Game.money
 	await _slay_boss("Town")
@@ -1937,6 +1959,75 @@ func _turnip() -> void:
 		_expect(lost.is_empty(), "and everything there can be reached %s" % [lost])
 		Game.go_outside()
 		await _scene("Town")
+
+
+## Has a boss of the goblin levels do each of its moves with the hero standing in the way, which must hurt him, and then once
+## more against what beats it.
+func _try_moves(level: Node, boss: Boss) -> void:
+	var hero: Hero = level.hero
+	boss.health = roundi(boss.full_health * 0.6)
+	for move: String in boss.specials:
+		if move in ["summon", "guard", "feast"]:
+			continue
+		for m: Monster in get_tree().get_nodes_in_group("enemies"):
+			if m != boss:
+				m.free()
+		await _seconds(1.5)
+		var near := 1.5 if move == "burp" else 4.6
+		_square_up(level, boss, near)
+		var before: int = hero.hitpoints
+		boss._begin(move)
+		for i in 330:
+			await get_tree().physics_frame
+			if hero.hitpoints < before:
+				break
+		_expect(hero.hitpoints < before, "%s: %s hurts whoever stands in the way" % [boss.kind, move])
+		for i in 600:
+			if boss.state == Monster.State.CHASE:
+				break
+			await get_tree().physics_frame
+		_expect(boss.state != Monster.State.SPECIAL and absf(boss._model.position.y) < 0.01, "and it comes to an end")
+	await _seconds(1.5)
+	if boss is GoblinLord:
+		_square_up(level, boss, 5.0)
+		boss._begin("feast")
+		await _seconds(1.5)
+		_expect(boss.health > boss.full_health * 0.6, "he heals while he eats")
+		boss.take_hit(hero.position, roundi(boss.full_health * 0.06), 1.0)
+		_expect(boss.state == Monster.State.RECOVER and boss._timer > 2.0, "and chokes when he is hit hard")
+	elif boss is CavernTroll:
+		_square_up(level, boss, 1.9)
+		var before: int = hero.hitpoints
+		boss._begin("sweep")
+		await _seconds(1.25)
+		_expect(hero.hitpoints == before, "right beside the troll the sweep misses")
+	elif boss is OrcGeneral:
+		_square_up(level, boss, 2.5)
+		boss._begin("guard")
+		await _until(func(): return boss.state == Monster.State.SPECIAL)
+		var health: int = boss.health
+		boss.take_hit(boss.position + boss._facing, 100, 1.0)
+		_expect(boss.health == health and boss.state == Monster.State.WINDUP, "he turns a blow from the front, and answers it")
+		await _seconds(2.5)
+		_square_up(level, boss, 2.5)
+		boss._begin("guard")
+		await _until(func(): return boss.state == Monster.State.SPECIAL)
+		boss.take_hit(boss.position - boss._facing, 100, 1.0)
+		_expect(boss.health == health - 100 and boss.state == Monster.State.RECOVER, "one from behind breaks his guard")
+
+
+func _square_up(level: Node, boss: Boss, apart: float) -> void:
+	boss.state = Monster.State.CHASE
+	boss._wait = 99.0
+	boss.position = DungeonView.tile_center(DungeonView.tile_at(boss.position)) if not level.layout.is_floor(DungeonView.tile_at(boss.position)) else boss.position
+	var out := Vector3(0, 0, apart)
+	if not level.layout.is_floor(DungeonView.tile_at(boss.position + out)):
+		out = -out
+	level.hero.position = boss.position + out
+	level.hero._invincible = 0.0
+	level.hero.guard_used = 99
+	level.hero.state = Hero.State.MOVE
+	boss._facing = out.normalized()
 
 
 ## The three goblin levels after the Goblin Lord's, each opened by a story and won in turn.
@@ -1980,17 +2071,8 @@ func _goblin_levels() -> void:
 		level.hero.position = boss.position + Vector3(0, 0, 5)
 		boss.wake()
 		await _seconds(0.6)
-		for move: String in boss.specials:
-			var from := boss.position
-			var hurt: int = level.hero.hitpoints
-			boss._begin(move)
-			await _seconds(3.2)
-			if move == "leap":
-				_expect(boss.position.distance_to(from) > 1.0 or level.hero.hitpoints < hurt, "%s leaps at him" % q[2])
-				_expect(absf(boss._model.position.y) < 0.01 or boss._move == "leap", "and comes down again")
-			elif move == "quake":
-				_expect(level.hero.hitpoints < hurt, "the floor bursts around it")
-		if boss.regrows > 0:
+		await _try_moves(level, boss)
+		if boss is CavernTroll:
 			boss.health = boss.full_health / 2
 			boss.set_physics_process(false)
 			boss._unhurt = 0.0
@@ -2973,6 +3055,18 @@ func _spots(e: Monster) -> bool:
 	return _spotted[e]
 
 
+## Which way to walk out of the raid captain's whirlwind, or off the spot he is leaping at. Zero if there is no need.
+func _way_clear_of_captain(hero: Hero) -> Vector3:
+	for e: Monster in get_tree().get_nodes_in_group("enemies"):
+		if not e is RaidCaptain or not (e.state == Monster.State.SPECIAL or e.state == Monster.State.WINDUP and e._move == "whirl"):
+			continue
+		var leaping: bool = e._move == "leap"
+		var away := Hero._flat(hero.position - (e._to if leaping else e.position))
+		if away.length() < (RaidCaptain.LEAP_REACH + 0.3 if leaping else RaidCaptain.WHIRL_REACH + 1.2):
+			return away.normalized() if away.length() > 0.1 else Vector3.BACK
+	return Vector3.ZERO
+
+
 func _fight(careful: bool) -> void:
 	var hero: Hero = get_tree().current_scene.hero
 	var frames := 0
@@ -2991,7 +3085,10 @@ func _fight(careful: bool) -> void:
 			break
 		var gap := Hero._flat(foe.position - hero.position)
 		var weapon_reach: float = Game.item("weapon").reach
-		if careful and threat != null:
+		var clear := _way_clear_of_captain(hero) if careful else Vector3.ZERO
+		if clear != Vector3.ZERO:
+			_steer(clear)
+		elif careful and threat != null:
 			var away := Hero._flat(hero.position - threat.position)
 			_steer(away.rotated(Vector3.UP, PI / 2) if threat.bolt_range > 0 else away)
 			if threat._timer < 0.12 or threat.bolt_range <= 0:

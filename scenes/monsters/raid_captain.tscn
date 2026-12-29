@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/boss.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/raid_captain.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/characters/monster_raid_captain.glb" id="2"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]
@@ -24,8 +24,8 @@ attack_half_angle = 85.0
 windup_time = 0.7
 recover_time = 0.9
 attack_anim = "2H_Melee_Attack_Slice"
-specials = Array[String](["charge", "summon"])
-special_every = 5.0
+specials = Array[String](["whirl", "leap", "cuts", "summon"])
+special_every = 4.0
 
 [node name="Shape" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)

@@ -93,7 +93,7 @@ func _add_crop(at: Vector3) -> void:
 
 
 ## A ball with ribs, and a stalk on top.
-func _vegetable() -> Mesh:
+static func _vegetable() -> Mesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const AROUND := 20
