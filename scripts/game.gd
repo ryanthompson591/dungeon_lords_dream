@@ -57,6 +57,8 @@ var saw_fire := false # He has seen the cutscene that leads to the burning town.
 var beat_own_boss := false # He has beaten a boss in his own dungeon. The burning town's doesn't count.
 var met_edric := false # The cutscene after that has played.
 var heard_of_gold := false # He has seen the cutscene about the town's stolen gold.
+var lord_has_come: bool: # Lord Goldworth has been, and left his men across the river.
+	get: return town.lord_visited
 var quests_won: Array = [] # Quests of the valley he has won. See valley.gd.
 var unlocked: Array = [] # What he can dream of: monsters, bosses, chests and doors, in the order they came to him.
 var laura_home := false # He has carried Laura home from it. True once the cutscene after Cinderbone is over.
@@ -83,6 +85,7 @@ var announced: Array = [] # What the dream has told the player can be placed or 
 var inside := "" # The building the hero is in, or has just come out of.
 var from_cave := false # True when he has just walked out of the dungeon.
 var from_south := false # The same for the burning town.
+var from_bridge := false # And for the raid across the river.
 var hero_died := false # True when the hero was carried back to town.
 
 var sheet: CharacterSheet
@@ -462,10 +465,10 @@ func sacrifice_reverie(id: String) -> int:
 	return Items.SACRIFICES[id] + (SHRINE_REVERIE if town.knows("shrine") else 0)
 
 
-## What a beaten monster drops: a piece of its gear by chance, or "". A boss always drops one. A pack shares one chance.
+## What a beaten monster drops: a piece of its gear by chance, or "". A boss always drops one, if it has any. A pack shares one chance.
 func roll_drop(kind: String, rng: RandomNumberGenerator) -> String:
 	var it: Dictionary = DungeonLayout.MONSTERS[kind]
-	if not it.get("boss", false) and rng.randf() >= drop_chance / it.get("pack", 1):
+	if it.drops.is_empty() or not it.get("boss", false) and rng.randf() >= drop_chance / it.get("pack", 1):
 		return ""
 	return it.drops[rng.randi() % it.drops.size()]
 
@@ -550,6 +553,7 @@ func _reset() -> void:
 	inside = ""
 	from_cave = false
 	from_south = false
+	from_bridge = false
 	today = FRESH_DAY.duplicate(true)
 	_start_run()
 
@@ -590,6 +594,7 @@ func wake_up() -> void:
 	hero_died = false
 	from_cave = false
 	from_south = false
+	from_bridge = false
 	town_message = "Morning. The cave to the north is deeper than it was last night." + town_message
 	if edric_is_coming():
 		save_game() # Still as the end of the dream, as for the lord.
@@ -648,8 +653,8 @@ func lord_is_coming() -> bool:
 
 func see_off_lord() -> void:
 	town.lord_visited = true
-	unlock(Valley.AFTER_LORD)
 	laura_up = true
+	town_message += "\nTorches burn beyond the bridge. Lord Goldworth's men are waiting there: cross it when you are ready to fight."
 	_enter("town", "")
 
 
@@ -675,6 +680,7 @@ func take_stairs(tile: Vector2i, stairs: String, with_money: int) -> void:
 func return_with_money(amount: int) -> void:
 	from_cave = true
 	from_south = false
+	from_bridge = false
 	money += amount
 	hero_died = false
 	town_message = "You made it out with %s." % Money.text(amount) if amount > 0 else "You made it out, but with empty pockets."
@@ -688,6 +694,7 @@ func return_with_money(amount: int) -> void:
 func die_in_dungeon(lost: int) -> void:
 	from_cave = false
 	from_south = false
+	from_bridge = false
 	today.fell = true
 	hero_died = true
 	deaths += 1
@@ -761,8 +768,8 @@ func _recall_unlocked(data: Dictionary) -> void:
 	if data.get("laura_home", false):
 		quests_won.append("burning_town")
 		unlock(Valley.QUESTS.burning_town.unlocks)
-	if data.get("town", {}).get("lord_visited", false):
-		unlock(Valley.AFTER_LORD)
+	if data.get("town", {}).get("lord_visited", false): # It once took no more than his visit.
+		unlock(Valley.QUESTS.raid.unlocks)
 	var known: Array = data.get("absorbed", []) + data.get("bosses_beaten", []).filter(func(kind: String): return kind != "cinderbone")
 	if int(data.version) >= 3: # Before that, dungeons were made of rooms.
 		known += data.dungeon.things.map(func(thing: Array): return thing[2])
@@ -770,6 +777,7 @@ func _recall_unlocked(data: Dictionary) -> void:
 
 
 # --- The valley --------------------------------------------------------------
+
 
 ## The way there is known once he has seen the town burning.
 func valley_is_open() -> bool:
@@ -782,10 +790,15 @@ func go_to_valley(quest: String) -> void:
 		return
 	_start_run()
 	save_game()
-	change_scene(Valley.QUESTS[quest].scene)
+	change_scene(Valley.QUESTS[quest].scene, "They came at nightfall." if quest == "raid" else "")
 
 
-## Brings him home with whatever it pays. From now on he can dream its boss, and those who served it.
+## Whether Lord Goldworth's men still hold the far end of the bridge.
+func raid_is_on() -> bool:
+	return "raid" in Valley.open_quests()
+
+
+## Brings him home with whatever it pays. From now on he can dream what it unlocks.
 func win_quest(id: String) -> void:
 	var quest: Dictionary = Valley.QUESTS[id]
 	if not id in quests_won:
@@ -794,16 +807,20 @@ func win_quest(id: String) -> void:
 		money += quest.get("pays", 0)
 		ore += quest.get("ore", 0)
 		if quest.has("pays"):
-			town_message = "The town has its gold back, and your share is %s." % Money.text(quest.pays)
+			town_message = quest.thanks % Money.text(quest.pays)
 		if quest.has("ore"):
 			town_message = "You bring %d iron ore home for the blacksmith." % quest.ore
-	return_from_valley()
+		if quest.has("joins"):
+			Allies.welcome(quest.joins)
+			town_message += "\n%s has joined the adventurers guild%s." % [Adventurers.ALL[quest.joins].name, " and comes with you" if quest.joins in company else ""]
+	return_from_valley(false, id)
 
 
 ## He comes back as fit as he went, and can try again as often as he likes.
-func return_from_valley(beaten_back := false) -> void:
+func return_from_valley(beaten_back := false, quest := "") -> void:
 	from_cave = false
-	from_south = true
+	from_south = quest != "raid"
+	from_bridge = quest == "raid"
 	hero_died = false
 	if beaten_back:
 		town_message = "You were beaten back. Try again when you are ready."
@@ -853,6 +870,7 @@ func go_inside(building: String) -> void:
 	inside = building
 	from_cave = false
 	from_south = false
+	from_bridge = false
 	hero_died = false # He is up and about, so he shouldn't wake sore by the fire again.
 	save_game()
 	change_scene("res://scenes/interior.tscn")
@@ -1046,7 +1064,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var scene := get_tree().current_scene
 	var page := "Skills" if event.is_action_pressed("skills") else ("Gear" if event.is_action_pressed("sheet") else "")
-	if page != "" and scene != null and scene.name in ["Crawl", "BurningTown", "Town", "Interior"] and not get_tree().paused:
+	if page != "" and scene != null and scene.name in ["Crawl", "BurningTown", "Raid", "Town", "Interior"] and not get_tree().paused:
 		sheet.open(page)
 		get_viewport().set_input_as_handled()
 		return

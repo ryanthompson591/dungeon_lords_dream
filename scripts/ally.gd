@@ -1,6 +1,7 @@
 class_name Ally
 extends CharacterBody3D
-## An adventurer who follows the hero, keeps out of the way and helps: heals him, or shoots at what he fights.
+## An adventurer who follows the hero, keeps out of the way and helps: heals him, or shoots at what he fights. A knight
+## goes to meet it with his sword instead.
 ## They never start a fight. Monsters hunt only the hero, but whatever they hit on the way hurts allies too.
 ## Their numbers are in allies.gd.
 
@@ -20,9 +21,12 @@ const SHOT_SPEED := {"ranger": 24.0, "mage": 14.0}
 const FIRE_SPREADS := 2.0
 const FROST_EVERY := 3 # Every third spell is frost, which does half the damage.
 const FROST_SECONDS := 2.5
+const SWEEP := 75.0 # Degrees to either side that a knight's blow reaches.
+const BASH_EVERY := 3 # Every third blow of his comes with the shield, and makes them stagger.
+const BASH_PUSH := 6.0
 const COLORS := {"healer": Color("8dffb0"), "ranger": Color("d8c08a"), "mage": Color("ff9a4a")}
 const FROST := Color("8fdcff")
-const MOVES := {"healer": "hero/Spellcast_Raise", "ranger": "hero/2H_Ranged_Shoot", "mage": "hero/Spellcast_Shoot"}
+const MOVES := {"healer": "hero/Spellcast_Raise", "ranger": "hero/2H_Ranged_Shoot", "mage": "hero/Spellcast_Shoot", "knight": "hero/1H_Melee_Attack_Slice_Diagonal"}
 
 var id := ""
 var calling := ""
@@ -75,6 +79,11 @@ func _ready() -> void:
 	_anim.play("hero/Idle")
 	_hand.bone_name = "handslot.l" if calling == "ranger" else "handslot.r"
 	_model.find_child("Skeleton3D", true, false).add_child(_hand)
+	if Allies.calling(id).has("shield"):
+		var arm := BoneAttachment3D.new()
+		arm.bone_name = "handslot.l"
+		_model.find_child("Skeleton3D", true, false).add_child(arm)
+		HeroGear.hold(arm, Allies.calling(id).shield)
 	_take_up_weapon()
 	Game.gear_changed.connect(_on_gear_changed)
 
@@ -84,7 +93,8 @@ func is_down() -> bool:
 
 
 func _take_up_weapon() -> void:
-	HeroGear.hold(_hand, Allies.calling(id).model, Allies.item(id, "weapon").get("shade", Color.WHITE))
+	var weapon := Allies.item(id, "weapon")
+	HeroGear.hold(_hand, weapon.get("model", Allies.calling(id).model), weapon.get("shade", Color.WHITE))
 
 
 ## He may hand them something at any time.
@@ -137,6 +147,8 @@ func _choose_step(delta: float) -> Vector3:
 	var hero := _company.hero
 	var away := Hero._flat(hero.global_position - global_position).length()
 	var threat := _closest_foe()
+	if calling == "knight" and threat != null and Hero._flat(hero.global_position - threat.global_position).length() < STAYS_WITHIN:
+		return _close_in(threat)
 	if threat != null and away < STAYS_WITHIN * 1.5:
 		var from := Hero._flat(global_position - threat.global_position)
 		if from.length() < TOO_CLOSE:
@@ -168,6 +180,22 @@ func _choose_step(delta: float) -> Vector3:
 	var pace := HURRY if gap > 3.0 or hero.is_running() else WALK
 	_anim.play("hero/Running_A", 0.15, pace / WALK * 1.15)
 	return _facing * minf(pace, gap * 6.0)
+
+
+## A knight walks up to whatever is nearest and stands there.
+func _close_in(foe: Monster) -> Vector3:
+	_stuck = 0.0
+	_face(foe.global_position)
+	var gap := Hero._flat(foe.global_position - global_position).length()
+	if gap < Allies.calling(id).reach * 0.8 and _can_see(foe):
+		_anim.play("hero/Idle", 0.2)
+		return Vector3.ZERO
+	# The paths all lead to the hero, so round a corner he goes back to him first.
+	var way := Hero._flat(DungeonView.way_to(self, foe.global_position, _company.paths) - global_position)
+	if way.length() > 0.05:
+		_facing = way.normalized()
+	_anim.play("hero/Running_A", 0.15, 1.15)
+	return _facing * WALK
 
 
 ## Steps aside for the hero and each other, as they don't bump into anyone.
@@ -257,6 +285,8 @@ func _patient() -> Node3D:
 func _act() -> void:
 	if calling == "healer":
 		_heal(_patient())
+	elif calling == "knight":
+		_swing()
 	elif is_instance_valid(_target) and _target.state != Monster.State.DEAD:
 		_shoot()
 
@@ -271,6 +301,22 @@ func _heal(who: Node3D) -> void:
 	Sfx.play_at("spell_mend", who.global_position, -14.0)
 	Fx.float_text(get_parent(), who.global_position + Vector3.UP * 2.2, "+%d" % amount, COLORS.healer, 0.75)
 	Fx.burst(get_parent(), who.global_position + Vector3.UP, COLORS.healer, 10, 3.0, 0.09)
+
+
+## Hits everything in front of him that is awake.
+func _swing() -> void:
+	_casts += 1
+	var bash := _casts % BASH_EVERY == 0
+	Sfx.play_at("block" if bash else "swing", global_position, -6.0)
+	for m: Monster in _company.foes.duplicate():
+		if not is_instance_valid(m) or m.state == Monster.State.DEAD:
+			continue
+		var gap := Hero._flat(m.global_position - global_position)
+		if gap.length() > Allies.calling(id).reach + 0.4 or _facing.angle_to(gap) > deg_to_rad(SWEEP) or not _can_see(m):
+			continue
+		var before := m.health
+		m.take_hit(global_position, maxi(roundi(Allies.power(id) * randf_range(0.85, 1.15)), 1), BASH_PUSH if bash else 0.0)
+		AllyShot.dealt += before - maxi(m.health, 0)
 
 
 func _shoot() -> void:
@@ -312,6 +358,17 @@ func take_hit(_from: Vector3, damage: int) -> void:
 		_anim.stop(true)
 		_anim.play("hero/Death_A", 0.1)
 		Fx.float_text(get_parent(), global_position + Vector3.UP * 2.9, "%s is down" % Adventurers.ALL[id].name, Color("ff9a8e"), 0.9)
+	changed.emit()
+
+
+## Back on their feet, when the fighting is over.
+func get_up() -> void:
+	hitpoints = 1
+	add_to_group("allies")
+	_acting = 2.0
+	_acted = true
+	_target = null
+	_anim.play("hero/Lie_StandUp", 0.2)
 	changed.emit()
 
 

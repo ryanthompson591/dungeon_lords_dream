@@ -61,7 +61,7 @@ func _add_old_drops() -> void:
 
 func _on_boss_beaten(boss: Boss) -> void:
 	super(boss)
-	_hud.say("%s falls!\nYou can place it in your dungeon now." % DungeonLayout.MONSTERS[boss.kind].name, AFTERMATH)
+	_hud.say(_victory(), AFTERMATH)
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
 		if m != boss:
 			m.process_mode = PROCESS_MODE_DISABLED # He has won, so nothing may spoil it.
@@ -71,6 +71,10 @@ func _on_boss_beaten(boss: Boss) -> void:
 		_ending = true
 		hero.lock()
 		_win()
+
+
+func _victory() -> String:
+	return "%s falls!\nYou can place it in your dungeon now." % DungeonLayout.MONSTERS[about.boss].name
 
 
 func _is_won() -> bool:
@@ -87,11 +91,11 @@ func _leave() -> void:
 	if _is_won():
 		_win()
 	else:
-		Game.return_from_valley()
+		Game.return_from_valley(false, quest)
 
 
 func _lose() -> void:
 	if _is_won():
 		_win()
 	else:
-		Game.return_from_valley(true)
+		Game.return_from_valley(true, quest)

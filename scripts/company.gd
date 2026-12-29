@@ -10,6 +10,7 @@ const FIRST_BEHIND := 1.9 # How far back along the trail the first one walks.
 const NEXT_BEHIND := 1.3
 const FIGHT_RANGE := 14.0 # A woken monster this close to the hero makes it a fight.
 
+var guests: Array[String] = [] # Those who fight here whether or not they are with him otherwise. They count toward no limit.
 var hero: Hero
 var allies: Array[Ally] = []
 var paths := {} # Tile -> next tile toward the hero, shared with the monsters.
@@ -23,8 +24,8 @@ func setup(leader: Hero, behind := Vector3.BACK) -> void:
 	hero = leader
 	for i in range(9, -1, -1):
 		_trail.append(hero.position + behind * i * TRAIL_STEP)
-	for id: String in Game.company:
-		if Allies.is_down(id):
+	for id: String in guests + Game.company.filter(func(who: String): return not who in guests):
+		if Allies.is_down(id) and not id in guests:
 			continue
 		var a := Ally.new()
 		a.setup(id, allies.size(), self)
@@ -55,10 +56,10 @@ func spot(place: int) -> Vector3:
 	return _trail[maxi(_trail.size() - 1 - back, 0)]
 
 
-## Everyone still standing learns from a kill as much as the hero does.
+## Everyone still standing learns from a kill as much as the hero does, once they are his to teach.
 func gain_xp(amount: int) -> void:
 	for a in allies:
-		if not a.is_down() and Allies.gain_xp(a.id, amount) > 0:
+		if not a.is_down() and Allies.is_recruited(a.id) and Allies.gain_xp(a.id, amount) > 0:
 			a.on_level_up()
 
 

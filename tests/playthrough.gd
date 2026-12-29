@@ -77,6 +77,8 @@ func _run(mode: String) -> void:
 		"burning": await _burning()
 		"news": await _news()
 		"lord": await _lord()
+		"raid": await _raid()
+		"raid_fights": await _raid_fights()
 		"edric": await _edric()
 		"valley": await _valley()
 		"valley_fights": await _valley_fights()
@@ -1647,12 +1649,157 @@ func _lord() -> void:
 	await _watch(10)
 	await _scene("Town")
 	var town = get_tree().current_scene
-	_expect(Game.town.unlocked.has("guild") and town._banner.visible and Game.is_unlocked("burster") and Game.is_unlocked("king"), "then the guild unlocks, with an announcement, and so do more monsters")
+	_expect(Game.town.unlocked.has("guild") and town._banner.visible and not Game.is_unlocked("burster") and "beyond the bridge" in town._hud._message.text, "then the guild unlocks, with an announcement, and raiders wait across the bridge")
 	_expect(Game.laura_up, "and Laura is up")
 	Game.continue_game()
 	await _scene("Town")
 	await _arrive_in_town()
 	_expect(Game.town.lord_visited, "and he comes only once")
+
+
+## Onto the bridge from one side, and off it at the other.
+func _cross(from: Vector3, to: Vector3) -> void:
+	get_tree().current_scene.hero.position = from
+	await _frames(3)
+	var hero: Hero = get_tree().current_scene.hero
+	for i in 600:
+		if Game.is_changing() or absf(hero.position.x - to.x) < 0.4:
+			break
+		_steer(Vector3(to.x - hero.position.x, 0, 0))
+		await get_tree().physics_frame
+	_steer(Vector3.ZERO)
+	await _frames(3)
+
+
+func _raid() -> void:
+	Game.start_from(4)
+	await _scene("Town")
+	var town = get_tree().current_scene
+	var near: Vector3 = town._bridge_foot() + Vector3(-1.5, 0.3, 0)
+	var far := near + Vector3(TownLand.bridge_rect().size.x + 4, 0, 0)
+	_expect(Valley.open_quests() == ["raid"] and not Game.is_unlocked("burster") and not Allies.is_recruited("osric"), "after the lord's visit there is a raid to win")
+	await _cross(far, near)
+	_expect(not Game.is_changing() and town.hero.position.x < near.x + 1, "coming back over the bridge is no trouble")
+	await _cross(near, near + Vector3(4, 0, 0))
+	await _cross(town.hero.position, near)
+	_expect(not Game.is_changing(), "nor is turning round on it")
+	town.hero.position = near
+	await _frames(3)
+	_expect("Cross the bridge" in town._hud._prompt.text, "the bridge says what lies beyond it")
+	await _cross(near, far)
+	_expect(Game.is_changing(), "crossing it starts the raid")
+	await _scene("Raid")
+	var raid = get_tree().current_scene
+	_expect(raid.layout.cut_off_tiles().is_empty() and raid.layout.cramped_bosses().is_empty(), "all of the far bank can be reached")
+	var osric: Ally = raid.company.allies[0]
+	_expect(raid.company.allies.size() == 1 and osric.id == "osric", "Ser Osric is there")
+	await _seconds(3.5)
+	_expect(get_tree().get_nodes_in_group("enemies").any(func(m): return m.state != Monster.State.DORMANT), "and the first raiders come at them")
+	raid.hero.hitpoints = 9999
+	AllyShot.dealt = 0
+	await _seconds(10.0)
+	_expect(AllyShot.dealt > 40, "he fights with his sword: %d damage in 10 seconds" % AllyShot.dealt)
+	raid.hero.guard_used = 99
+	raid.hero.blessed = false
+	raid.hero._invincible = 0.0
+	raid.hero.state = Hero.State.MOVE
+	raid.hero.take_hit(Vector3.ZERO, 999999)
+	await _scene("Town")
+	town = get_tree().current_scene
+	_expect("beaten back" in town._hud._message.text and Hero._flat(town.hero.position - near).length() < 2.0 and Game.raid_is_on(), "losing puts him back on the town's side, and the raiders stay")
+	_expect(Game.why_not_enter() == "" and not Allies.is_recruited("osric") and not Game.is_unlocked("burster"), "with nothing lost and nothing won")
+	await _cross(near, far)
+	await _scene("Raid")
+	await _walk(DungeonView.exit_point() + Vector3(0, 0, -1.6))
+	await _tap(KEY_E)
+	await _scene("Town")
+	town = get_tree().current_scene
+	_expect(Hero._flat(town.hero.position - near).length() < 2.0, "he can walk back over the bridge")
+	Game.go_to_valley("raid")
+	await _scene("Raid")
+	raid = get_tree().current_scene
+	raid.hero.max_hitpoints = 9999
+	raid.hero.hitpoints = 9999
+	osric = raid.company.allies[0]
+	osric.take_hit(Vector3.ZERO, 9999)
+	var boss: Boss = get_tree().get_nodes_in_group("enemies").filter(func(m): return m is Boss)[0]
+	boss.wake()
+	raid._on_boss_called(boss, 2)
+	_expect(boss.helpers.size() == 2 and boss.helpers.all(func(m): return m.kind == "raider" and raid.layout.is_floor(DungeonView.tile_at(m.position))), "the captain calls his men out of the tents")
+	var money := Game.money
+	boss.take_hit(raid.hero.position, 99999, 1.0)
+	await _seconds(0.5)
+	_expect(not osric.is_down(), "Osric is on his feet again when it is over")
+	await _scene("Town")
+	town = get_tree().current_scene
+	_expect(["burster", "gravecaller", "archmage", "king"].all(Game.is_unlocked) and not Game.is_unlocked("raid_captain") and Game.money == money + Money.GOLD, "winning brings what the lord's visit used to, and gold")
+	_expect(Allies.is_recruited("osric") and Game.company == ["osric"] and "Ser Osric Vane has joined" in town._hud._message.text, "and Ser Osric joins the guild")
+	_expect(Game.load_game() and Allies.is_recruited("osric") and Game.quests_won.has("raid"), "and it is saved")
+	await _cross(near, far)
+	await _seconds(1.0)
+	_expect(get_tree().current_scene == town and town.hero.position.x > near.x + 10, "from then on the bridge is only a bridge")
+	Game.go_inside("guild")
+	await _scene("Interior")
+	var inside = get_tree().current_scene
+	inside.hero.position = inside.room.things.roster
+	await _frames(2)
+	await _tap(KEY_E)
+	_expect(inside._guild.find_child("card_osric", true, false) != null, "the guild lists him")
+	await _tap(KEY_ESCAPE)
+	Game.enter_dungeon()
+	await _scene("Crawl")
+	_expect(get_tree().current_scene.company.allies.map(func(a: Ally): return a.id) == ["osric"], "and he comes along to the dungeon")
+
+
+## How far heroes who dodge get: [level, weapon, armor, shield, Osric fights].
+func _raid_fights() -> void:
+	var only := OS.get_cmdline_user_args().slice(1)
+	for who: Array in [[9, "axe", "chain", "knight_shield", true], [10, "axe", "chain", "knight_shield", true], [10, "axe", "chain", "knight_shield", false], [14, "greataxe", "plate", "", true]]:
+		if not only.is_empty() and not "%d%s" % [who[0], "" if who[4] else "alone"] in only:
+			continue
+		var wins := 0
+		var met := 0
+		var left := 0
+		var down := 0
+		var time := 0.0
+		var rounds := 5
+		for i in rounds:
+			while Game.is_changing():
+				await _frames(1)
+			Game._reset()
+			Game.level = who[0]
+			Game.pack.add("potion", 3)
+			Game.town.lord_visited = true
+			Game.town.build("house", TownLayout.CAMPFIRE + Vector2i(2, 0))
+			Game.town.finish_all()
+			Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
+			for id: String in [who[1], who[2], who[3]]:
+				if id != "":
+					Game.gain_item(id)
+			Game.go_to_valley("raid")
+			await _scene("Raid")
+			seed(i)
+			var level = get_tree().current_scene
+			var hero: Hero = level.hero
+			var osric: Ally = level.company.allies[0]
+			if not who[4]:
+				osric.take_hit(Vector3.ZERO, 9999)
+			var began := Engine.get_physics_frames()
+			for stop: Vector2i in [Vector2i(11, 25), Vector2i(9, 20), Vector2i(8, 14), Vector2i(11, 9)]:
+				await _travel(RaidMap.corner() + stop, true)
+				if not is_instance_valid(level) or get_tree().current_scene != level or hero.hitpoints <= 0:
+					break
+			if is_instance_valid(level) and get_tree().current_scene == level and hero.hitpoints > 0:
+				met += 1
+				down += int(osric.is_down())
+				await _travel(RaidMap.corner() + Vector2i(10, 5), true)
+			time += (Engine.get_physics_frames() - began) / 60.0
+			var health: int = hero.hitpoints if is_instance_valid(hero) else -1
+			await _scene("Town")
+			if "raid" in Game.quests_won:
+				wins += 1
+				left += maxi(health, 0)
+		print("  level %d, %s, %s: reached the captain %d of %d (Osric down %d), won %d, %d of %d hitpoints left, %.0f s" % [who[0], who[1], "with Osric" if who[4] else "alone", met, rounds, down, wins, left / maxi(wins, 1), Game.max_hitpoints(), time / rounds])
 
 
 func _edric() -> void:

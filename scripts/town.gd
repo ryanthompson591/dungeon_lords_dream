@@ -1,12 +1,13 @@
 extends Node3D
 ## Day. It begins as a campfire in a clearing; everything else is up to the player. The cave to the north
 ## leads into the dungeon, as often as he likes until he sleeps. Later a path opens to the burning town in the south.
-## Press B to build: the view rises and money turns into roads and buildings. G goes straight to the dungeon, and V to
+## Across the bridge in the east, raiders wait once the lord has been. Press B to build: the view rises and money turns into roads and buildings. G goes straight to the dungeon, and V to
 ## the quests of the valley.
 
 const CAVE := TownLand.CAVE
 const PATH_END := TownLand.PATH_END
 const REACH := 5.4
+const RAIDERS_TORCHES := 5
 const BATTLE := "You hear the sounds of battle to the south."
 const PAVED_SPEED := 1.3
 const ROAD := "road"
@@ -28,6 +29,7 @@ var tool := ROAD
 var _busy := false
 var _path_open := false
 var _at_path := false
+var _crossing := false # He has come onto the bridge from the town's side.
 var _works_before := 0 # How much was being built when building began.
 var _built: Node3D
 var _panel := BuildPanel.new()
@@ -57,6 +59,8 @@ func _ready() -> void:
 	hero.position = Vector3(2.4, 0, 1.6) if Game.hero_died else (CAVE + Vector3(0, 0, 5) if Game.from_cave else Vector3(3.5, 0, 3.5))
 	if Game.from_south:
 		hero.position = PATH_END + Vector3(0, 0, -5)
+	if Game.from_bridge:
+		hero.position = _bridge_foot() + Vector3(-2, 0, 0)
 	if Game.town.buildings.has(Game.inside):
 		hero.position = _doorstep(Game.inside)
 	add_child(hero)
@@ -67,7 +71,7 @@ func _ready() -> void:
 	_show_town()
 	hero.floor_snap_length = 0.6 # Keeps his feet on the ground when running downhill.
 	_free_hero()
-	hero.face(hero.position + (Vector3.FORWARD if Game.from_south else Vector3.BACK))
+	hero.face(hero.position + (Vector3.FORWARD if Game.from_south else (Vector3.LEFT if Game.from_bridge else Vector3.BACK)))
 	_camera.offset = WALK_VIEW
 	_camera.target = hero
 	_camera.snap()
@@ -95,6 +99,7 @@ func _process(_delta: float) -> void:
 	hero.speed = _hero_speed * (PAVED_SPEED if paved else 1.0)
 	_hud.set_prompt("" if _busy or building or _valley.visible else _prompt())
 	_pass_path()
+	_cross_bridge()
 
 
 # --- Walking around ----------------------------------------------------------
@@ -174,6 +179,7 @@ func _spot() -> String:
 func _prompt() -> String:
 	var spot := _spot()
 	match spot:
+		"" when Game.raid_is_on() and _near(_bridge_foot(), 7.0): return "Cross the bridge to fight the raiders with %d of %d hitpoints" % [Game.hitpoints_now(), Game.max_hitpoints()]
 		"": return "B   Build"
 		"fire": return "E   Sleep%s      B   Build" % (" in your own bed" if Game.town.is_working("house") else " by the fire")
 		"cave": return "E   Enter the dungeon with %d of %d hitpoints" % [Game.hitpoints_now(), Game.max_hitpoints()]
@@ -210,6 +216,26 @@ func _pass_path() -> void:
 	if here and not _at_path and Game.laura_home and Valley.open_quests().is_empty():
 		_hud.say("You don't feel like revisiting your old town.")
 	_at_path = here
+
+
+## Where the bridge begins on the town's side.
+func _bridge_foot() -> Vector3:
+	var area := TownLand.bridge_rect()
+	return Vector3(area.position.x, 0, area.get_center().y)
+
+
+## While the raiders hold the far bank, whoever crosses to it has a fight on his hands.
+func _cross_bridge() -> void:
+	var area := TownLand.bridge_rect()
+	var at := Vector2(hero.position.x, hero.position.z)
+	if area.grow_individual(0, 1, 0, 1).has_point(at):
+		_crossing = _crossing or at.x < area.get_center().x
+		return
+	if _crossing and at.x >= area.end.x and Game.raid_is_on() and not building and not _busy and not Game.is_changing():
+		_busy = true
+		hero.lock()
+		Game.go_to_valley("raid")
+	_crossing = false
 
 
 func _refuse(why: String) -> void:
@@ -646,6 +672,24 @@ func _build_scenery() -> void:
 	light.omni_range = 6.0
 	add_child(light)
 	_solid(Vector3(0, 0.5, 0), Vector3(1.6, 1, 1.6))
+	if Game.raid_is_on():
+		_light_far_bank()
+
+
+## The raiders' torches, in a line beyond the bridge.
+func _light_far_bank() -> void:
+	var end := TownLand.bridge_rect().end
+	for i in RAIDERS_TORCHES:
+		var at := land.on_ground(Vector3(end.x + 4.5 + 1.2 * (i % 2), 0, end.y - TownLand.TILE / 2 + (i - (RAIDERS_TORCHES - 1) / 2.0) * 3.4))
+		_piece("torch", at, 1.0, i)
+		var fire := Fx.flame(1.6)
+		fire.position = at + Vector3.UP * 2.15
+		add_child(fire)
+		var light := TorchLight.new()
+		light.position = at + Vector3.UP * 2.6
+		light.strength = 1.6
+		light.omni_range = 5.0
+		add_child(light)
 
 
 func _piece(piece_name: String, at: Vector3, size: float, turn := 0.0, parent: Node = self) -> Node3D:

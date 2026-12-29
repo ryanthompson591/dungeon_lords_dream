@@ -86,6 +86,8 @@ func _status(id: String) -> String:
 	if not Allies.is_in_town(id):
 		return "Not in town yet"
 	if not Allies.is_recruited(id):
+		if Allies.quest_first(id) != "":
+			return "Not yet"
 		return Money.text(Allies.HIRE_COST)
 	if Allies.is_down(id):
 		return "Hurt until you sleep"
@@ -148,6 +150,8 @@ func _tell_about() -> void:
 		button = _button("join", "Stay here", _leave_behind, 400)
 	elif Allies.is_recruited(_chosen):
 		button = _button("join", "Come with me", _take_along, 400)
+	elif Allies.quest_first(_chosen) != "":
+		button = _button("join", "Fight beside him first", _recruit, 400)
 	else:
 		button = _button("join", "Recruit  (%s)" % Money.text(Allies.HIRE_COST), _recruit, 400)
 	button.disabled = why != ""

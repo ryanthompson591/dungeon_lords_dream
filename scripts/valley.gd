@@ -3,13 +3,11 @@ class_name Valley
 ## travels there from town. Add a quest here, give it a map in quest_map.gd and a scene, and it joins the list by itself.
 ##   opens: a property of Game that is true once a cutscene has sent him there.
 ##   unlocks: what his dungeon can hold once it is won.   pays, ore: what he brings home, in copper and in iron ore.
+##   thanks: said with what it pays.   joins: an adventurer who fights beside him there, and is his ally from then on.
 ##   depth: how strong its monsters are, as if they lay this deep in his dungeon. Past fair_level they grow with him.
 
 const START := ["skeleton", "mage", "chest"]
 const SECOND_NIGHT := ["door"]
-## The lord's own quest isn't in the game yet, nor are the Gravecaller's and the Hollow King's. Until they are, his
-## visit brings what all three will.
-const AFTER_LORD := ["burster", "gravecaller", "archmage", "king"]
 ## The boss whose fall, in his own dungeon, brings the stairs and all that lives on the second level.
 const OPENS_STAIRS := "king"
 const SECOND_LEVEL := ["stairs_down", "stairs_up", "kobold", "goblin", "goblin_archer", "orc", "orc_shaman"]
@@ -20,7 +18,12 @@ const QUESTS := {
 	"iron_mines": {"name": "Travel to the iron mines", "boss": "captain", "opens": "met_edric", "unlocks": ["captain"], "ore": 10,
 		"does": "The Bone Captain stands on the iron that Edric needs.", "depth": 2, "fair_level": 8, "scene": "res://scenes/iron_mines.tscn"},
 	"bone_hoard": {"name": "Challenge the Bone King's Hoard", "boss": "bone_king", "opens": "heard_of_gold", "unlocks": ["bone_king", "guard", "ghoul"], "pays": Money.GOLD,
+		"thanks": "The town has its gold back, and your share is %s.",
 		"does": "Ghouls took the town's gold down below, to their king.", "depth": 2, "fair_level": 9, "scene": "res://scenes/bone_hoard.tscn"},
+	# The Gravecaller's and the Hollow King's own quests aren't in the game yet. Until they are, this brings what all three will.
+	"raid": {"name": "The raid across the bridge", "boss": "raid_captain", "opens": "lord_has_come", "unlocks": ["burster", "gravecaller", "archmage", "king"], "pays": Money.GOLD, "joins": "osric",
+		"thanks": "Goldworth's men are gone, and they left %s behind.",
+		"does": "Lord Goldworth's men mean to burn the town. Ser Osric will stand with you.", "depth": 2, "fair_level": 10, "scene": "res://scenes/raid.tscn"},
 }
 
 
@@ -37,10 +40,12 @@ static func how_to_unlock(kind: String) -> String:
 		if kind in QUESTS[id].unlocks:
 			if id == "burning_town":
 				return "Beat the burning town first: the path south opens at level %d, once you have a house." % Game.SOUTH_PATH_LEVEL
+			if id == "raid":
+				return "Beat Lord Goldworth's raiders first: they come across the bridge after his visit."
 			return "Beat the %s in the valley first." % DungeonLayout.MONSTERS[QUESTS[id].boss].name
 	if kind in SECOND_LEVEL:
 		return "Beat the %s in your own dungeon first." % DungeonLayout.MONSTERS[OPENS_STAIRS].name
-	return "It comes after a lord has visited the town."
+	return ""
 
 
 ## What the valley is waiting for while nothing there is open, or "".
@@ -53,4 +58,6 @@ static func what_next() -> String:
 		return "The valley is quiet. Beat a boss in your own dungeon, and someone will bring news."
 	if not "bone_hoard" in Game.quests_won:
 		return "The valley is quiet. " + ("Sleep, and see what the morning brings." if Game.town.has_open("tavern") else "Open a tavern, and guests will bring news.")
+	if not "raid" in Game.quests_won:
+		return "The valley is quiet. A town with an inn and a boss in its dungeon draws visitors in the night."
 	return "The valley is quiet for now."

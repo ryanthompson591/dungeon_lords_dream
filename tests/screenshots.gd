@@ -46,6 +46,9 @@ func _run(out: String, screen: String) -> void:
 	Game.pack.add("mana_potion")
 	if screen in ["skills", "block", "whirl", "bolt", "frost", "star"]:
 		Game.level = 14 if screen == "skills" else 18
+	if screen.begins_with("raid"):
+		Game.town.lord_visited = true
+		Game.level = 10
 	if screen in ["allies", "burning_allies", "roster", "ally_sheet"]:
 		Game.level = 50 if screen != "roster" else 30
 		Game.company = ["sister_anwen", "maelis", "wren"].slice(0, Allies.most(Game.level))
@@ -101,7 +104,7 @@ func _run(out: String, screen: String) -> void:
 			Game.laura_up = screen == "laura_up"
 		Game.inside = {"laura": "house", "laura_up": "house", "laura_close": "house", "forge": "blacksmith", "making": "blacksmith", "talk": "tavern", "keeper": "tavern", "roster": "guild", "shop": "store", "vault": "treasury", "savings": "bank"}.get(screen, screen)
 		screen = {"forge": "forge", "making": "making", "talk": "talk", "keeper": "keeper", "laura_close": "laura_close", "roster": "roster", "shop": "shop", "vault": "vault", "savings": "savings"}.get(screen, "interior")
-	var scene: String = {"mines": "iron_mines", "mines_boss": "iron_mines", "hoard": "bone_hoard", "hoard_boss": "bone_hoard", "valley": "town", "making": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "news": "dream", "news_later": "dream", "morning": "town", "dream_bosses_open": "dream", "dream_special": "dream", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "drops": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "ally_sheet": "crawl", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
+	var scene: String = {"mines": "iron_mines", "raid": "raid", "raid_road": "raid", "raid_captain": "raid", "raid_won": "raid", "raid_bridge": "town", "mines_boss": "iron_mines", "hoard": "bone_hoard", "hoard_boss": "bone_hoard", "valley": "town", "making": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "news": "dream", "news_later": "dream", "morning": "town", "dream_bosses_open": "dream", "dream_special": "dream", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "drops": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "ally_sheet": "crawl", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
 	scene = LOWER.get(screen, scene)
 	if screen.begins_with("lower"):
 		Game.dungeon_level = 2
@@ -116,6 +119,8 @@ func _run(out: String, screen: String) -> void:
 		Game.unlock(DungeonLayout.MONSTERS.keys().slice(0, 4))
 		Game.offered = {"sword": 1, "leather": 1}
 	if screen == "start":
+		StoryStarts.begin(4)
+	if screen == "raid_bridge":
 		StoryStarts.begin(4)
 	if screen == "valley":
 		StoryStarts.begin(3)
@@ -220,6 +225,27 @@ func _run(out: String, screen: String) -> void:
 			if screen == "burning_won":
 				boss.take_hit(s.hero.position, 9999, 1.0)
 				await _seconds(1.5)
+		"raid":
+			await _seconds(2.6)
+		"raid_road":
+			s.hero.max_hitpoints = 9999
+			s.hero.hitpoints = 9999
+			await _stand(DungeonView.tile_center(RaidMap.corner() + Vector2i(10, 13)))
+			_bring_osric(s, Vector3(1.8, 0, -0.5))
+			await _seconds(2.2)
+		"raid_captain", "raid_won":
+			s.hero.max_hitpoints = 9999
+			s.hero.hitpoints = 9999
+			var boss: Boss = get_tree().get_nodes_in_group("enemies").filter(func(m): return m is Boss)[0]
+			await _stand(boss.position + Vector3(-3, 0, 3.5))
+			_bring_osric(s, Vector3(3.5, 0, 0.5))
+			await _seconds(2.0)
+			if screen == "raid_won":
+				boss.take_hit(s.hero.position, 9999, 1.0)
+				await _seconds(2.4)
+		"raid_bridge":
+			await _stand(s._bridge_foot() + Vector3(4, 0, 0))
+			await _seconds(1.2)
 		"valley":
 			await _seconds(1.0)
 			s._go_to_valley()
@@ -508,6 +534,13 @@ func _dig_lower(off: Vector2i) -> void:
 	for t: Array in [["goblin", 9, 16], ["orc", 11, 16], ["kobold", 13, 16], ["goblin_archer", 19, 6], ["orc_shaman", 21, 6], ["chest", 20, 5], ["door", 20, 10]]:
 		Game.dungeon.place(2, t[0], Vector2i(t[1], t[2]) + off)
 	Game.dungeon.place(2, DungeonLayout.STAIRS_UP, Vector2i(16, 12) + off)
+
+
+func _bring_osric(s: Node, aside: Vector3) -> void:
+	s.company.allies[0].position = s.hero.position + aside
+	s.company._trail.clear()
+	for i in 20:
+		s.company._trail.append(s.hero.position + aside)
 
 
 func _stand(at: Vector3) -> void:
