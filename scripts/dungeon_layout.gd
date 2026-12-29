@@ -21,7 +21,8 @@ const DEPTH_TILES := 8
 ## Killing a monster gives back a little reverie. Bosses need a hall to fight in, one of each at most.
 ## A pack is several for one price; its coins and experience are for each. Essence is
 ## the gear it may drop, one piece at a time: see Game.roll_drop. The model, scale and tint are for the dream.
-## Each lives on one level of the dungeon only, the first unless it says otherwise.
+## Each lives on one level of the dungeon only, the first unless it says otherwise. Those on level 0 are met on quests and
+## can't be dreamed.
 const MONSTERS := {
 	"skeleton": {"name": "Skeleton", "color": Color("d8d0b8"), "cost": 5, "danger": 1, "coins": 150, "xp": 10, "reverie": 1, "model": "monster_skeleton", "drops": ["copper_sword"], "does": "Plain and dependable."},
 	"mage": {"name": "Mage", "color": Color("a070ff"), "cost": 7, "danger": 2, "coins": 240, "xp": 16, "reverie": 1, "model": "monster_mage", "drops": ["leather", "mage_staff"], "does": "Throws bolts from afar."},
@@ -41,6 +42,9 @@ const MONSTERS := {
 	"bone_king": {"name": "Bone King", "color": Color("ffb830"), "cost": 60, "danger": 11, "coins": 2300, "xp": 140, "reverie": 8, "boss": true, "model": "monster_guard", "scale": 2.8, "drops": ["spiked_shield", "heartwood_bow"], "does": "Half safe behind its shield. Calls skeletons, and throws bolts all around."},
 	"archmage": {"name": "Archmage", "color": Color("c050ff"), "cost": 70, "danger": 12, "coins": 2700, "xp": 160, "reverie": 9, "boss": true, "model": "monster_archmage", "scale": 2.8, "drops": ["dream_shard", "star_staff"], "does": "Fans of bolts, and never stands still."},
 	"king": {"name": "Hollow King", "color": Color("ffd040"), "cost": 120, "danger": 20, "coins": 5000, "xp": 300, "reverie": 15, "boss": true, "model": "monster_king", "scale": 2.8, "drops": ["greataxe", "plate"], "does": "Everything the others do, and the floor bursts."},
+	"raider": {"name": "Raider", "color": Color("c04a34"), "cost": 0, "danger": 3, "coins": 0, "xp": 22, "reverie": 0, "level": 0, "model": "monster_raider", "drops": [], "does": "One of Lord Goldworth's men."},
+	"raider_archer": {"name": "Raider Archer", "color": Color("d88a4a"), "cost": 0, "danger": 3, "coins": 0, "xp": 24, "reverie": 0, "level": 0, "model": "monster_raider_archer", "drops": [], "does": "Shoots burning arrows."},
+	"raid_captain": {"name": "Raid Captain", "color": Color("e8b040"), "cost": 0, "danger": 11, "coins": 0, "xp": 150, "reverie": 8, "level": 0, "boss": true, "model": "monster_raid_captain", "drops": [], "does": "Charges, and calls men out of the tents."},
 }
 
 const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
@@ -64,6 +68,11 @@ static func cost_of(kind: String) -> int:
 
 static func is_boss(kind: String) -> bool:
 	return MONSTERS.get(kind, {}).get("boss", false)
+
+
+## False for those who only turn up on quests.
+static func can_be_dreamed(kind: String) -> bool:
+	return MONSTERS.get(kind, {}).get("level", 1) > 0
 
 
 static func is_stairs(kind: String) -> bool:

@@ -13,10 +13,12 @@ const JOINS_AT := 0.5
 
 ## power: hitpoints healed, or damage done, each time.   every: seconds between times.   reach: metres.
 ## grows: the share each level adds to power.   model: what they fight with. Only weapons that look like it suit them.
+## blades: other weapons that do.   shield: what they carry in the other hand, always.
 const CALLINGS := {
 	"healer": {"name": "Healer", "does": "Heals you, slowly. Heals the others when you are well.", "hitpoints": 80, "power": 2.6, "grows": 0.026, "every": 6.0, "reach": 12.0, "model": "staff"},
 	"ranger": {"name": "Ranger", "does": "Shoots whatever you are fighting.", "hitpoints": 90, "power": 10.5, "grows": 0.011, "every": 1.9, "reach": 11.0, "model": "bow"},
 	"mage": {"name": "Mage", "does": "Throws fire that burns a whole group, and frost that slows.", "hitpoints": 70, "power": 15.0, "grows": 0.011, "every": 3.0, "reach": 10.0, "model": "staff"},
+	"knight": {"name": "Knight", "does": "Fights in front with sword and shield. Every third blow knocks them back.", "hitpoints": 150, "power": 13.0, "grows": 0.011, "every": 1.7, "reach": 2.3, "model": "sword_1handed", "blades": ["cleaver"], "shield": "shield_badge"},
 }
 const HITPOINTS_PER_LEVEL := 3
 const FASTER_PER_LEVEL := 0.006
@@ -27,6 +29,7 @@ const SLOTS: Array[String] = ["weapon", "armor", "charm"]
 const TIERS := {
 	"staff": ["", "mage_staff", "ember_staff", "star_staff"],
 	"bow": ["", "yew_bow", "horn_bow", "heartwood_bow"],
+	"sword_1handed": ["", "copper_sword", "sword", "cleaver"],
 	"armor": ["", "leather", "chain", "plate"],
 }
 
@@ -58,6 +61,14 @@ static func calling(id: String) -> Dictionary:
 	return CALLINGS[Adventurers.ALL[id].ally]
 
 
+## The quest that has to be won together before someone joins, or "" if money will do.
+static func quest_first(id: String) -> String:
+	for quest: String in Valley.QUESTS:
+		if Valley.QUESTS[quest].get("joins", "") == id and not quest in Game.quests_won:
+			return quest
+	return ""
+
+
 static func is_recruited(id: String) -> bool:
 	return Game.allies.has(id)
 
@@ -77,6 +88,8 @@ static func wounds(id: String) -> int:
 
 ## Why this one can't join the hero now, or "".
 static func why_not_join(id: String) -> String:
+	if quest_first(id) != "" and not is_recruited(id):
+		return "He will join you once you have fought side by side." if Game.get(Valley.QUESTS[quest_first(id)].opens) else "He says he will know when he is needed."
 	if not is_in_town(id):
 		return "Not in town yet. Adventurers come when there is a bed for them."
 	if most(Game.level) == 0:
@@ -99,6 +112,15 @@ static func recruit(id: String) -> bool:
 		Game.company.append(id)
 	Game.save_game()
 	return true
+
+
+## Someone who has fought beside the hero joins for nothing, and comes along if there is room.
+static func welcome(id: String) -> void:
+	if is_recruited(id):
+		return
+	Game.allies[id] = fresh(joining_level(Game.level))
+	if Game.company.size() < most(Game.level):
+		Game.company.append(id)
 
 
 static func take_along(id: String) -> bool:
@@ -183,8 +205,10 @@ static func item(id: String, slot: String) -> Dictionary:
 static func why_not_wear(id: String, gear: String) -> String:
 	var it: Dictionary = Items.ALL[gear]
 	var name: String = Adventurers.ALL[id].name
-	if it.slot == "weapon" and it.model != calling(id).model:
-		return "%s fights with a %s." % [name, calling(id).model]
+	if it.slot == "weapon" and it.model != calling(id).model and not it.model in calling(id).get("blades", []):
+		return "%s fights with a %s." % [name, "sword in one hand" if calling(id).has("shield") else calling(id).model]
+	if it.slot == "shield" and calling(id).has("shield"):
+		return "%s never changes his shield, only its straps." % name
 	if not it.slot in SLOTS:
 		return "%s has no hand free for that." % name
 	return ""

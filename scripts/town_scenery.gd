@@ -52,7 +52,7 @@ func _ready() -> void:
 	_heights = _natural.duplicate()
 	_make_ground()
 	_make_river()
-	_make_bridge()
+	add_child(bridge())
 	add_child(_trunks)
 	_rng.seed = 21
 	_plant_grass()
@@ -312,16 +312,22 @@ func _make_river() -> void:
 		row += 1
 	var water := MeshInstance3D.new()
 	water.mesh = st.commit()
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://scripts/river.gdshader")
-	mat.set_shader_parameter("ripples", preload("res://assets/ground/ripples.png"))
-	mat.set_shader_parameter("width", half * 2)
-	water.material_override = mat
+	water.material_override = TownScenery.water_paint(half * 2)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
 
 
-func _make_bridge() -> void:
+static func water_paint(width: float) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scripts/river.gdshader")
+	mat.set_shader_parameter("ripples", preload("res://assets/ground/ripples.png"))
+	mat.set_shader_parameter("width", width)
+	return mat
+
+
+## The bridge where it stands in town. raid_view.gd has the other end of it.
+static func bridge() -> Node3D:
+	var out := Node3D.new()
 	var area := TownLand.bridge_rect()
 	var middle := area.get_center()
 	var half := area.size.y / 2
@@ -375,7 +381,8 @@ func _make_bridge() -> void:
 		mat.albedo_color = color
 		mat.roughness = 1.0
 		part.material_override = mat
-		add_child(part)
+		out.add_child(part)
+	return out
 
 
 # --- Plants and rocks --------------------------------------------------------

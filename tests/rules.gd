@@ -490,7 +490,7 @@ func _check_allies() -> void:
 	Game.money = 50000
 	Game.level = 9
 	for id: String in Allies.candidates():
-		check(Allies.CALLINGS.has(Adventurers.ALL[id].ally) and ResourceLoader.exists("res://assets/weapons/%s.glb" % Allies.calling(id).model), "%s can be an ally" % id)
+		check(Allies.CALLINGS.has(Adventurers.ALL[id].ally) and ["glb", "gltf"].any(func(kind: String): return ResourceLoader.exists("res://assets/weapons/%s.%s" % [Allies.calling(id).model, kind])), "%s can be an ally" % id)
 	check(Allies.CALLINGS.keys().all(func(c: String): return Allies.candidates().any(func(id: String): return Adventurers.ALL[id].ally == c)), "someone can be recruited for each calling")
 	check(not Allies.recruit("wren"), "nobody can be recruited before they come to town")
 	for id: String in Allies.candidates():
@@ -544,6 +544,14 @@ func _check_allies() -> void:
 	Game.company = ["maelis"]
 	Game.level = 60
 	Game.money = 1000000
+	Game.allies.erase("osric")
+	check(not Allies.recruit("osric") and Allies.why_not_join("osric") != "", "money doesn't bring Ser Osric")
+	Game.town.lord_visited = true
+	check(Game.raid_is_on() and not Allies.recruit("osric"), "nor does the lord's visit")
+	Game.quests_won.append("raid")
+	Allies.welcome("osric")
+	check(Allies.level("osric") == 30 and Game.money == 1000000 and Game.company == ["maelis", "osric"] and not Game.raid_is_on(), "winning the raid does")
+	check("straps" in Allies.why_not_wear("osric", "round_shield") and Allies.why_not_wear("osric", "greatsword") != "" and Allies.why_not_wear("osric", "sword") == "", "he fights with a sword in one hand, and his own shield")
 	for id: String in Allies.candidates():
 		Allies.recruit(id)
 		Allies.take_along(id)
@@ -848,18 +856,20 @@ func _check_unlocked() -> void:
 	Game.save_path = "user://rules_test.json"
 	Game._reset()
 	check(Game.unlocked == ["skeleton", "mage", "chest"], "a new game has only skeletons, mages and chests")
-	var brought := Valley.START + Valley.SECOND_NIGHT + Valley.AFTER_LORD + Valley.SECOND_LEVEL
+	var brought := Valley.START + Valley.SECOND_NIGHT + Valley.SECOND_LEVEL
 	for id: String in Valley.QUESTS:
 		brought += Valley.QUESTS[id].unlocks
-		check(Valley.QUESTS[id].boss in Valley.QUESTS[id].unlocks and ResourceLoader.exists(Valley.QUESTS[id].scene), "%s has a place and brings its boss" % id)
+		check((Valley.QUESTS[id].boss in Valley.QUESTS[id].unlocks or not DungeonLayout.can_be_dreamed(Valley.QUESTS[id].boss)) and ResourceLoader.exists(Valley.QUESTS[id].scene), "%s has a place and brings its boss" % id)
 		if id != "burning_town":
-			var map := QuestMap.new(id)
+			var map: DungeonLayout = RaidMap.new() if id == "raid" else QuestMap.new(id)
 			check(map.cut_off_tiles().is_empty() and map.cramped_bosses().is_empty() and Valley.QUESTS[id].boss in map.things.values(), "and its boss can be reached")
-			check(map.things.values().all(func(kind: String): return kind in brought), "and it holds nothing he can't have by then")
-	check((DungeonLayout.MONSTERS.keys() + [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP]).all(func(kind: String): return brought.count(kind) == 1), "everything comes to him once")
+			check(map.things.values().all(func(kind: String): return kind in brought or not DungeonLayout.can_be_dreamed(kind)), "and it holds nothing he can't have by then")
+	check((DungeonLayout.MONSTERS.keys().filter(DungeonLayout.can_be_dreamed) + [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP]).all(func(kind: String): return brought.count(kind) == 1), "everything comes to him once")
 	for kind: String in brought:
 		if not kind in Valley.START:
 			check(Valley.how_to_unlock(kind) != "", "%s: %s" % [kind, Valley.how_to_unlock(kind)])
+	for kind: String in ["raider", "raider_archer", "raid_captain"]:
+		check(not Game.is_unlocked(kind) and not DungeonLayout.fits_level(kind, 1) and not DungeonLayout.fits_level(kind, 2) and Game.roll_drop(kind, RandomNumberGenerator.new()) == "", "a %s is only ever met on the raid" % kind)
 	Game.layout.tunnels[at(15, 16)] = true
 	Game.layout.things[at(15, 16)] = "ghoul"
 	Game.day = 6

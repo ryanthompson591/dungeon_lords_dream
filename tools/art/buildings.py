@@ -975,6 +975,51 @@ def signpost():
     return (lambda p: p), [Piece(post, "54402c", wood), Piece(board, "86683f", carved), Piece(nails, IRON, None, .55, .5), heap(stones, .13, "66625c", 8)], 2.1
 
 
+def tent():
+    """A soldiers' tent in Lord Goldworth's red and gold, with a lamp burning inside. For the raiders' camp."""
+    TALL = 3.25
+
+    def wide(y):
+        return 2.35 * np.clip(1 - y / TALL, 0, 1) ** 1.12 + .04
+
+    def cloth(p):
+        y = p[:, 1]
+        folds = .035 * np.sin(p[:, 2] * 5.2 + .8 * np.sin(y * 2)) * smoothstep(2.9, .6, y) + .03 * noise(p, 1.3, 180)
+        sag = .10 * smoothstep(1.9, 0, np.abs(p[:, 2]))
+        side = (np.abs(p[:, 0]) - wide(y + sag) - folds) * .72
+        d = np.maximum(np.maximum(side, np.abs(p[:, 2]) - 2.25 - .03 * noise(p, 2, 181)), -.2 - y)
+        hollow = np.maximum(np.maximum((np.abs(p[:, 0]) - wide(y + .10) * .52 + .16 * y) * .7, 1.0 - p[:, 2]), y - 2.35)
+        return cut(.05, d, hollow)
+
+    def striped(p, n, c):
+        c = tint(c, "b08a3c", smoothstep(.05, .02, np.abs(np.abs(p[:, 2]) - 1.95) - .10) * (np.abs(n[:, 2]) < .7))
+        hem = smoothstep(.03, .0, np.abs(p[:, 1] - .32 - .10 * np.abs(np.mod(p[:, 2] / .5, 1) - .5)) - .05)
+        c = tint(c, "b08a3c", hem * (np.abs(n[:, 2]) < .7))
+        c = tint(c, "2a120f", smoothstep(2.15, 1.5, p[:, 2]) * (np.abs(p[:, 0]) < wide(p[:, 1]) * .5) * (p[:, 2] > .95) * .85)
+        c = tint(c, "33241a", smoothstep(.55, .0, p[:, 1] + .25 * noise(p, 2.5, 182)) * .6)
+        return c * (1 + .14 * noise(p, 6, 183))[:, None]
+    poles = beams(((-.42, -.2, 2.33), (.10, 3.85, 2.30), .055), ((.42, -.2, 2.36), (-.10, 3.85, 2.36), .055), ((0, 3.22, -2.45), (0, 3.22, 2.45), .06), ((0, 3.2, -2.36), (0, 3.7, -2.36), .05),
+                  *[((s * 2.35, .55, z), (s * 2.95, -.1, z * 1.1), .02) for s in (-1, 1) for z in (-1.7, 0, 1.7)], *[((s * 2.90, -.2, z * 1.1), (s * 2.99, .28, z * 1.1), .045) for s in (-1, 1) for z in (-1.7, 0, 1.7)])
+
+    def pennant(p):
+        q = p - vec(.03, 3.72, 2.33)
+        long = q[:, 0] / 1.15
+        return np.maximum(np.maximum(np.abs(q[:, 2] - .07 * np.sin(q[:, 0] * 6)) - .02, np.abs(q[:, 1]) - .24 * (1 - long)), -q[:, 0]) * .7
+    return (lambda p: p), [
+        Piece(cloth, "7d2520", striped, wear=.3), Piece(poles, "54402c", wood), Piece(pennant, "c79a34", None, wear=.2),
+        Piece(lambda p: box(p - vec(0, .85, 1.02), (.62, .80, .03), .02), "ff9a3c", lambda p, n, c: c * (.10 + .75 * smoothstep(1.0, .1, np.hypot(p[:, 0], p[:, 1] - .75)))[:, None], glow=True),
+        *crate((1.45, 0, 2.95), .30, 20), *barrel((-1.55, 0, 2.90), .28, .72),
+    ], 4.0
+
+
+def torch():
+    """A torch as tall as a man, driven into the ground. The game adds its flame, 2.2 m up."""
+    pole = beams(((0, -.3, 0), (.02, 2.0, 0), .05))
+    basket = lambda p: np.minimum.reduce([torus(p - vec(.02, y, 0), r, .018) for y, r in ((1.92, .10), (2.12, .15))] + [cone(p, (.02 + .09 * np.cos(a), 1.88, .09 * np.sin(a)), (.02 + .16 * np.cos(a), 2.18, .16 * np.sin(a)), .016, .014) for a in np.radians([0, 72, 144, 216, 288])])
+    return (lambda p: p), [Piece(pole, "4a3826", wood), Piece(basket, IRON, rusty_(.4), .55, .6), Piece(lambda p: ellipsoid(p, (.02, 2.08, 0), (.12, .11, .12)) + .03 * noise(p, 9, 184), "ff7a1a", embers, glow=True),
+                           heap([(-.13, .02, .08), (.13, .0, .07), (.0, .02, -.15)], .12, "66625c", 9)], 2.3
+
+
 def store():
     """The general store: a wide shop window under a striped awning, and goods spilling onto the street."""
     stone = Stones((0, .35, -.25), (2.20, .45, 1.60), .27, .46, 151)
@@ -1081,6 +1126,7 @@ BUILDINGS = {
     "store": (store, (3.1, 3.0), 12000, 2048, .044), "treasury": (treasury, (3.1, 3.1), 12000, 2048, .046), "altar": (altar, (1.1, .8), 4000, 1024, .014),
     "guild": (guild, (3.3, 3.1), 13000, 2048, .048), "bank": (bank, (3.1, 3.1), 12000, 2048, .046), "cave": (cave, (5.8, 6.2), 11000, 2048, .060), "campfire": (campfire, (1.3, 1.3), 1800, 512, .022),
     "fountain": (fountain, (1.3, 1.3), 5000, 1024, .022), "bench": (bench, (1.1, .6), 1800, 512, .014), "sign": (signpost, (1.2, .4), 1400, 512, .014),
+    "tent": (tent, (3.2, 3.3), 7000, 1024, .040), "torch": (torch, (.4, .4), 900, 512, .012),
 }
 
 

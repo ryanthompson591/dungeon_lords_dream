@@ -1,5 +1,5 @@
 class_name BurningMap
-extends DungeonLayout
+extends OutdoorMap
 ## The burning town's streets, drawn as text. Change the map here: one letter is one tile, 4 metres across.
 ## The town uses the same rules as a dungeon, so monsters find their way through it in the same way.
 
@@ -45,11 +45,11 @@ const BUILDINGS := {"C": "cottage", "H": "house", "I": "inn", "T": "tavern", "K"
 const DWELLERS := {"s": "skeleton", "m": "mage", "b": "boneling", "w": "warrior", "X": "cinderbone"}
 
 var buildings := {} # The top left tile of each -> which building.
-var trees: Array[Vector2i] = []
 var junk: Array[Vector2i] = []
 
 
 func _init() -> void:
+	area = Rect2i(corner(), Vector2i(WIDTH, MAP.size()))
 	for y in MAP.size():
 		for x in WIDTH:
 			var letter: String = MAP[y][x]

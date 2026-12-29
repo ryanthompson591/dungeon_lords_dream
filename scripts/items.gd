@@ -18,26 +18,26 @@ const STARTING_WEAPON := "dagger"
 ## store asks; the store and the blacksmith pay half.
 const ALL := {
 	"dagger": {"name": "Rusty dagger", "slot": "weapon", "tier": 0, "weight": 1, "cost": 0, "damage": 10, "reach": 2.1, "time": 0.8, "model": "dagger_rusty"},
-	"copper_sword": {"name": "Copper sword", "slot": "weapon", "tier": 1, "weight": 3, "cost": 250, "damage": 15, "reach": 2.4, "time": 0.95, "model": "sword_1handed", "shade": Color("ff9a5c")},
+	"copper_sword": {"name": "Copper sword", "slot": "weapon", "tier": 1, "weight": 3, "cost": 250, "damage": 15, "reach": 2.4, "time": 0.95, "aid": 0.15, "model": "sword_1handed", "shade": Color("ff9a5c")},
 	"mage_staff": {"name": "Mage's staff", "slot": "weapon", "tier": 1, "weight": 4, "cost": 450, "damage": 16, "reach": 2.7, "time": 1.1, "mana": 20, "aid": 0.2, "model": "staff"},
 	"ember_staff": {"name": "Ember staff", "slot": "weapon", "tier": 2, "weight": 5, "cost": 1000, "damage": 26, "reach": 2.7, "time": 1.1, "mana": 35, "aid": 0.45, "model": "staff", "shade": Color(2.4, 1.0, 0.6)},
 	"star_staff": {"name": "Star staff", "slot": "weapon", "tier": 3, "weight": 5, "cost": 2000, "damage": 38, "reach": 2.7, "time": 1.1, "mana": 50, "aid": 0.75, "model": "staff", "shade": Color(1.5, 2.1, 3.4)},
 	"yew_bow": {"name": "Yew bow", "slot": "weapon", "tier": 1, "weight": 3, "cost": 450, "aid": 0.2, "allies_only": true, "model": "bow"},
 	"horn_bow": {"name": "Horn bow", "slot": "weapon", "tier": 2, "weight": 4, "cost": 1000, "aid": 0.45, "allies_only": true, "model": "bow", "shade": Color(1.7, 1.5, 0.9)},
 	"heartwood_bow": {"name": "Heartwood bow", "slot": "weapon", "tier": 3, "weight": 5, "cost": 2000, "aid": 0.75, "allies_only": true, "model": "bow", "shade": Color(1.9, 0.7, 0.6)},
-	"sword": {"name": "Long sword", "slot": "weapon", "tier": 1, "weight": 4, "cost": 400, "damage": 20, "reach": 2.5, "time": 1.0, "model": "sword_1handed"},
+	"sword": {"name": "Long sword", "slot": "weapon", "tier": 1, "weight": 4, "cost": 400, "damage": 20, "reach": 2.5, "time": 1.0, "aid": 0.35, "model": "sword_1handed"},
 	"axe": {"name": "Woodsman's axe", "slot": "weapon", "tier": 1, "weight": 5, "cost": 400, "damage": 30, "reach": 2.3, "time": 1.3, "model": "axe_1handed"},
 	"greatsword": {"name": "Greatsword", "slot": "weapon", "tier": 2, "weight": 8, "cost": 900, "damage": 40, "reach": 3.1, "time": 1.45, "model": "sword_2handed", "two_handed": true},
 	"greataxe": {"name": "Giant's axe", "slot": "weapon", "tier": 3, "weight": 10, "cost": 1800, "damage": 60, "reach": 2.9, "time": 1.75, "model": "axe_2handed", "two_handed": true},
-	"iron_sword": {"name": "Iron sword", "slot": "weapon", "tier": 2, "weight": 4, "cost": 900, "damage": 28, "reach": 2.5, "time": 1.0, "model": "sword_1handed", "shade": Color(0.5, 0.54, 0.64), "never_sold": true},
+	"iron_sword": {"name": "Iron sword", "slot": "weapon", "tier": 2, "weight": 4, "cost": 900, "damage": 28, "reach": 2.5, "time": 1.0, "aid": 0.55, "model": "sword_1handed", "shade": Color(0.5, 0.54, 0.64), "never_sold": true},
 	"iron_axe": {"name": "Iron axe", "slot": "weapon", "tier": 2, "weight": 6, "cost": 900, "damage": 40, "reach": 2.3, "time": 1.3, "model": "axe_1handed", "shade": Color(0.5, 0.54, 0.64), "never_sold": true},
 	"iron_bow": {"name": "Iron-bound bow", "slot": "weapon", "tier": 2, "weight": 4, "cost": 1300, "aid": 0.55, "allies_only": true, "model": "bow", "shade": Color(1.1, 1.5, 2.3), "never_sold": true},
 	"iron_staff": {"name": "Iron-shod staff", "slot": "weapon", "tier": 2, "weight": 5, "cost": 1300, "damage": 32, "reach": 2.7, "time": 1.1, "mana": 35, "aid": 0.55, "model": "staff", "shade": Color(1.1, 1.5, 2.3), "never_sold": true},
 	"iron_greatsword": {"name": "Iron greatsword", "slot": "weapon", "tier": 3, "weight": 10, "cost": 1700, "damage": 54, "reach": 3.1, "time": 1.45, "model": "sword_2handed", "shade": Color(0.5, 0.54, 0.64), "two_handed": true, "never_sold": true},
 	"iron_greataxe": {"name": "Iron greataxe", "slot": "weapon", "tier": 3, "weight": 13, "cost": 2400, "damage": 78, "reach": 2.9, "time": 1.75, "model": "axe_2handed", "shade": Color(0.5, 0.54, 0.64), "two_handed": true, "never_sold": true},
 	"spear": {"name": "Kobold spear", "slot": "weapon", "tier": 3, "weight": 5, "cost": 2000, "damage": 42, "reach": 3.1, "time": 1.15, "model": "spear", "never_sold": true},
-	"war_staff": {"name": "Shaman's staff", "slot": "weapon", "tier": 3, "weight": 5, "cost": 2400, "damage": 36, "reach": 2.7, "time": 1.1, "mana": 60, "model": "staff", "shade": Color("7fe0b0"), "never_sold": true},
-	"cleaver": {"name": "Goblin cleaver", "slot": "weapon", "tier": 3, "weight": 7, "cost": 2600, "damage": 52, "reach": 2.5, "time": 1.3, "model": "cleaver", "never_sold": true},
+	"war_staff": {"name": "Shaman's staff", "slot": "weapon", "tier": 3, "weight": 5, "cost": 2400, "damage": 36, "reach": 2.7, "time": 1.1, "mana": 60, "aid": 0.8, "model": "staff", "shade": Color("7fe0b0"), "never_sold": true},
+	"cleaver": {"name": "Goblin cleaver", "slot": "weapon", "tier": 3, "weight": 7, "cost": 2600, "damage": 52, "reach": 2.5, "time": 1.3, "aid": 0.8, "model": "cleaver", "never_sold": true},
 	"round_shield": {"name": "Round shield", "slot": "shield", "tier": 1, "weight": 5, "cost": 400, "guard": 1, "model": "shield_round"},
 	"knight_shield": {"name": "Knight's shield", "slot": "shield", "tier": 2, "weight": 7, "cost": 900, "guard": 2, "model": "shield_badge"},
 	"spiked_shield": {"name": "Spiked shield", "slot": "shield", "tier": 3, "weight": 9, "cost": 1800, "guard": 3, "model": "shield_spikes"},
@@ -177,7 +177,7 @@ static func describe(id: String, upgrades := 0) -> String:
 			if it.has("allies_only"):
 				return "For a ranger, whose arrows hit %d%% harder" % roundi(aid(id, upgrades) * 100)
 			var pace := "quick" if it.time < 0.95 else ("slow" if it.time > 1.2 else "steady")
-			return "%d damage, %s%s%s%s" % [it.damage + int(extra), pace, ", two-handed" if it.get("two_handed", false) else "", ", +%d mana" % it.mana if it.has("mana") else "", ". Makes an ally's spells %d%% stronger" % roundi(aid(id, upgrades) * 100) if it.has("aid") else ""]
+			return "%d damage, %s%s%s%s" % [it.damage + int(extra), pace, ", two-handed" if it.get("two_handed", false) else "", ", +%d mana" % it.mana if it.has("mana") else "", (". Makes an ally's spells %d%% stronger" if it.model == "staff" else ". A knight at your side hits %d%% harder with it") % roundi(aid(id, upgrades) * 100) if it.has("aid") else ""]
 		"shield":
 			return "Blocks %d hit%s a day" % [it.guard + int(extra), "" if it.guard + int(extra) == 1 else "s"]
 		"armor":
