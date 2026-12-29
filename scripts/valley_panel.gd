@@ -23,6 +23,9 @@ func open() -> void:
 	var open_now := Valley.open_quests()
 	for id: String in open_now:
 		_rows.add_child(_row(id))
+	for id: String in Valley.QUESTS:
+		if id in Game.quests_won and not Rooms.unseen(id).is_empty():
+			_rows.add_child(_row(id))
 	for id: String in Valley.still_ahead():
 		_rows.add_child(_locked(id))
 	var won := Game.quests_won.map(func(id: String): return DungeonLayout.MONSTERS[Valley.QUESTS[id].boss].name)
@@ -45,6 +48,7 @@ func _input(event: InputEvent) -> void:
 
 func _row(id: String) -> Control:
 	var quest: Dictionary = Valley.QUESTS[id]
+	var goes_back: bool = id in Game.quests_won
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	var face := ModelIcon.of_monster(DungeonLayout.MONSTERS[quest.boss].model, 84)
@@ -53,10 +57,10 @@ func _row(id: String) -> Control:
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.custom_minimum_size.x = 520
 	row.add_child(words)
-	for l: Label in [Ui.label(quest.name, 26, Ui.GOLD, true), Ui.label(quest.does, 20)]:
+	for l: Label in [Ui.label(quest.name, 26, Ui.PARCHMENT if goes_back else Ui.GOLD, true), Ui.label("%s is beaten. There is something here you haven't found." % DungeonLayout.MONSTERS[quest.boss].name if goes_back else quest.does, 20)]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		words.add_child(l)
-	var go := _button("go_" + id, "Travel", _go.bind(id), 130)
+	var go := _button("go_" + id, "Go back" if goes_back else "Travel", _go.bind(id), 130)
 	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(go)
 	return row

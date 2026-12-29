@@ -57,6 +57,7 @@ const ALL := {
 	"vigor_ring": {"name": "Ring of vigor", "slot": "charm", "tier": 2, "weight": 1, "cost": 900, "hitpoints": 25, "text": "+25 hitpoints"},
 	"dream_shard": {"name": "Dream shard", "slot": "charm", "tier": 2, "weight": 1, "cost": 900, "chest_reverie": 2, "text": "+2 Reverie from each chest"},
 	"iron": {"name": "Iron ore", "slot": "treasure", "tier": 1, "weight": 3, "cost": 500, "extra_offers": 3, "never_sold": true},
+	"mushroom": {"name": "Cave mushroom", "slot": "treasure", "tier": 1, "weight": 1, "cost": 120, "never_sold": true},
 	"goblet": {"name": "Pewter goblet", "slot": "treasure", "tier": 1, "weight": 2, "cost": 160},
 	"pelt": {"name": "Wolf pelt", "slot": "treasure", "tier": 1, "weight": 4, "cost": 240},
 	"candlestick": {"name": "Silver candlestick", "slot": "treasure", "tier": 1, "weight": 3, "cost": 320},
@@ -95,7 +96,7 @@ const SACRIFICES := {
 	"round_shield": 3, "knight_shield": 7, "spiked_shield": 12, "goblin_shield": 14,
 	"leather": 4, "copper_plate": 4, "chain": 8, "plate": 13, "iron_armor": 11, "orc_plate": 17,
 	"lucky_coin": 4, "swift_boots": 4, "vigor_ring": 7, "dream_shard": 10,
-	"iron": 3, "goblet": 2, "pelt": 2, "candlestick": 3, "tome": 5, "necklace": 6, "idol": 8, "ruby": 11, "crown": 15,
+	"iron": 3, "mushroom": 1, "goblet": 2, "pelt": 2, "candlestick": 3, "tome": 5, "necklace": 6, "idol": 8, "ruby": 11, "crown": 15,
 	"potion": 5, "mana_potion": 7, "major_potion": 9,
 }
 
@@ -187,6 +188,8 @@ static func describe(id: String, upgrades := 0) -> String:
 		"armor":
 			return "Stops %d%% of damage" % roundi((it.protection + extra) * 100)
 		"treasure":
+			if id == "mushroom":
+				return "The tavern pays %s for it, and brews another potion" % Money.text(worth(id))
 			return "The store pays %s for it" % Money.text(worth(id))
 	return it.text
 

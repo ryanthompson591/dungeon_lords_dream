@@ -34,6 +34,8 @@ func build(new_layout: DungeonLayout) -> void:
 	_rock.material.set_shader_parameter("rock_tint", ROCK[quest])
 	# Against the walls to the north and the sides, where they are in view and out of the way.
 	for tile: Vector2i in layout.tunnels:
+		if layout.rooms().any(Rooms.covers.bind(tile)): # These have things of their own.
+			continue
 		for side: Vector2i in [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT]:
 			if layout.is_floor(tile + side) or layout.things.has(tile):
 				continue

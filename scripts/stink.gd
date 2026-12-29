@@ -10,7 +10,7 @@ var damage := 40
 var _age := 0.0
 var _ally_wait := 0.0
 var _puffs: Array[MeshInstance3D] = []
-var _paint := Fx.flat(Color(0.55, 0.8, 0.2, 0.0))
+var _paint := Fx.flat(Color(0.45, 0.6, 0.16, 0.0))
 
 
 func _ready() -> void:
@@ -31,7 +31,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	_ally_wait -= delta
-	_paint.albedo_color.a = 0.26 * clampf(_age / 0.2, 0.0, 1.0) * clampf((LASTS - _age) / 0.7, 0.0, 1.0)
+	_paint.albedo_color.a = 0.19 * clampf(_age / 0.2, 0.0, 1.0) * clampf((LASTS - _age) / 0.7, 0.0, 1.0)
 	for i in _puffs.size():
 		_puffs[i].position.y += sin(_age * 2.0 + i) * delta * 0.3
 	if _age > LASTS:

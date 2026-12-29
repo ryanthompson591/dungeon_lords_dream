@@ -14,8 +14,8 @@ script = ExtResource("1")
 kind = "cavern_troll"
 weapon = "club"
 alive = true
-health = 5200
-damage = 130
+health = 7200
+damage = 170
 notice_tiles = 4
 speed = 3.4
 attack_range = 4.2
@@ -23,7 +23,7 @@ attack_half_angle = 85.0
 windup_time = 0.85
 recover_time = 0.9
 specials = Array[String](["quake", "sweep", "boulders"])
-special_every = 3.4
+special_every = 2.6
 regrows = 0.012
 
 [node name="Shape" type="CollisionShape3D" parent="."]

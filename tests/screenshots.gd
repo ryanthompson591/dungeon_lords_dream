@@ -4,6 +4,7 @@ extends Node
 ## and the inside of each building: blacksmith, forge, buying, making, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight, ally_sheet what one wears.
 ## goblin_hall, goblin_yard, goblin_boss, turnip, farm, mill, farm_outside, camp_yard, fort_yard, cave_yard, camp_boss, camp_hook, fort_boss, fort_guard, cave_boss, cave_sweep, lord_bowl, lord_burp, lord_feast, valley_ahead, tale, all_buildings (the panel with every one unlocked).
 ## raid_whirl, raid_dizzy, raid_leap, raid_cuts: the raid captain's moves.
+## room_treasury, room_garden, room_brewery, room_prison, dream_rooms, found_garden, found_treasury, found_prison and found_brewery show the special rooms.
 ## drops, found, looting, altar, pack, iron_armor (worn), shop and vault show things being moved, and altar_room where the altar stands
 
 const LOWER := {"stairs": "crawl", "stairs_close": "crawl", "lower": "crawl", "lower_fight": "crawl", "dream_stairs": "dream", "dream_lower": "dream", "dream_lower_monsters": "dream"}
@@ -49,6 +50,8 @@ func _run(out: String, screen: String) -> void:
 		Game.unlock(Valley.SECOND_NIGHT + Valley.SECOND_LEVEL + Traps.brought_by(2))
 	if screen.begins_with("traps"):
 		Game.trap_xp = 14
+	if screen.begins_with("room_") or screen == "dream_rooms":
+		_dig_rooms(off)
 	Game.level = 2
 	Game.xp = 25
 	Game.money = 13460
@@ -124,6 +127,12 @@ func _run(out: String, screen: String) -> void:
 		Game.laura_up = true
 	var scene: String = {"raid_whirl": "raid", "raid_dizzy": "raid", "raid_leap": "raid", "raid_cuts": "raid", "lord_bowl": "goblin_hall", "lord_burp": "goblin_hall", "lord_feast": "goblin_hall", "camp_hook": "orc_camp", "fort_guard": "orc_fort", "cave_sweep": "troll_cave", "camp_yard": "orc_camp", "camp_boss": "orc_camp", "fort_yard": "orc_fort", "fort_boss": "orc_fort", "cave_yard": "troll_cave", "cave_boss": "troll_cave", "valley_ahead": "town", "goblin_hall": "goblin_hall", "goblin_yard": "goblin_hall", "goblin_boss": "goblin_hall", "farm_outside": "town", "all_buildings": "town", "raid": "raid", "raid_road": "raid", "raid_captain": "raid", "raid_won": "raid", "raid_bridge": "town", "manor_outside": "town", "mines": "iron_mines", "mines_boss": "iron_mines", "hoard": "bone_hoard", "hoard_boss": "bone_hoard", "valley": "town", "making": "interior", "buying": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "news": "dream", "news_later": "dream", "morning": "town", "dream_bosses_open": "dream", "dream_special": "dream", "dream_traps": "dream", "traps": "crawl", "traps_off": "crawl", "traps_skill": "crawl", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "drops": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "ally_sheet": "crawl", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
 	scene = LOWER.get(screen, scene)
+	if screen.begins_with("room_"):
+		scene = "crawl"
+	elif screen == "dream_rooms":
+		scene = "dream"
+	elif screen.begins_with("found_"):
+		scene = Rooms.quest_with(screen.trim_prefix("found_"))
 	if screen.begins_with("lower"):
 		Game.dungeon_level = 2
 		Game.came_by = Vector2i(11, 11) + off
@@ -213,6 +222,16 @@ func _run(out: String, screen: String) -> void:
 			s._show_counts()
 			s._panel._show_name(s._panel.tabs[DreamPanel.SPECIAL] if screen == "dream_special" else s._panel.buttons[s.tool])
 			await _frames(5)
+		"dream_rooms":
+			s.choose_tool("brewery")
+			s._show_counts()
+			s._zoom_by(0.75)
+			await _seconds(0.5)
+		"room_treasury", "room_garden", "room_brewery", "room_prison", "found_garden", "found_treasury", "found_prison", "found_brewery":
+			for tile: Vector2i in s.rooms:
+				if s.rooms[tile].kind == screen.get_slice("_", 1):
+					await _stand(DungeonView.tile_center(tile) + Vector3(-1.6 if screen == "room_brewery" else 0.6, 0, 2.5))
+			await _seconds(1.2)
 		"dream_traps":
 			s.choose_tool("spikes")
 			s._show_counts()
@@ -642,6 +661,26 @@ func _dig_lower(off: Vector2i) -> void:
 	for t: Array in [["goblin", 9, 16], ["orc", 11, 16], ["kobold", 13, 16], ["goblin_archer", 19, 6], ["orc_shaman", 21, 6], ["chest", 20, 5], ["door", 20, 10]]:
 		Game.dungeon.place(2, t[0], Vector2i(t[1], t[2]) + off)
 	Game.dungeon.place(2, DungeonLayout.STAIRS_UP, Vector2i(16, 12) + off)
+
+
+## All four special rooms, two on each side of a tunnel.
+func _dig_rooms(off: Vector2i) -> void:
+	Game.layout = DungeonLayout.new()
+	for y in range(4, 17):
+		Game.layout.tunnels[Vector2i(15, y) + off] = true
+	var middles := {"treasury": Vector2i(13, 13), "garden": Vector2i(17, 13), "brewery": Vector2i(13, 8), "prison": Vector2i(17, 8)}
+	for kind: String in middles:
+		for x in [-1, 0, 1]:
+			for y in [-1, 0, 1]:
+				Game.layout.tunnels[middles[kind] + Vector2i(x, y) + off] = true
+		Game.layout.things[middles[kind] + off] = kind
+	Game.layout.things[Vector2i(15, 5) + off] = "skeleton"
+	Game.unlock(Rooms.ALL.keys())
+	Game.hoard = 3500
+	Game.level = 30
+	for id: String in ["sister_anwen", "maelis"]:
+		Game.allies[id] = Allies.fresh(20)
+	Game.captives = ["sister_anwen", "maelis"]
 
 
 func _bring_osric(s: Node, aside: Vector3) -> void:

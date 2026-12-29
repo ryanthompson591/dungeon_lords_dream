@@ -109,7 +109,32 @@ func _call_volley() -> void:
 		var e := _blast(global_position + _facing * (1.2 + i * ROW_GAP) - side * ROW_LENGTH / 2, ROW_WIDTH, 0.55 + i * ROW_EVERY, ROW_LENGTH, side)
 		e.color = Color("d8c8a0")
 		e.damage = roundi(damage * 0.8)
+		_rain(e.position, side, e.delay)
 	_rest(recover_time + ROW_EVERY * 2)
+
+
+## The arrows themselves. They land when the row bursts, and stand in the floor for a moment.
+func _rain(from: Vector3, side: Vector3, lands_in: float) -> void:
+	const FALL := 0.3
+	for i in 14:
+		var at := from + side * (i + randf_range(0.2, 0.8)) * ROW_LENGTH / 14 + side.rotated(Vector3.UP, PI / 2) * randf_range(-0.8, 0.8)
+		if not get_parent().layout.is_floor(DungeonView.tile_at(at)):
+			continue
+		var arrow := MeshInstance3D.new()
+		var shaft := BoxMesh.new()
+		shaft.size = Vector3(0.07, 1.5, 0.07)
+		arrow.mesh = shaft
+		arrow.material_override = Fx.flat(Color("d9c08a"))
+		arrow.visible = false
+		get_parent().add_child(arrow)
+		arrow.position = at + Vector3.UP * 11.0
+		arrow.rotation = Vector3(randf_range(-0.2, 0.2), 0, randf_range(-0.2, 0.2))
+		var fall := arrow.create_tween()
+		fall.tween_interval(maxf(lands_in - FALL, 0.01))
+		fall.tween_callback(arrow.show)
+		fall.tween_property(arrow, "position", at + Vector3.UP * 0.6, FALL)
+		fall.tween_interval(0.7)
+		fall.tween_callback(arrow.queue_free)
 
 
 ## Straight, then slanting. In anger, straight once more.

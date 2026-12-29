@@ -105,6 +105,7 @@ func choose_tool(which: String) -> void:
 		DungeonLayout.STAIRS_DOWN: _panel.say("Stairs down to %s. The way back up comes with them." % Dungeon.name_of(level + 1))
 		DungeonLayout.STAIRS_UP: _panel.say("Stairs up to %s. They come out right above this spot, even inside solid rock." % Dungeon.name_of(level - 1))
 		_ when Traps.is_trap(tool): _show_trap_tip()
+		_ when Rooms.is_room(tool): _panel.say("%s. %s  Needs a 3 by 3 hall." % [Rooms.ALL[tool].name, Rooms.ALL[tool].does])
 		_: _show_monster_tip()
 	_paint()
 
@@ -178,7 +179,7 @@ func use_tool() -> void:
 		_complain(why)
 		return
 	Game.reverie += _layout().dig(cursor) if tool == DIG else Game.dungeon.place(level, tool, cursor)
-	Sfx.play("dig" if tool == DIG else "put" if tool in [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP] or Traps.is_trap(tool) else "summon")
+	Sfx.play("dig" if tool == DIG else "put" if tool in [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP] or Traps.is_trap(tool) or Rooms.is_room(tool) else "summon")
 	_refresh()
 	if DungeonLayout.is_stairs(tool):
 		_hint.text = "They come out on %s. Press %s to go there." % [Dungeon.name_of(Dungeon.beyond(tool, level)), Ui.key("other_level")]
@@ -237,6 +238,7 @@ func wake() -> void:
 		for wrong: Array in [
 				[l.cut_off_tiles(_steps[l.number - 1]), "The tunnels marked in red don't join up with the cave mouth."],
 				[l.cramped_bosses(), "The boss marked in red needs its 3 by 3 hall back."],
+				[l.cramped_rooms(), "The room marked in red needs its 3 by 3 hall back."],
 				[l.loose_doors(), "The door marked in red needs a tunnel with rock on both sides."]]:
 			if why == "" and not wrong[0].is_empty():
 				where = wrong[0]
@@ -286,6 +288,8 @@ func _about(kind: String) -> String:
 		DungeonLayout.STAIRS_UP: return "Another way out of the second level."
 	if Traps.is_trap(kind):
 		return Traps.ALL[kind].does
+	if Rooms.is_room(kind):
+		return Rooms.ALL[kind].does
 	return ("Boss. " if DungeonLayout.is_boss(kind) else "") + DungeonLayout.MONSTERS[kind].does
 
 
@@ -357,11 +361,11 @@ func _paint() -> void:
 	if tool == DungeonLayout.STAIRS_UP and not _is_locked():
 		for t: Vector2i in Game.dungeon.level(level - 1).floor_tiles():
 			marks.append([Rect2i(t, Vector2i.ONE), ABOVE])
-	for t in layout.cut_off_tiles(_steps[level - 1]) + layout.cramped_bosses() + layout.loose_doors():
+	for t in layout.cut_off_tiles(_steps[level - 1]) + layout.cramped_bosses() + layout.cramped_rooms() + layout.loose_doors():
 		marks.append([Rect2i(t, Vector2i.ONE), LOST])
 	for t in _undrawn:
 		marks.append([Rect2i(t, Vector2i.ONE), GOOD if tool == DIG else LOST])
-	marks.append([Rect2i(cursor, Vector2i.ONE), GOOD if tool != ERASE and _why_not() == "" else BAD])
+	marks.append([Rect2i(cursor - Vector2i.ONE, Vector2i.ONE * 3) if Rooms.is_room(tool) else Rect2i(cursor, Vector2i.ONE), GOOD if tool != ERASE and _why_not() == "" else BAD])
 	_grid.mark(marks)
 
 
@@ -384,6 +388,17 @@ func _show_thing(tile: Vector2i, kind: String) -> void:
 		trap.scale = Vector3.ONE * 1.3
 		_content.add_child(trap)
 		_mark_monster(tile, Traps.ALL[kind], 0.36)
+		return
+	if Rooms.is_room(kind):
+		var room := Chamber.new()
+		room.setup(kind, _layout().free_corners(tile), true)
+		room.position = DungeonView.tile_center(tile)
+		_content.add_child(room)
+		if kind == Rooms.TREASURY:
+			room.show_gold(Game.hoard)
+		elif kind == Rooms.PRISON:
+			room.show_captives(Game.captives)
+		_label(Rooms.ALL[kind].name, room.position + Vector3(0, 0, 3.6), 0.6)
 		return
 	var it: Dictionary = DungeonLayout.MONSTERS.get(kind, {})
 	var is_chest := it.is_empty()

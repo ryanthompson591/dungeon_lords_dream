@@ -128,7 +128,7 @@ static func begin(number: int) -> void:
 		Game.bosses_beaten.append_array(step.get("beaten", []))
 		for quest: String in step.get("won", []):
 			Game.quests_won.append(quest)
-			Game.unlock(Valley.QUESTS[quest].unlocks)
+			Game.unlock(Valley.QUESTS[quest].unlocks + Valley.QUESTS[quest].get("holds", []))
 			if Valley.QUESTS[quest].has("joins"):
 				Game.allies[Valley.QUESTS[quest].joins] = {}
 			if Valley.QUESTS[quest].has("brings"):

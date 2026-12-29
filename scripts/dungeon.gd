@@ -40,6 +40,10 @@ func has_stairs() -> bool:
 	return DungeonLayout.STAIRS_DOWN in levels[0].things.values()
 
 
+func has_room(kind: String) -> bool:
+	return levels.any(func(l: DungeonLayout): return kind in l.things.values())
+
+
 func monster_count() -> int:
 	return levels.reduce(func(sum: int, l: DungeonLayout): return sum + l.monster_count(), 0)
 
@@ -61,6 +65,8 @@ func why_not_place(number: int, kind: String, tile: Vector2i, reverie: int) -> S
 			return "That would come out in the cave mouth. Try a little further away."
 		if level(to).things.has(tile):
 			return "Something is in the way on %s, where these would come out." % name_of(to)
+	if Rooms.is_room(kind) and has_room(kind) and not kind in here.things.values():
+		return "There is already a %s on another level." % Rooms.ALL[kind].name.to_lower()
 	return here.why_not_place(kind, tile, reverie)
 
 
