@@ -4,6 +4,7 @@ extends Node3D
 
 const READABLE := 4.5 # How close the hero must be to read someone's name.
 const EARSHOT := 3.8 # How close he must pass for them to speak.
+const FROM_SITE := 3.45 # How far from the middle of a building site its builders stand.
 const BETWEEN_LINES := 2.2 # Seconds before the next person speaks.
 
 var land: TownScenery
@@ -18,6 +19,7 @@ var _begun := false
 var _hush := 1.5 # Seconds until anyone may speak
 var _bubbles := CanvasLayer.new()
 var _walkers := {} # Person's id -> Villager
+var _site_lines := 0 # How often a builder at work has spoken.
 
 
 func _ready() -> void:
@@ -59,12 +61,15 @@ func refresh(town: TownLayout) -> void:
 		if not here.has(id):
 			_walkers[id].queue_free()
 			_walkers.erase(id)
+	var sites := _places_at_sites()
 	var new := here.keys().filter(func(id: int): return not _walkers.has(id))
 	new.shuffle()
 	# At first, the usual share of people are out. Whoever moves in later is seen arriving.
 	var out := new.size() if _begun else maxi(1, roundi(new.size() * Villager.TIME_OUT))
+	var opening := not _begun
 	_begun = true
 	for v: Villager in _walkers.values():
+		v.site = sites.get(v.person.id, {})
 		v.rethink()
 	for i in new.size():
 		var v := Villager.new()
@@ -72,8 +77,53 @@ func refresh(town: TownLayout) -> void:
 		v.crowd = self
 		v.position = _start()
 		v.begin(i < out or not has_door(v.person.home), randf_range(0.0, 3.0) if i < out else randf_range(5.0, 200.0))
+		if sites.has(v.person.id):
+			v.site = sites[v.person.id]
+			v.begin(true, 0.0)
+			if opening: # They have been at it since morning.
+				v.position = on_ground(v.site.at)
 		add_child(v)
 		_walkers[new[i]] = v
+
+
+## Where each builder at work stands and looks: {"at", "look"} by their id.
+func _places_at_sites() -> Dictionary:
+	var out := {}
+	var taken: Array[Vector3] = []
+	var at_work := _town.builders_at_work()
+	for id: int in at_work:
+		for spot: Dictionary in _beside(_town.buildings[at_work[id]]):
+			if not spot.at in taken:
+				taken.append(spot.at)
+				out[id] = spot
+				break
+	return out
+
+
+## The clear spots around a building, those the camera sees best first.
+func _beside(corner: Vector2i) -> Array:
+	var out := []
+	var middle := TownLayout.building_center(corner)
+	for along: float in [-1.1, 1.1]:
+		for side: Vector3 in [Vector3.BACK, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD]:
+			var at := middle + side * FROM_SITE + Vector3(side.z, 0, side.x) * along
+			var tile := TownLayout.tile_at(at)
+			if (_town.is_road(tile) or not _town.is_taken(tile)) and not TownLand.is_water(tile):
+				out.append({"at": at, "look": -side})
+	return out
+
+
+## What a builder at work says next.
+func site_line(person: Dictionary) -> String:
+	_site_lines += 1
+	return SmallTalk.BUILDING_HINT if _site_lines % 2 == 1 and not person.has("says") else SmallTalk.line(person, "site")
+
+
+## The way to a spot that may be off the road.
+func way_to_spot(from: Vector3, at: Vector3, side: float) -> Array[Vector3]:
+	var out := way(from, Vector2i(_roads.get_point_position(_roads.get_closest_point(TownLayout.tile_at(at)))), side)
+	out.append(at)
+	return out
 
 
 func size() -> int:

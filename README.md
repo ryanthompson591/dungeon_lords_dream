@@ -25,20 +25,22 @@ Monsters get stronger, and worth more, the further they are from the cave mouth.
 Once the hero has a house and is level 5, a path opens from the campfire to the south edge of the town. It leads to the
 burning town: a level of its own with a boss, Cinderbone, in its square. If he dies or
 leaves, he comes back up the path as fit as he went, and can try again as often as he likes, but every monster is back.
-Beating it brings Laura home and unlocks the inn, and the hero won't go back.
+Beating it brings Laura home, and the hero won't go back. Until then only the cottage and the house can be built. Then the tavern,
+the store, the inn, the treasury, the bank and the church unlock as the town grows.
 
 At first the dungeon can only hold skeletons, mages and chests, and doors from the second night. The rest comes with the story:
 
 | | Opens | Brings |
 |---|---|---|
-| The burning town | with the path south | Cinderbone, bonelings |
+| The burning town | with the path south | Cinderbone, bonelings, warrior |
 | The iron mines | when Edric arrives | Bone Captain, and iron ore |
 | The Bone King's Hoard | when the town's gold is stolen, a morning after the mines are won, with a tavern open | Bone King, Bone Guard, ghoul, and 1 gold |
-| The lord's visit | after the hoard is won | warrior and burster, and for now gravecaller, Archmage and Hollow King |
+| The lord's visit | after the hoard is won | burster, and for now gravecaller, Archmage and Hollow King |
 
 V in town chooses between the quests that are open. They work like the burning town.
 
-The first time the hero comes back from beating a boss in his own dungeon, Edric the smith arrives in a cutscene.
+The first time the hero comes back from beating a boss in his own dungeon, Edric the smith arrives in a cutscene, and
+the blacksmith can be built.
 
 Laura sleeps in the hero's bed at first. Once `Game.laura_up` is set, she stands in the house, walks in the town and can be talked to.
 
@@ -87,7 +89,7 @@ Open Godot, choose **Import**, pick `project.godot`, then press F5.
 ## Buildings
 
 A new building is a building site until the builders finish it. They work each night, on whatever was begun first: an apprentice
-does 1 work, a journeyman 2 and a master 3. Until the town has a builder, the hero does 1 himself. The Upgrade tool raises a
+does 1 work, a journeyman 2 and a master 3. By day they are at the sites, two at each at most. Until the town has a builder, the hero does 1 himself. The Upgrade tool raises a
 building a level, and it stays open meanwhile:
 
 | Level | Cottage | Tavern sells each day | Blacksmith upgrades |
@@ -113,7 +115,9 @@ that from what he sacrifices on the altar inside the cave mouth. One click there
 ("SACRIFICES" in `scripts/items.gd`). The first boss beaten there brings iron ore too. Ore is for
 the blacksmith, who buys it and uses it up on upgrades after the first and on making weapons and iron armor. What each takes is
 in `scripts/items.gd` ("MADE").
-Adventurers who live in town sell things to the general store most days, where he can buy them to sacrifice.
+The general store buys anything, and keeps all of the same thing in one slot with a count. Each day a trader and the adventurers
+who live in town bring it new things, which he can buy to sacrifice, and other people buy some of what it has. The more it has of
+one thing, the faster that sells.
 What he puts in the treasury is safe there, and weighs nothing on him.
 
 ## Allies
@@ -129,7 +133,7 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
 - `scripts/items.gd`: every item, its weight and price, and what the loot bar does. A new gear or treasure line here can be sold by
   adventurers, and needs a picture in `assets/items`: see `tools/art/treasures.py` and `tools/art/item_icons.gd`.
 - `scripts/stash.gd`: how stacks of items move. `scripts/stash_panel.gd` is the screen for it, and `chest_panel.gd`, `altar_panel.gd` and
-  `store_panel.gd` are its variations. `scripts/general_store.gd`: how often adventurers sell, and what.
+  `store_panel.gd` are its variations. `scripts/general_store.gd`: what comes in each day, and how fast things sell.
 - `scripts/news_card.gd`: the card that tells what is new. `Game.is_unlocked` decides what can be placed, and the dream announces
   whatever that newly allows. Call `Game._tell` during the night to add a line to the morning news.
 - `scripts/skills.gd`: every skill and spell, the level each comes at, and its numbers. `scripts/hero.gd` plays them out.

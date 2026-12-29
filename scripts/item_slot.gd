@@ -106,11 +106,14 @@ func _draw() -> void:
 		draw_string_outline(font, Vector2(5, size.y - 6), tag[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 6, Ui.INK)
 		draw_string(font, Vector2(5, size.y - 6), tag[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, tag[1])
 	if it.n > 1:
-		_write(font, Vector2(0, size.y - 6), str(it.n), Ui.PARCHMENT, 18)
+		if grid.tag.is_valid(): # The price is at the bottom.
+			_write(font, Vector2(5, 19), "x%d" % it.n, Ui.PARCHMENT, 18, HORIZONTAL_ALIGNMENT_LEFT)
+		else:
+			_write(font, Vector2(0, size.y - 6), str(it.n), Ui.PARCHMENT, 18)
 	if it.plus > 0:
 		_write(font, Vector2(0, 17), "+%d" % it.plus, Color("9fd0ff"), 16)
 
 
-func _write(font: Font, at: Vector2, words: String, color: Color, tall: int) -> void:
-	draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, tall, 6, Ui.INK)
-	draw_string(font, at, words, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, tall, color)
+func _write(font: Font, at: Vector2, words: String, color: Color, tall: int, side := HORIZONTAL_ALIGNMENT_RIGHT) -> void:
+	draw_string_outline(font, at, words, side, size.x - 5, tall, 6, Ui.INK)
+	draw_string(font, at, words, side, size.x - 5, tall, color)

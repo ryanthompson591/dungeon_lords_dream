@@ -5,7 +5,7 @@ const DRINK_COST := 50
 const REACH := 1.9
 const SMALL_TALK := {
 	"villager": ["The children count the lights in your windows at night. They say it scares the cave.", "We came for the land and stayed for the quiet. It is mostly quiet.", "Tax day again? I'm joking. Mostly."],
-	"builder": ["Give me a flat spot and a straight tree, and I'll give you a roof.", "Whoever laid that road from the fire knew what they were doing. Oh, it was you.", "I dreamt of a tunnel last night. Good joints on it. Very good joints."],
+	"builder": ["Give me a flat spot and a straight tree, and I'll give you a roof.", "Whoever laid that road from the fire knew what they were doing. Oh, it was you.", "I dreamt of a tunnel last night. Good joints on it. Very good joints.", "One builder, one cottage. With more or better cottages we can build faster."],
 }
 
 var hero: Hero
@@ -160,7 +160,8 @@ func _guests() -> Array:
 	if _kind == "house":
 		return [Townsfolk.laura()] if Game.laura_up else []
 	var staff_jobs := Townsfolk.STAFF
-	return (with_him if _kind == "guild" else []) + Game.town.people.filter(func(p: Dictionary): return p.home == Game.inside and not p in out and not p in with_him and not p.job in staff_jobs)
+	var at_work := Game.town.builders_at_work()
+	return (with_him if _kind == "guild" else []) + Game.town.people.filter(func(p: Dictionary): return p.home == Game.inside and not at_work.has(p.id) and not p in out and not p in with_him and not p.job in staff_jobs)
 
 
 func _who_runs_it() -> Dictionary:

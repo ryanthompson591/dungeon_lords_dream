@@ -4,10 +4,12 @@ extends RefCounted
 ## A slot is {} when empty, or a stack: {"id": item, "n": how many, "plus": times upgraded}.
 
 var slots: Array[Dictionary] = []
+var piles := false # Any number of the same thing share one slot, as on the store's shelves.
 var most_weight := Callable() # Returns the most it can bear. Without one, weight doesn't matter.
 
 
-func _init(size: int) -> void:
+func _init(size: int, in_piles := false) -> void:
+	piles = in_piles
 	for i in size:
 		slots.append({})
 
@@ -26,6 +28,10 @@ static func same(a: Dictionary, b: Dictionary) -> bool:
 
 func weight() -> int:
 	return slots.reduce(func(sum: int, it: Dictionary): return sum + weight_of(it), 0)
+
+
+func most_in_slot(id: String) -> int:
+	return 9999 if piles else Items.most_in_slot(id)
 
 
 func is_empty() -> bool:
@@ -65,7 +71,7 @@ func add(id: String, n := 1, plus := 0) -> int:
 				return put
 			if slots[i].is_empty() != wanted_empty or not wanted_empty and not same(slots[i], new):
 				continue
-			var fits := mini(left, Items.most_in_slot(id) - (0 if wanted_empty else slots[i].n))
+			var fits := mini(left, most_in_slot(id) - (0 if wanted_empty else slots[i].n))
 			if fits <= 0:
 				continue
 			if wanted_empty:
@@ -104,7 +110,7 @@ func move(i: int, to: Stash, j: int, n: int) -> int:
 	n = mini(n, it.n)
 	var there := to.slots[j]
 	if there.is_empty() or same(it, there):
-		var fits := mini(n, Items.most_in_slot(it.id) - there.get("n", 0))
+		var fits := mini(n, to.most_in_slot(it.id) - there.get("n", 0))
 		if to != self:
 			fits = mini(fits, to.can_bear(it.id))
 			if fits == 0 and to.can_bear(it.id) == 0:
@@ -155,4 +161,9 @@ func fill(data: Array) -> void:
 	clear()
 	for d: Array in data:
 		if int(d[0]) < slots.size() and Items.exists(d[1]):
-			slots[int(d[0])] = stack(d[1], int(d[2]), int(d[3]))
+			var it := stack(d[1], int(d[2]), int(d[3]))
+			var pile := slots.find_custom(same.bind(it)) if piles else -1 # Older saves have like things on several shelves.
+			if pile >= 0:
+				slots[pile].n += it.n
+			else:
+				slots[int(d[0])] = it

@@ -120,7 +120,7 @@ func _run(out: String, screen: String) -> void:
 		for p: Dictionary in Game.town.arrived:
 			Game._tell("person", p.id, "A new townsperson has arrived", Townsfolk.introduction(p))
 		Game._tell("building", "tavern", "The builders have finished", "Tavern")
-		Game._tell("building", "store", "New at the general store", "Merek sold the store a pewter goblet.")
+		Game._tell("building", "store", "Trade at the general store", "Merek sold the store a pewter goblet.\nA trader brought a long sword and a wolf pelt.\nOthers bought: iron ore x5, woodsman's axe and 3 more.")
 		Game._tell("building", "bank", "Interest from the bank", "1 silver added to your savings")
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
 	await _frames(8)
@@ -281,6 +281,8 @@ func _run(out: String, screen: String) -> void:
 			s._shop()
 			for id: String in ["ruby", "idol", "sword", "necklace", "chain", "tome", "candlestick", "candlestick"]:
 				Game.shelves.add(id)
+			Game.shelves.add("pelt", 13)
+			Game.shelves.add("sword", 4)
 			s._store.refresh()
 			s._store.other.slots[1].grab_focus()
 			await _seconds(0.3)
@@ -372,8 +374,15 @@ func _run(out: String, screen: String) -> void:
 			Game.town.build("church", TownLayout.CAMPFIRE + Vector2i(-3, -1))
 			Game.town.do_work(2)
 			Game.town.raise("blacksmith")
+			s._crowd._begun = false # As if he had just walked in.
+			for id: int in s._crowd._walkers.keys():
+				s._crowd._walkers[id].free()
+				s._crowd._walkers.erase(id)
 			s._show_town()
 			await _stand(Vector3(1, 0, 4))
+			var site: Vector3 = TownLayout.building_center(Game.town.buildings["blacksmith"])
+			await _stand(site + Vector3(1.2, 0, 5.4))
+			await _seconds(2.2)
 		"raising":
 			s.start_building()
 			s.choose_tool("upgrade")

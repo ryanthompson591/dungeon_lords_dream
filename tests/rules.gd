@@ -164,6 +164,8 @@ func _check_builders() -> void:
 	check(t.finished == ["cottage"] and t.is_working("cottage") and t.level_of("cottage") == 1 and t.people_with("builder").size() == 1, "the finished cottage brings its builder first")
 	check(t.work_a_day() == 1 and t.why_not_raise("cottage", 767) != "" and t.why_not_raise("cottage", 768) == "" and t.raise("cottage") == -768, "raising a level costs gold")
 	check(t.level_of("cottage") == 1 and t.is_working("cottage"), "it stays open meanwhile")
+	var only: int = t.people_with("builder")[0].id
+	check(t.works.size() == 2 and t.builders_at_work() == {only: t.works[0].key}, "one builder is at the site that comes first")
 	check(t.do_work(4) == ["house"], "left-over work goes to the next in line")
 	check(t.do_work(2) == ["cottage"] and t.level_of("cottage") == 2, "then the cottage is level 2")
 	t.settle(9)
@@ -332,16 +334,18 @@ func _check_unlocks() -> void:
 	t.finish_all()
 	check(t.unlock().is_empty(), "an empty cottage unlocks nothing")
 	t.new_day()
-	check(t.unlock() == ["tavern"] and t.unlock().is_empty(), "2 residents unlock the tavern, once")
 	t.new_day()
-	check(t.unlock() == ["blacksmith", "store"], "3 unlock the blacksmith and the store")
+	t.smith_came = true
+	check(t.unlock() == ["blacksmith"], "the smith's coming unlocks the blacksmith")
+	check(t.unlock().is_empty() and TownTech.ALL.keys().all(func(id: String): return not TownTech.is_building(id) or t.unlocked.has(id) or TownTech.missing(id, t) != ""), "and nothing else before the burning town is beaten")
+	t.laura_saved = true
+	check(TownLayout.from_data(t.to_data()).laura_saved and TownLayout.from_data(t.to_data()).smith_came, "both are saved")
+	check(t.unlock() == ["tavern", "store", "inn"] and t.unlock().is_empty(), "saving Laura and 3 residents unlock the tavern, the store and the inn, once")
 	t.build("tavern", fire + Vector2i(3, 1))
 	t.build("blacksmith", fire + Vector2i(5, 1))
 	t.finish_all()
 	t.settle(9)
-	check(t.unlock() == ["treasury", "bank"] and "burning town" in TownTech.missing("inn", t), "an open tavern and more residents unlock the treasury and the bank, and not the inn")
-	t.laura_saved = true
-	check(TownLayout.from_data(t.to_data()).laura_saved and t.unlock() == ["inn"], "saving Laura does")
+	check(t.unlock() == ["treasury", "bank"] and not t.unlocked.has("church"), "more residents unlock the treasury and the bank")
 	t.build("house", fire + Vector2i(7, 1))
 	t.finish_all()
 	check(t.unlock() == ["church"], "your house and 6 residents unlock the church")
@@ -566,17 +570,51 @@ func _check_store() -> void:
 	Game.town.buildings["store"] = TownLayout.CAMPFIRE + Vector2i(1, 1)
 	Game.town.roads[TownLayout.CAMPFIRE + Vector2i(1, 0)] = true
 	var news := GeneralStore.open_day(Game.town, Game.shelves, 1, rng)
-	check(news.size() == 1 and news[0].begins_with("Wren sold the store ") and not Game.shelves.is_empty(), "an adventurer who has just come sells something")
+	check(news.size() == 2 and news[0].begins_with("Wren sold the store ") and news[1].begins_with("A trader brought ") and not Game.shelves.is_empty(), "an adventurer who has just come sells something")
 	Game.town.arrived = []
+	var seen := {}
 	for i in 200:
 		GeneralStore.open_day(Game.town, Game.shelves, 20, rng)
-	check(Game.shelves.slots.all(func(it): return not it.is_empty()) and Game.shelves.slots.size() == GeneralStore.SHELVES, "full shelves stay full")
+		for it: Dictionary in Game.shelves.slots:
+			if not it.is_empty():
+				seen[it.id] = true
+	var stock: int = Game.shelves.slots.reduce(func(sum: int, it: Dictionary): return sum + it.get("n", 0), 0)
+	check(seen.size() > 20 and stock > 5 and stock < 80, "stock comes and goes, and never piles up (%d kinds, %d now)" % [seen.size(), stock])
+	var alone := 0
+	var surplus := 0
+	for i in 100:
+		Game.shelves.clear()
+		Game.shelves.add("pelt", 1)
+		Game.shelves.add("goblet", 40)
+		GeneralStore._sell_to_others(Game.shelves, rng)
+		alone += 1 - Game.shelves.count("pelt")
+		surplus += 40 - Game.shelves.count("goblet")
+	check(alone > 2 and alone < 30 and surplus > 1700 and surplus < 2300, "a surplus sells faster (%d%% and %d%%)" % [alone, surplus / 40])
+	Game.shelves.clear()
+	Game.pack.add("dagger")
+	Game.pack.add("dagger")
+	Game.pack.add("potion", 3)
+	Game.pack.add("sword", 1, 2)
+	Game.pack.add("sword")
+	for i in 5:
+		GeneralStore.sell(i, 9999)
+	check(Game.pack.is_empty() and Game.shelves.slots.slice(0, 4) == [Stash.stack("dagger", 2), Stash.stack("potion", 3), Stash.stack("sword", 1, 2), Stash.stack("sword")], "the store buys anything, and like things share a slot")
+	check(Game.money == 2 * 20 + 3 * 75 + Items.worth("sword", 2) + 200, "and pays for all of it")
+	Game.shelves.fill([[0, "axe", 1, 0], [3, "axe", 1, 0], [4, "pelt", 10, 0], [5, "pelt", 4, 0]])
+	check(Game.shelves.slots[0].n == 2 and Game.shelves.slots[3].is_empty() and Game.shelves.slots[4].n == 14, "shelves in older saves are gathered into piles")
+	Game.shelves.clear()
+	for i in GeneralStore.SHELVES:
+		Game.shelves.slots[i] = Stash.stack("sword", 1, i + 1)
+	Game.pack.add("ruby")
+	GeneralStore.sell(0, 1)
+	check(Game.shelves.count("ruby") == 1 and Game.shelves.count("sword") == GeneralStore.SHELVES - 1, "full shelves make room for more")
 	Game.shelves.clear()
 	Game.shelves.add("candlestick", 2)
 	Game.money = 400
 	check(GeneralStore.buy(0) == "" and Game.money == 80 and Game.pack.count("candlestick") == 1 and Game.shelves.count("candlestick") == 1, "buying costs its price")
 	check(GeneralStore.buy(0) != "" and Game.money == 80, "and he needs the money")
-	check(GeneralStore.sell(Game.pack.find("candlestick"), 1) == "" and Game.money == 240 and Game.shelves.count("candlestick") == 2, "selling pays half")
+	GeneralStore.sell(Game.pack.find("candlestick"), 1)
+	check(Game.money == 240 and Game.shelves.count("candlestick") == 2, "selling pays half")
 
 
 func _check_bank() -> void:
@@ -719,7 +757,10 @@ func _check_unlocked() -> void:
 	older.laura_home = true
 	older.town.lord_visited = true
 	_write(JSON.stringify(older))
-	check(Game.load_game() and Game.is_unlocked("cinderbone") and Game.is_unlocked("warrior") and Game.quests_won == ["burning_town"], "and what its story has brought so far")
+	check(Game.load_game() and Game.is_unlocked("cinderbone") and Game.is_unlocked("warrior") and Game.is_unlocked("gravecaller") and Game.quests_won == ["burning_town"], "and what its story has brought so far")
+	Game.unlocked.erase("warrior")
+	Game.save_game()
+	check(Game.load_game() and Game.is_unlocked("warrior"), "and what a quest has come to bring since he won it")
 	Saves.remove_all()
 	Game._reset()
 
