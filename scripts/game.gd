@@ -580,6 +580,7 @@ func edric_is_coming() -> bool:
 
 func welcome_edric() -> void:
 	met_edric = true
+	town.smith_came = true
 	town_message += "\nThe iron mines are open to you. Press %s to go to the valley." % Ui.key("valley")
 	_enter("town", "")
 
@@ -702,6 +703,8 @@ func _recall_unlocked(data: Dictionary) -> void:
 	if data.has("unlocked"):
 		unlocked = data.unlocked
 		quests_won = data.quests_won
+		for quest: String in quests_won:
+			unlock(Valley.QUESTS[quest].unlocks) # A quest may bring more than when he won it.
 		heard_of_gold = data.heard_of_gold
 		return
 	if day > 1:
@@ -925,6 +928,7 @@ func load_game(path := save_path) -> bool:
 	allies = Allies.from_data(data.get("allies", {}))
 	company = data.get("company", []).filter(func(id: String): return allies.has(id)).slice(0, Allies.most(level))
 	town.laura_saved = laura_home
+	town.smith_came = met_edric
 	today.merge(data.get("today", {}), true)
 	layout = DungeonLayout.from_data(data.dungeon)
 	news = data.get("news", [])

@@ -25,20 +25,22 @@ Monsters get stronger, and worth more, the further they are from the cave mouth.
 Once the hero has a house and is level 5, a path opens from the campfire to the south edge of the town. It leads to the
 burning town: a level of its own with a boss, Cinderbone, in its square. If he dies or
 leaves, he comes back up the path as fit as he went, and can try again as often as he likes, but every monster is back.
-Beating it brings Laura home and unlocks the inn, and the hero won't go back.
+Beating it brings Laura home, and the hero won't go back. Until then only the cottage and the house can be built. Then the tavern,
+the store, the inn, the treasury, the bank and the church unlock as the town grows.
 
 At first the dungeon can only hold skeletons, mages and chests, and doors from the second night. The rest comes with the story:
 
 | | Opens | Brings |
 |---|---|---|
-| The burning town | with the path south | Cinderbone, bonelings |
+| The burning town | with the path south | Cinderbone, bonelings, warrior |
 | The iron mines | when Edric arrives | Bone Captain, and iron ore |
 | The Bone King's Hoard | when the town's gold is stolen, a morning after the mines are won, with a tavern open | Bone King, Bone Guard, ghoul, and 1 gold |
-| The lord's visit | after the hoard is won | warrior and burster, and for now gravecaller, Archmage and Hollow King |
+| The lord's visit | after the hoard is won | burster, and for now gravecaller, Archmage and Hollow King |
 
 V in town chooses between the quests that are open. They work like the burning town.
 
-The first time the hero comes back from beating a boss in his own dungeon, Edric the smith arrives in a cutscene.
+The first time the hero comes back from beating a boss in his own dungeon, Edric the smith arrives in a cutscene, and
+the blacksmith can be built.
 
 Laura sleeps in the hero's bed at first. Once `Game.laura_up` is set, she stands in the house, walks in the town and can be talked to.
 

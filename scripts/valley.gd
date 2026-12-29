@@ -9,10 +9,10 @@ const START := ["skeleton", "mage", "chest"]
 const SECOND_NIGHT := ["door"]
 ## The lord's own quest isn't in the game yet, nor are the Gravecaller's and the Hollow King's. Until they are, his
 ## visit brings what all three will.
-const AFTER_LORD := ["warrior", "burster", "gravecaller", "archmage", "king"]
+const AFTER_LORD := ["burster", "gravecaller", "archmage", "king"]
 
 const QUESTS := {
-	"burning_town": {"name": "The burning town", "boss": "cinderbone", "opens": "saw_fire", "unlocks": ["cinderbone", "boneling"],
+	"burning_town": {"name": "The burning town", "boss": "cinderbone", "opens": "saw_fire", "unlocks": ["cinderbone", "boneling", "warrior"],
 		"does": "Your old town is on fire, and Laura is in it.", "depth": 1, "fair_level": 5, "scene": "res://scenes/burning_town.tscn"},
 	"iron_mines": {"name": "Travel to the iron mines", "boss": "captain", "opens": "met_edric", "unlocks": ["captain"], "ore": 10,
 		"does": "The Bone Captain stands on the iron that Edric needs.", "depth": 2, "fair_level": 8, "scene": "res://scenes/iron_mines.tscn"},

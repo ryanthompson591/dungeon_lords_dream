@@ -16,7 +16,7 @@ const MAP := [
 	'""""""T#.......G#""""""',
 	'""""""##.......##""""""',
 	'""""""",,,...,,,"""""""',
-	'"""C#H#,C#...H#,C#H#"""',
+	'"""C#H#,C#.w.H#,C#H#"""',
 	'"""####,##.m.##,####"""',
 	'"C#...m....s......b..H#',
 	'"##...s..............##',
@@ -42,7 +42,7 @@ const ARRIVAL := Vector2i(10, 27) # The top left tile of the bottom three rows, 
 const WIDTH := 23
 
 const BUILDINGS := {"C": "cottage", "H": "house", "I": "inn", "T": "tavern", "K": "church", "B": "blacksmith", "G": "guild"}
-const DWELLERS := {"s": "skeleton", "m": "mage", "b": "boneling", "X": "cinderbone"}
+const DWELLERS := {"s": "skeleton", "m": "mage", "b": "boneling", "w": "warrior", "X": "cinderbone"}
 
 var buildings := {} # The top left tile of each -> which building.
 var trees: Array[Vector2i] = []
