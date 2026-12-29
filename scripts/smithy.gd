@@ -87,7 +87,7 @@ func refresh(keep := "") -> void:
 			_rows.add_child(_made_row(id))
 		_select(keep)
 		return
-	var gear := Game.gear()
+	var gear := Game.everyones_gear()
 	for slot in SLOTS:
 		var owned := gear.filter(func(it: Dictionary): return Items.ALL[it.id].slot == slot)
 		if owned.is_empty():
@@ -106,9 +106,9 @@ func refresh(keep := "") -> void:
 func _row(it: Dictionary, called: String) -> Control:
 	var most := Game.most_upgrades(it.id)
 	var slot: String = Items.ALL[it.id].slot
-	var row := _pictured(it.id, "%s%s\n%s" % [Items.name_of(it), "  (wearing)" if is_same(Game.worn[slot], it) else "", Items.describe(it.id, it.plus)])
+	var row := _pictured(it.id, "%s%s\n%s" % [Items.name_of(it), _whose(it, slot), Items.describe(it.id, it.plus)])
 	var adds: float = Items.UPGRADES[slot].adds
-	var gain: String = {"weapon": "+%d damage" % adds, "shield": "+%d block" % adds, "armor": "+%d%% protection" % roundi(adds * 100)}[slot]
+	var gain: String = {"weapon": "+%d damage" % adds if Items.is_for_hero(it.id) else "+%d%% harder" % roundi(Items.UPGRADES.weapon.aid * 100), "shield": "+%d block" % adds, "armor": "+%d%% protection" % roundi(adds * 100)}[slot]
 	var smith := Game.town.best_level("blacksmith")
 	var done := "Needs a level %d\nblacksmith" % (smith + 1) if smith < TownLayout.most_levels("blacksmith") else "Fully upgraded"
 	var up := _button("upgrade_" + called, done if it.plus >= most else "Upgrade: %s\n%s" % [gain, _price(Game.upgrade_cost(it), Game.upgrade_ore(it))], _upgrade.bind(it, called), 250)
@@ -118,6 +118,15 @@ func _row(it: Dictionary, called: String) -> Control:
 	sell.disabled = not Game.can_sell(it)
 	row.add_child(sell)
 	return row
+
+
+func _whose(it: Dictionary, slot: String) -> String:
+	if is_same(Game.worn[slot], it):
+		return "  (wearing)"
+	for id: String in Game.allies:
+		if is_same(Allies.worn(id, slot), it):
+			return "  (%s)" % Adventurers.ALL[id].name
+	return ""
 
 
 ## Something the smith can make, with what it takes.

@@ -55,6 +55,13 @@ func spot(place: int) -> Vector3:
 	return _trail[maxi(_trail.size() - 1 - back, 0)]
 
 
+## Everyone still standing learns from a kill as much as the hero does.
+func gain_xp(amount: int) -> void:
+	for a in allies:
+		if not a.is_down() and Allies.gain_xp(a.id, amount) > 0:
+			a.on_level_up()
+
+
 ## Wounds last until the hero sleeps, like his own.
 func wounds() -> Dictionary:
 	var out: Dictionary = Game.today.ally_wounds.duplicate()

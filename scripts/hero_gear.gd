@@ -15,8 +15,8 @@ static func dress(model: Node3D, show_weapon := true) -> void:
 		if outfit.visible:
 			shade(outfit, Game.item("armor").get("shade", Color.WHITE))
 	var weapon := Game.item("weapon")
-	_hold(model.find_child("handslot_r", true, false), weapon.model if show_weapon else "", weapon.get("shade", Color.WHITE))
-	_hold(model.find_child("handslot_l", true, false), Game.item("shield").get("model", "") if show_weapon and Game.guard() > 0 else "")
+	hold(model.find_child("handslot_r", true, false), weapon.model if show_weapon else "", weapon.get("shade", Color.WHITE))
+	hold(model.find_child("handslot_l", true, false), Game.item("shield").get("model", "") if show_weapon and Game.guard() > 0 else "")
 
 
 ## Colours a model's own materials, or puts them back with white.
@@ -33,7 +33,7 @@ static func shade(model: Node3D, color: Color) -> void:
 			m.set_surface_override_material(i, mat)
 
 
-static func _hold(hand: Node3D, piece: String, color := Color.WHITE) -> void:
+static func hold(hand: Node3D, piece: String, color := Color.WHITE) -> void:
 	for c in hand.get_children():
 		if c.has_meta("gear"):
 			hand.remove_child(c)
