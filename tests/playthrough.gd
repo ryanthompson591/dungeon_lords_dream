@@ -1918,9 +1918,11 @@ func _turnip() -> void:
 	await _seconds(3.0)
 	var now := get_tree().get_nodes_in_group("enemies")
 	_expect(now.size() > count and now.filter(func(m): return m.kind == "goblin").size() > kinds.count("goblin"), "he calls goblins to his side")
+	var traps: int = Game.goblin_wins
 	var money := Game.money
 	await _slay_boss("Town")
 	_expect(Game.is_unlocked("goblin_lord") and Game.town.harvest_won and Game.money >= money + 15000 and "harvest" in Game.town_message + get_tree().current_scene._hud._message.text, "beating him brings the harvest home, and gold")
+	_expect(Game.goblin_wins == traps + 1, "and the next trap")
 	_expect("mill" in Game.town.unlocked, "and now the mill can be built")
 	Game.town.build("mill", TownLayout.CAMPFIRE + Vector2i(5, 2))
 	Game.town.finish_all()
