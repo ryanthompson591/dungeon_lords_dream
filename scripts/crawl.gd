@@ -38,6 +38,7 @@ var hero: Hero
 var company := Company.new()
 var chests: Array[Dictionary] = []
 var doors: Array[Door] = []
+var traps: Array[Trap] = []
 var drops: Array[Drop] = [] # Gear lying where monsters fell.
 var paths := {} # Tile -> next tile toward the hero.
 var steps := {} # Tile -> how many tiles from the hero.
@@ -212,6 +213,9 @@ func _add_thing(tile: Vector2i, kind: String, depth: int) -> void:
 		if key in Game.today.doors:
 			door.open(Vector3.ZERO, true)
 		return
+	if Traps.is_trap(kind):
+		_add_trap(tile, kind, depth, key)
+		return
 	var pack: int = DungeonLayout.MONSTERS[kind].get("pack", 1)
 	for i in range(int(slain.get(key, 0)), pack):
 		var m: Monster = MONSTER_SCENES[kind].instantiate()
@@ -227,6 +231,21 @@ func _add_thing(tile: Vector2i, kind: String, depth: int) -> void:
 		_add_monster(m)
 		if m is Boss:
 			m.called_for_help.connect(_on_boss_called)
+
+
+func _add_trap(tile: Vector2i, kind: String, depth: int, key: String) -> void:
+	var trap := Trap.new()
+	trap.setup(kind, depth)
+	trap.position = DungeonView.tile_center(tile)
+	trap.rotation.y = layout.trap_turn(tile)
+	trap.set_meta("key", key)
+	trap.set_meta("depth", depth)
+	add_child(trap)
+	traps.append(trap)
+	trap.sprung.connect(_on_trap_done.bind(trap))
+	trap.hurt_hero.connect(_on_hurt_by_trap.bind(trap))
+	if _is_own() and key in Game.today.traps:
+		trap.disarm(true)
 
 
 func _add_monster(m: Monster) -> void:
@@ -282,6 +301,9 @@ func _process(delta: float) -> void:
 		_hud.set_prompt("E   Sacrifice something on the altar")
 	elif _door_in_reach() != null:
 		_hud.set_prompt("E   Open the door")
+	elif _trap_in_reach() != null:
+		var trap := _trap_in_reach()
+		_hud.set_prompt("E   Disarm the %s" % trap.about.name.to_lower() if trap.can_disarm() else "%s. Disarming it takes rank %d of Disarm traps." % [trap.about.name, trap.about.tier])
 	elif _stairs_in_reach() != Game.NO_STAIRS:
 		var stairs: String = layout.things[_stairs_in_reach()]
 		_hud.set_prompt("E   Go %s to %s" % ["down" if stairs == DungeonLayout.STAIRS_DOWN else "up", Dungeon.name_of(Dungeon.beyond(stairs, layout.number))])
@@ -334,6 +356,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_altar_panel.open()
 	elif _door_in_reach() != null:
 		_open_door(_door_in_reach())
+	elif _trap_in_reach() != null:
+		if _trap_in_reach().can_disarm():
+			_disarm(_trap_in_reach())
+		else:
+			Sfx.play("deny")
 	elif _stairs_in_reach() != Game.NO_STAIRS:
 		_take_stairs(_stairs_in_reach())
 	elif _at_exit():
@@ -407,6 +434,58 @@ func _open_door(door: Door) -> void:
 	door.open(hero.global_position)
 	Sfx.play_at("place", door.global_position)
 	_hero_tile = Vector2i(-1, -1) # The way through is open to monsters now, so find paths again.
+
+
+# --- Traps -------------------------------------------------------------------
+
+## The closest trap he has found and not dealt with.
+func _trap_in_reach() -> Trap:
+	var best: Trap = null
+	for t in traps:
+		if t.found and t.is_armed() and _near(t.position) and (best == null or hero.global_position.distance_to(t.position) < hero.global_position.distance_to(best.position)):
+			best = t
+	return best
+
+
+func _disarm(trap: Trap) -> void:
+	hero.face(trap.position)
+	hero.lock("Interact")
+	Sfx.play_at("sharpen", trap.position, -4.0)
+	await get_tree().create_timer(Skills.number("disarm", "wait", Game.skill("disarm")), false).timeout
+	if _ending or not trap.is_armed():
+		return
+	hero.unlock()
+	trap.disarm()
+	Sfx.play_at("put", trap.position)
+	_on_trap_done(trap)
+	var worth := DungeonLayout.worth_at(trap.get_meta("depth"))
+	var pay: Dictionary = Traps.PAY[trap.about.tier]
+	if _is_own(): # A quest has no chests to fill.
+		chest_coins += roundi(pay.coins * worth)
+		danger_slain += pay.danger
+	Fx.float_text(self, trap.position + Vector3.UP * 1.4, "Disarmed", Ui.GOLD)
+	_earn_xp(roundi(pay.xp * worth))
+	_show_hero()
+
+
+## It stays harmless until he sleeps.
+func _on_trap_done(trap: Trap) -> void:
+	if _is_own():
+		Game.today.traps.append(trap.get_meta("key"))
+
+
+func _on_hurt_by_trap(trap: Trap) -> void:
+	var better := Game.learn_from_trap(trap.kind)
+	if hero.state == Hero.State.DEAD:
+		return
+	Fx.float_text(self, hero.global_position + Vector3(0, 2.9, 0), "+%d trap experience" % trap.about.tier, trap.about.color, 0.8)
+	if not better:
+		return
+	Music.sting("level_up")
+	var rank := Game.skill("disarm")
+	_hud.say("%s: Disarm traps%s\n%s" % ["New skill" if rank == 1 else "Improved", "" if rank == 1 else ", rank %d" % rank, Skills.ALL.disarm.does[rank - 1]], 6.0)
+	for t in traps:
+		t.look_again()
 
 
 func _at_altar() -> bool:
@@ -550,15 +629,23 @@ func _on_monster_died(m: Monster) -> void:
 		return
 	_drop(m)
 	_gain_reverie(worth.reverie + int(worth.reverie > 0 and Game.town.is_working("guild")), at)
-	company.gain_xp(worth.xp)
+	_earn_xp(worth.xp, not m is Boss)
+	_show_hero()
+	if layout.number == 2 and _is_own() and get_tree().get_nodes_in_group("enemies").is_empty():
+		var learned := Game.clear_second_level()
+		if learned != "":
+			_hud.say_also("A goblin level is beaten!\n" + learned, 7.0)
+
+
+func _earn_xp(amount: int, aloud := true) -> void:
+	company.gain_xp(amount)
 	var before := Game.level
-	if Game.gain_xp(worth.xp) > 0:
+	if Game.gain_xp(amount) > 0:
 		hero.on_level_up()
 		Music.sting("level_up")
 		Fx.burst(self, hero.global_position + Vector3.UP, Ui.GOLD, 40, 9.0)
-		if not m is Boss:
+		if aloud:
 			_hud.say(_level_up_words(before), 6.0)
-	_show_hero()
 
 
 ## A monster's gear falls where it stood, if he is lucky.

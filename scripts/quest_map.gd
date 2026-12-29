@@ -3,7 +3,7 @@ extends DungeonLayout
 ## The valley's underground quests, drawn as text. Change the maps here: one character is one tile.
 ## They use the same rules as his own dungeon. The bottom three rows are where the hero arrives.
 
-## .  floor   #  rock   A letter is a monster: see DWELLERS.
+## .  floor   #  rock   A letter is a monster, and a number a trap: see DWELLERS.
 const MAPS := {
 	"iron_mines": [
 		"#########.......#########",
@@ -64,7 +64,8 @@ const MAPS := {
 	],
 }
 const ARRIVAL_COLUMN := 10 # Where the bottom three rows, which are the dungeon's cave mouth, begin.
-const DWELLERS := {"s": "skeleton", "m": "mage", "b": "boneling", "g": "ghoul", "d": "guard", "C": "captain", "K": "bone_king"}
+const DWELLERS := {"s": "skeleton", "m": "mage", "b": "boneling", "g": "ghoul", "d": "guard", "C": "captain", "K": "bone_king",
+	"1": "darts", "2": "jaws", "3": "spikes", "4": "rockfall", "5": "gas", "6": "flames", "7": "acid", "8": "lightning"}
 
 
 func _init(quest: String) -> void:

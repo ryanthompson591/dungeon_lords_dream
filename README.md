@@ -27,13 +27,32 @@ Stairs down come out on the same tile below, and stairs up on the same tile abov
 first level that nothing else leads to. In the dream, Tab turns to the other level. Kobolds, goblins, goblin archers, orcs and orc
 shamans live on the second level only, and those before them on the first only. They are several times stronger than skeletons, and each drops gear better than any found above.
 
+Traps can lie on any tunnel tile, on both levels. They are hidden until the hero steps on one or finds it. Only he sets them off, but they hurt
+monsters and allies too. A roll carries him over one unhurt, and a careful walk along the wall leads past it. Each works once a day.
+
+| | Trap | Comes with |
+|---|---|---|
+| Weak | dart trap | the second night |
+| | jaw trap, which holds him | the second level |
+| Medium | spike trap, rockfall | the first goblin level he beats |
+| | gas trap | the second |
+| Strong | flame trap | the third |
+| | acid trap, lightning trap | the fourth |
+
+A goblin level is a quest marked `"goblins": true` in `scripts/valley.gd`. Clearing his own second level counts as well, once a day, with 4 or more
+monsters in it.
+
+Every trap that hurts him teaches him: 1 for a weak one, 2 for a medium one and 3 for a strong one. At 4, 12 and 26 he gains a rank of **Disarm
+traps**, which finds traps from further away and lets him disarm weak, medium and strong ones with E. That adds coins to the chests, and gives a
+little experience.
+
 Once the hero has a house and is level 5, a path opens from the campfire to the south edge of the town. It leads to the
 burning town: a level of its own with a boss, Cinderbone, in its square. If he dies or
 leaves, he comes back up the path as fit as he went, and can try again as often as he likes, but every monster is back.
 Beating it brings Laura home, and the hero won't go back. Until then only the cottage and the house can be built. Then the tavern,
 the store, the inn, the treasury, the bank and the church unlock as the town grows.
 
-At first the dungeon can only hold skeletons, mages and chests, and doors from the second night. The rest comes with the story:
+At first the dungeon can only hold skeletons, mages and chests, and doors and dart traps from the second night. The rest comes with the story:
 
 | | Opens | Brings |
 |---|---|---|
@@ -41,7 +60,7 @@ At first the dungeon can only hold skeletons, mages and chests, and doors from t
 | The iron mines | when Edric arrives | Bone Captain, and iron ore |
 | The Bone King's Hoard | when the town's gold is stolen, a morning after the mines are won, with a tavern open | Bone King, Bone Guard, ghoul, and 1 gold |
 | The raid across the bridge | with the lord's visit, after the hoard is won | Ser Osric as an ally, burster, 1 gold, and for now gravecaller, Archmage and Hollow King |
-| The Hollow King | when beaten in his own dungeon | stairs, and everything on the second level |
+| The Hollow King | when beaten in his own dungeon | stairs, everything on the second level, and the jaw trap |
 
 V in town chooses between the quests that are open. They work like the burning town. The raid can also be reached on foot, over the bridge.
 
@@ -168,6 +187,7 @@ and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn 
 - `scripts/dungeon_layout.gd`: map size, and what tunnels, monsters and chests cost and give.
 - `scripts/dungeon.gd`: the levels of the dungeon, how many there can be, and the stairs that join them. A monster lives on the first level unless
   it has a `"level"` in `dungeon_layout.gd`, and one on level 0 is only met on quests. `scripts/dungeon_view.gd` has the second level's colors and mushrooms. Its brick walls are a look in `scripts/tunnel_mesh.gd`: set `brick = true` on any `DungeonView` to build with them.
+- `scripts/traps.gd`: every trap's price, damage and strength, and when it unlocks. `scripts/trap.gd` is how they look and go off.
 - `scripts/burning_map.gd`: the burning town's streets, buildings and monsters, drawn as text. `scripts/burning_view.gd` sets it
   on fire, and `scripts/burning_town.gd` has its rules.
 - `scripts/raid_map.gd`: the far bank with the raiders' camp, drawn as text. `scripts/raid_view.gd` draws it and `scripts/raid.gd` has its
@@ -198,7 +218,7 @@ and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn 
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, lower_fights, raid, raid_fights
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, traps, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, lower_fights, raid, raid_fights
 ```
 
 On rare occasions a playthrough dies with "crashed with signal 11" in a thread that isn't the main one. That is the engine's sound

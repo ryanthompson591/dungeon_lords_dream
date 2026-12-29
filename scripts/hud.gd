@@ -210,7 +210,7 @@ func _draw_skills() -> void:
 	if not is_instance_valid(_hero):
 		return
 	var font := _message.get_theme_default_font()
-	var known := Skills.ALL.keys().filter(func(id: String): return id != "roll" and Game.skill(id) > 0)
+	var known := Skills.ALL.keys().filter(func(id: String): return not id in ["roll", "disarm"] and Game.skill(id) > 0)
 	var at := Vector2(20, -SLOT - 40)
 	for id: String in known:
 		var spell := Skills.is_spell(id)

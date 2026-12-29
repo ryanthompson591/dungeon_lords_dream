@@ -17,6 +17,7 @@ func _ready() -> void:
 	_check_items()
 	_check_store()
 	_check_skills()
+	_check_traps()
 	_check_allies()
 	_check_money()
 	_check_bank()
@@ -458,7 +459,8 @@ func _check_skills() -> void:
 	Game.save_path = "user://rules_test.json"
 	Game._reset()
 	check(Skills.ALL.keys().all(func(id: String): return Game.skill(id) == 0), "he starts out knowing nothing")
-	var firsts := Skills.ALL.keys().map(func(id: String): return Skills.ALL[id].at[0])
+	var by_level := Skills.ALL.keys().filter(func(id: String): return not Skills.is_from_traps(id))
+	var firsts := by_level.map(func(id: String): return Skills.ALL[id].at[0])
 	check(firsts == [3, 5, 4, 8, 11, 14, 18], "roll at 3, block at 5, the whirling cut at 4, spells at 8, 11, 14 and 18")
 	Game.level = 2
 	Game.xp = 0
@@ -466,9 +468,10 @@ func _check_skills() -> void:
 	check(Game.level == 3 and Game.skill("roll") == 1 and Game.skill("block") == 0, "a skill comes by itself with the level")
 	check(Skills.gained(3, 6) == ["roll", "block", "whirl"] and Skills.gained(1, 2).is_empty(), "what is new or better is announced once")
 	Game.level = 11
-	check(Skills.ALL.keys().map(Game.skill) == [3, 3, 3, 2, 1, 0, 0], "and gets better by itself")
+	check(by_level.map(Game.skill) == [3, 3, 3, 2, 1, 0, 0], "and gets better by itself")
 	Game.level = 24
-	check(Skills.ALL.keys().all(func(id: String): return Game.skill(id) == Skills.MOST_RANK), "at level 24 he has mastered everything")
+	check(by_level.all(func(id: String): return Game.skill(id) == Skills.MOST_RANK), "at level 24 he has mastered everything")
+	check(Game.skill("disarm") == 0 and not "disarm" in Skills.gained(1, 50), "but no level teaches him about traps")
 	Game.level = 11
 	Game.phase = "town"
 	Game.today.mana_used = 12
@@ -480,6 +483,52 @@ func _check_skills() -> void:
 	old.today.erase("mana_used")
 	_write(JSON.stringify(old))
 	check(Game.load_game() and Game.skill("roll") == 3 and Game.skill("bolt") == 2 and int(Game.today.mana_used) == 0, "a save from when skills cost points gets everything its level allows")
+	Game._reset()
+
+
+func _check_traps() -> void:
+	Game.save_path = "user://rules_test.json"
+	Game._reset()
+	var d := DungeonLayout.new()
+	for y in range(16, 9, -1):
+		d.dig(at(15, y))
+	check(d.why_not_place("darts", at(14, 12), 99) != "" and d.why_not_place("darts", at(15, 12), 2) != "" and d.why_not_place("darts", at(15, 12), 3) == "", "a trap needs a tunnel and its price")
+	check(Traps.ALL.keys().all(func(kind: String): return DungeonLayout.fits_level(kind, 1) and DungeonLayout.fits_level(kind, 2)), "traps fit on both levels")
+	check(d.place("darts", at(15, 12)) == -3 and d.place("flames", at(15, 12)) == -6 and d.erase(at(15, 12)) == 9 and d.monster_count() == 0, "one trap replaces another, and erasing pays back")
+	var tiers := Traps.ALL.values().map(func(it: Dictionary): return it.tier)
+	check([1, 2, 3].all(func(t: int): return tiers.count(t) >= 2), "there are several of each strength")
+	check(Game.trap_sight() == 0.0 and not Game.learn_from_trap("darts") and not Game.learn_from_trap("jaws") and not Game.learn_from_trap("darts") and Game.learn_from_trap("darts"), "the fourth weak trap teaches him the skill")
+	check(Game.skill("disarm") == 1 and Game.trap_sight() == 5.0 and Game.level == 1, "with no help from his level")
+	for i in 4:
+		Game.learn_from_trap("spikes")
+	check(Game.skill("disarm") == 2, "stronger traps teach him more")
+	# What the goblins bring.
+	Game.unlock(Valley.SECOND_NIGHT + Valley.SECOND_LEVEL)
+	check(Traps.ALL.keys().filter(Game.is_unlocked) == ["darts", "jaws"], "only weak traps come without beating goblins")
+	check(Game.clear_second_level() == "", "clearing an empty second level counts for nothing")
+	Game.dungeon.place(1, "stairs_down", at(15, 12))
+	for i in 4:
+		Game.dungeon.level(2).things[at(14 - i, 12)] = "goblin"
+	check("spike trap" in Game.clear_second_level() and Game.is_unlocked("rockfall") and not Game.is_unlocked("gas"), "a full one brings the first of the goblins' traps")
+	check(Game.clear_second_level() == "" and Game.goblin_wins == 1, "once a day")
+	Game.day = 9
+	Game.phase = "town"
+	Game.save_game()
+	var trained := Game.trap_xp
+	Game._reset()
+	check(Game.load_game() and Game.trap_xp == trained and Game.goblin_wins == 1 and Game.today.beat_goblins and Game.is_unlocked("spikes"), "all of it survives saving")
+	check("2 more goblin levels" in Traps.how_to_unlock("flames"), "the dream says how many more it takes")
+	for i in 5:
+		Game.beat_goblin_level()
+	check(Traps.ALL.keys().all(Game.is_unlocked) and Game.beat_goblin_level() == "", "four goblin levels bring them all")
+	var old := Saves.read(Game.save_path)
+	for new: String in ["trap_xp", "goblin_wins"]:
+		old.erase(new)
+	old.today.erase("traps")
+	old.unlocked = ["skeleton", "mage", "chest", "door", "stairs_down"]
+	_write(JSON.stringify(old))
+	check(Game.load_game() and Game.skill("disarm") == 0 and Game.today.traps == [] and Traps.ALL.keys().filter(Game.is_unlocked) == ["darts", "jaws"], "a save from before there were traps gets the weak ones")
+	Saves.remove_all()
 	Game._reset()
 
 
@@ -813,6 +862,7 @@ func _check_saving() -> void:
 	Game.ore = 7
 	Game.today.dropped = [{"id": "axe", "x": 3.0, "z": -4.5}]
 	Game.offered.swift_boots = 1
+	Game.unlock(Valley.SECOND_NIGHT) # As the day says.
 	check(Game.new_to_dungeon().slice(-2) == ["ruby", "swift_boots"] and Game.new_to_dungeon().is_empty(), "what the dungeon has learned is announced once")
 	Game._tell("person", 7, "New", "Luke")
 	Game.today.wounds = 30
@@ -856,7 +906,7 @@ func _check_unlocked() -> void:
 	Game.save_path = "user://rules_test.json"
 	Game._reset()
 	check(Game.unlocked == ["skeleton", "mage", "chest"], "a new game has only skeletons, mages and chests")
-	var brought := Valley.START + Valley.SECOND_NIGHT + Valley.SECOND_LEVEL
+	var brought := Valley.START + Valley.SECOND_NIGHT + Valley.SECOND_LEVEL + Traps.brought_by(99)
 	for id: String in Valley.QUESTS:
 		brought += Valley.QUESTS[id].unlocks
 		check((Valley.QUESTS[id].boss in Valley.QUESTS[id].unlocks or not DungeonLayout.can_be_dreamed(Valley.QUESTS[id].boss)) and ResourceLoader.exists(Valley.QUESTS[id].scene), "%s has a place and brings its boss" % id)
@@ -864,7 +914,7 @@ func _check_unlocked() -> void:
 			var map: DungeonLayout = RaidMap.new() if id == "raid" else QuestMap.new(id)
 			check(map.cut_off_tiles().is_empty() and map.cramped_bosses().is_empty() and Valley.QUESTS[id].boss in map.things.values(), "and its boss can be reached")
 			check(map.things.values().all(func(kind: String): return kind in brought or not DungeonLayout.can_be_dreamed(kind)), "and it holds nothing he can't have by then")
-	check((DungeonLayout.MONSTERS.keys().filter(DungeonLayout.can_be_dreamed) + [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP]).all(func(kind: String): return brought.count(kind) == 1), "everything comes to him once")
+	check((DungeonLayout.MONSTERS.keys().filter(DungeonLayout.can_be_dreamed) + [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP] + Traps.ALL.keys()).all(func(kind: String): return brought.count(kind) == 1), "everything comes to him once")
 	for kind: String in brought:
 		if not kind in Valley.START:
 			check(Valley.how_to_unlock(kind) != "", "%s: %s" % [kind, Valley.how_to_unlock(kind)])

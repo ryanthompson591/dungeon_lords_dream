@@ -3,14 +3,15 @@ class_name Valley
 ## travels there from town. Add a quest here, give it a map in quest_map.gd and a scene, and it joins the list by itself.
 ##   opens: a property of Game that is true once a cutscene has sent him there.
 ##   unlocks: what his dungeon can hold once it is won.   pays, ore: what he brings home, in copper and in iron ore.
+##   goblins: true for a goblin level. Winning it brings the next traps, besides what it unlocks: see traps.gd.
 ##   thanks: said with what it pays.   joins: an adventurer who fights beside him there, and is his ally from then on.
 ##   depth: how strong its monsters are, as if they lay this deep in his dungeon. Past fair_level they grow with him.
 
 const START := ["skeleton", "mage", "chest"]
-const SECOND_NIGHT := ["door"]
+const SECOND_NIGHT := ["door", "darts"]
 ## The boss whose fall, in his own dungeon, brings the stairs and all that lives on the second level.
 const OPENS_STAIRS := "king"
-const SECOND_LEVEL := ["stairs_down", "stairs_up", "kobold", "goblin", "goblin_archer", "orc", "orc_shaman"]
+const SECOND_LEVEL := ["stairs_down", "stairs_up", "kobold", "goblin", "goblin_archer", "orc", "orc_shaman", "jaws"]
 
 const QUESTS := {
 	"burning_town": {"name": "The burning town", "boss": "cinderbone", "opens": "saw_fire", "unlocks": ["cinderbone", "boneling", "warrior"],
@@ -36,6 +37,8 @@ static func open_quests() -> Array:
 static func how_to_unlock(kind: String) -> String:
 	if kind in SECOND_NIGHT:
 		return "It comes to you on the second night."
+	if Traps.how_to_unlock(kind) != "":
+		return Traps.how_to_unlock(kind)
 	for id: String in QUESTS:
 		if kind in QUESTS[id].unlocks:
 			if id == "burning_town":

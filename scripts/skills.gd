@@ -1,7 +1,7 @@
 class_name Skills
 ## What the hero can do besides swinging his weapon. Skills and spells come, and get better, by themselves as
 ## he gains levels.
-##   at: the hero level each rank needs.   mana: what a cast costs.   wait: seconds before using it again.
+##   at: the hero level each rank needs, or with "by": "traps", how much traps must have taught him.   mana: what a cast costs.   wait: seconds before using it again.
 ## Everything else is a list with one number per rank. Tune the feel here.
 
 const MOST_RANK := 3
@@ -28,6 +28,10 @@ const ALL := {
 	"star": {"name": "Falling star", "at": [18, 21, 24], "action": "spell_4", "spell": true, "mana": 30,
 		"does": ["Drops a star on the closest enemy and all around it, for 120 damage.", "The star does 170 damage.", "The star does 230 damage, over a wider space."],
 		"damage": [120, 170, 230], "reach": [3.0, 3.0, 4.0]},
+	"disarm": {"name": "Disarm traps", "at": [4, 12, 26], "by": "traps", "action": "interact",
+		"does": ["Finds traps a few steps away, and disarms weak ones.", "Finds traps from further off, and disarms medium ones too.", "Finds traps long before he is near, and disarms any of them quickly."],
+		"start": "He learns this only from traps that hurt him. Stronger traps teach him more.",
+		"sees": [5.0, 8.0, 12.0], "wait": [1.4, 1.0, 0.7]},
 }
 
 const MANA := 30
@@ -39,7 +43,12 @@ static func is_spell(id: String) -> bool:
 	return ALL[id].get("spell", false)
 
 
-## How far along he is, from 0 (doesn't have it) to 3.
+## Whether it comes from being hurt by traps, and not with his level.
+static func is_from_traps(id: String) -> bool:
+	return ALL[id].get("by", "") == "traps"
+
+
+## How far along he is, from 0 (doesn't have it) to 3. For a skill that comes from traps, level is what they have taught him.
 static func rank(id: String, level: int) -> int:
 	return ALL[id].at.filter(func(at: int): return at <= level).size()
 
@@ -49,9 +58,9 @@ static func number(id: String, what: String, at_rank: int) -> float:
 	return ALL[id][what][clampi(at_rank, 1, MOST_RANK) - 1]
 
 
-## What comes or gets better between these two levels.
+## What comes or gets better by itself between these two levels.
 static func gained(before: int, after: int) -> Array:
-	return ALL.keys().filter(func(id: String): return rank(id, after) > rank(id, before))
+	return ALL.keys().filter(func(id: String): return not is_from_traps(id) and rank(id, after) > rank(id, before))
 
 
 ## The keyboard key for a skill, as printed on the keyboard.

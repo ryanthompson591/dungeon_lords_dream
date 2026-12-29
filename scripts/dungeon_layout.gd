@@ -51,7 +51,7 @@ const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vect
 
 var number := 1 # Which level of the dungeon this is. Only the first has the cave mouth.
 var tunnels := {} # Vector2i -> true
-var things := {} # Vector2i -> CHEST, DOOR, STAIRS_DOWN, STAIRS_UP or a key of MONSTERS
+var things := {} # Vector2i -> CHEST, DOOR, STAIRS_DOWN, STAIRS_UP or a key of MONSTERS or Traps.ALL
 
 
 func _init(which := 1) -> void:
@@ -63,7 +63,7 @@ static func cost_of(kind: String) -> int:
 		CHEST: return CHEST_COST
 		DOOR: return DOOR_COST
 		STAIRS_DOWN, STAIRS_UP: return STAIRS_COST
-	return MONSTERS[kind].cost
+	return Traps.ALL[kind].cost if Traps.is_trap(kind) else MONSTERS[kind].cost
 
 
 static func is_boss(kind: String) -> bool:
@@ -201,6 +201,11 @@ func is_passage(tile: Vector2i) -> bool:
 ## Which way a door on this tile turns, so that it stands across the tunnel.
 func door_turn(tile: Vector2i) -> float:
 	return PI / 2 if is_floor(tile + Vector2i.LEFT) or is_floor(tile + Vector2i.RIGHT) else 0.0
+
+
+## The same for a trap with something at either side, so that it stands by the walls.
+func trap_turn(tile: Vector2i) -> float:
+	return PI / 2 if is_floor(tile + Vector2i.LEFT) and is_floor(tile + Vector2i.RIGHT) else 0.0
 
 
 # --- Editing -----------------------------------------------------------------

@@ -36,6 +36,15 @@ func _draw() -> void:
 			_line(Vector2(0.82, 0.82), Vector2(0.93, 0.71), 0.1, Ui.GOLD)
 			draw_arc(Vector2(0.32, 0.32), 0.18, 0, TAU, 32, Ui.INK, 0.17)
 			draw_arc(Vector2(0.32, 0.32), 0.18, 0, TAU, 32, Ui.GOLD, 0.11)
+		DreamPanel.TRAPS: # Toothed jaws.
+			for side: float in [-1.0, 1.0]:
+				var ring := func(turn: float, out: float) -> Vector2: return Vector2(0.5, 0.52) + Vector2.from_angle(PI / 2 - side * turn) * out
+				for ink: Array in [[0.15, Ui.INK, 0.0], [0.09, STEEL, 0.05]]:
+					draw_arc(Vector2(0.5, 0.52), 0.35, PI / 2 - side * (0.15 + ink[2]), PI / 2 - side * (2.75 - ink[2]), 24, ink[1], ink[0])
+				for i in 4:
+					var turn := 0.55 + i * 0.58
+					_shape([ring.call(turn - 0.2, 0.31), ring.call(turn + 0.2, 0.31), ring.call(turn, 0.1)].map(func(p: Vector2): return [p.x, p.y]), BONE)
+			_line(Vector2(0.36, 0.89), Vector2(0.64, 0.89), 0.1, Color("7c4c34"))
 		DreamPanel.DIGGING: # A pickaxe.
 			_line(Vector2(0.18, 0.88), Vector2(0.68, 0.32), 0.1, WOOD)
 			_shape([[0.24, 0.13], [0.5, 0.1], [0.74, 0.24], [0.89, 0.49], [0.88, 0.77], [0.75, 0.55], [0.62, 0.39], [0.45, 0.26]], STEEL)

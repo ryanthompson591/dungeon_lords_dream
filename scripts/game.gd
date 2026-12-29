@@ -46,6 +46,8 @@ var pack := Stash.new(PACK_SLOTS)
 var treasury := Stash.new(TREASURY_SLOTS)
 var shelves := Stash.new(GeneralStore.SHELVES, true) # What the store has for sale.
 var store_opened := false # The storekeeper has filled the shelves for the first time.
+var trap_xp := 0 # What traps that hurt him have taught him. See Skills.ALL.disarm.
+var goblin_wins := 0 # Goblin levels beaten, which bring new traps. See Traps.GOBLIN_STEPS.
 var ore := 0 # Iron ore the blacksmith has bought and not used yet.
 var offered := {} # Item id -> how many have been sacrificed on the altar. These can turn up in it.
 var drop_chance := 0.25 # That a beaten monster drops a piece of its gear. The tests change it.
@@ -73,8 +75,9 @@ var came_by := NO_STAIRS # The tile of the stairs he has just taken.
 ## What has happened in the dungeon since the hero last slept. He can come and go, and it stays as he left it.
 ## Tiles on deeper levels have the level before them: see tile_key.
 ## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. left: tile -> what he left in that chest. doors: tiles of open doors. wounds: hitpoints lost.
+## traps: tiles of traps that went off or were disarmed. beat_goblins: whether he has cleared the second level.
 ## sold: potions the tavern has sold. ally_wounds: the same for each ally.
-const FRESH_DAY := {"slain": {}, "opened": [], "left": {}, "dropped": [], "doors": [], "chest_coins": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "sold": {}, "ally_wounds": {}, "visits": 0, "fell": false}
+const FRESH_DAY := {"slain": {}, "opened": [], "left": {}, "dropped": [], "doors": [], "traps": [], "beat_goblins": false, "chest_coins": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "sold": {}, "ally_wounds": {}, "visits": 0, "fell": false}
 var today := FRESH_DAY.duplicate(true)
 
 var phase := "dream" # The scene to resume: dream, crawl or town.
@@ -139,7 +142,19 @@ func hitpoints_now() -> int:
 
 
 func skill(id: String) -> int:
-	return Skills.rank(id, level)
+	return Skills.rank(id, trap_xp if Skills.is_from_traps(id) else level)
+
+
+## How far away he finds hidden traps, in metres.
+func trap_sight() -> float:
+	return Skills.number("disarm", "sees", skill("disarm")) if skill("disarm") > 0 else 0.0
+
+
+## Being hurt by a trap teaches him. True if that makes him better at disarming them.
+func learn_from_trap(kind: String) -> bool:
+	var before := skill("disarm")
+	trap_xp += int(Traps.ALL[kind].tier)
+	return skill("disarm") > before
 
 
 func max_mana() -> int:
@@ -491,7 +506,7 @@ func _bare(slot: String) -> void:
 
 ## Everything that can be placed in the dungeon now, and then every item that can turn up in its chests.
 func known_to_dungeon() -> Array:
-	return (DungeonLayout.MONSTERS.keys() + [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP]).filter(is_unlocked) + offered.keys().map(func(id): return String(id))
+	return (DungeonLayout.MONSTERS.keys() + [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP] + Traps.ALL.keys()).filter(is_unlocked) + offered.keys().map(func(id): return String(id))
 
 
 ## What the dungeon has learned since this was last asked, for the dream to announce.
@@ -583,6 +598,8 @@ func _reset() -> void:
 	store_opened = false
 	ore = 0
 	offered = {}
+	trap_xp = 0
+	goblin_wins = 0
 	slain = 0
 	bosses_beaten = []
 	deaths = 0
@@ -827,6 +844,25 @@ func learn_stairs() -> String:
 	return "You can dream stairs now, down to a second level."
 
 
+## Every goblin level he beats shows him more of their traps. Returns what to tell him, or "".
+func beat_goblin_level() -> String:
+	var known := Traps.brought_by(goblin_wins)
+	goblin_wins += 1
+	var new := Traps.brought_by(goblin_wins).filter(func(kind: String): return not kind in known)
+	unlock(new)
+	if new.is_empty():
+		return ""
+	return "Goblin traps you can dream of now: %s." % ", ".join(new.map(func(kind: String): return Traps.ALL[kind].name.to_lower()))
+
+
+## Clearing his own second level is beating one, once a day, if enough lived there. Returns what to tell him, or "".
+func clear_second_level() -> String:
+	if today.beat_goblins or dungeon.level(2).monster_count() < Traps.GOBLIN_LEVEL_HOLDS:
+		return ""
+	today.beat_goblins = true
+	return beat_goblin_level()
+
+
 ## Saves from before the quests could place nearly everything. What such a save has in its dungeon, or has beaten there,
 ## it can still place. The rest comes with the quests.
 func _recall_unlocked(data: Dictionary) -> void:
@@ -835,6 +871,11 @@ func _recall_unlocked(data: Dictionary) -> void:
 		quests_won = data.quests_won
 		for quest: String in quests_won:
 			unlock(Valley.QUESTS[quest].unlocks) # A quest may bring more than when he won it.
+		if day > 1:
+			unlock(Valley.SECOND_NIGHT)
+		if is_unlocked(DungeonLayout.STAIRS_DOWN):
+			unlock(Valley.SECOND_LEVEL)
+		unlock(Traps.brought_by(goblin_wins))
 		heard_of_gold = data.heard_of_gold
 		return
 	if day > 1:
@@ -887,6 +928,8 @@ func win_quest(id: String) -> void:
 		if quest.has("joins"):
 			Allies.welcome(quest.joins)
 			town_message += "\n%s has joined the adventurers guild%s." % [Adventurers.ALL[quest.joins].name, " and comes with you" if quest.joins in company else ""]
+		if quest.get("goblins", false):
+			town_message = (town_message + "\n" + beat_goblin_level()).strip_edges()
 	return_from_valley(false, id)
 
 
@@ -1004,7 +1047,7 @@ func save_game() -> bool:
 		"version": SAVE_VERSION, "saved_at": Time.get_datetime_dict_from_system(), "phase": phase, "day": day, "money": money, "banked": banked, "reverie": reverie,
 		"level": level, "xp": xp, "dungeon": layout.to_data(), "deeper": dungeon.deeper_data(), "town": town.to_data(),
 		"worn": worn, "pack": pack.to_data(), "treasury": treasury.to_data(), "shelves": shelves.to_data(),
-		"store_opened": store_opened, "ore": ore, "offered": offered,
+		"store_opened": store_opened, "ore": ore, "trap_xp": trap_xp, "goblin_wins": goblin_wins, "offered": offered,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
 		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home, "laura_up": laura_up,
 		"unlocked": unlocked, "quests_won": quests_won, "heard_of_gold": heard_of_gold,
@@ -1024,6 +1067,8 @@ func load_game(path := save_path) -> bool:
 		_count_in_copper(data)
 	money = int(data.money)
 	banked = int(data.get("banked", 0))
+	trap_xp = int(data.get("trap_xp", 0))
+	goblin_wins = int(data.get("goblin_wins", 0))
 	if int(data.version) < 2:
 		# The first version had a square-grid dungeon and a fixed house plot. Neither fits the
 		# new maps, so pay the house back and start both afresh.

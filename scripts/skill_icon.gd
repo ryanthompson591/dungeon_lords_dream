@@ -2,7 +2,7 @@ class_name SkillIcon
 extends Control
 ## A small drawn picture for each skill, used on the action bar and the skills page.
 
-const COLORS := {"roll": Color("8fd0a0"), "block": Color("7db8f0"), "whirl": Color("f0a060"), "bolt": Color("ffe28a"), "frost": Color("9fe8ff"), "mend": Color("7fe8a2"), "star": Color("ffb0e0")}
+const COLORS := {"roll": Color("8fd0a0"), "block": Color("7db8f0"), "whirl": Color("f0a060"), "bolt": Color("ffe28a"), "frost": Color("9fe8ff"), "mend": Color("7fe8a2"), "star": Color("ffb0e0"), "disarm": Color("d8b46a")}
 
 var id := ""
 var known := true
@@ -65,6 +65,14 @@ static func picture(on: CanvasItem, skill: String, box: Rect2, bright := true) -
 			for i in 10:
 				points.append(mid + Vector2.from_angle(TAU * i / 10 - PI / 2) * r * (0.7 if i % 2 == 0 else 0.3))
 			on.draw_colored_polygon(points, c)
+		"disarm": # Open jaws, with a pick between them.
+			for side: float in [-1.0, 1.0]:
+				on.draw_arc(mid + Vector2(0, 0.1) * r, r * 0.6, PI / 2 - side * 0.35, PI / 2 - side * 2.3, 16, c, r * 0.12, true)
+				for i in 3:
+					var way := Vector2.from_angle(PI / 2 - side * (0.85 + i * 0.6))
+					var root := mid + Vector2(0, 0.1) * r + way * r * 0.6
+					on.draw_colored_polygon(PackedVector2Array([root + way.orthogonal() * r * 0.11, root - way.orthogonal() * r * 0.11, root - way * r * 0.27]), c)
+			on.draw_line(mid + Vector2(0, -0.75) * r, mid + Vector2(0, 0.5) * r, c.lightened(0.4), r * 0.1, true)
 
 
 static func _points(mid: Vector2, size: float, corners: Array) -> PackedVector2Array:

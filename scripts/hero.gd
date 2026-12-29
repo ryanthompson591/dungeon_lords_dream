@@ -74,6 +74,7 @@ var _blocked_for := 0.0
 var _guard_rest := 0.0
 var _whirl_wait := 0.0
 var _out_of_roll := 0.0 # Time left to strike harder after a roll.
+var _held := 0.0 # Time left in the teeth of a trap.
 var _rolled_into: Array[Monster] = []
 var _spell := ""
 var _spell_buffer := 0.0
@@ -132,6 +133,7 @@ func _physics_process(delta: float) -> void:
 	_whirl_buffer -= delta
 	_spell_buffer -= delta
 	_out_of_roll -= delta
+	_held -= delta
 	_push = _push.move_toward(Vector3.ZERO, 40.0 * delta)
 	# Blink while hits can't land.
 	_model.visible = state == State.DEAD or state == State.DODGE or _invincible <= 0.0 or fmod(_invincible, 0.16) < 0.1
@@ -199,6 +201,9 @@ func _physics_process(delta: float) -> void:
 			if _timer <= 0.0:
 				state = State.MOVE
 
+	if _held > 0.0:
+		move = Vector3.ZERO
+		_push = Vector3.ZERO
 	velocity = move + _push
 	velocity.y = 0.0 if is_on_floor() else -12.0
 	move_and_slide()
@@ -240,6 +245,23 @@ func take_hit(from: Vector3, damage := 1) -> void:
 	_timer = hurt_time
 	_invincible = invincible_after_hit
 	_play("Hit_A", 2.0, true)
+
+
+## A trap goes off under him. No shield helps against it, but a roll does. A first blow may stagger and hold him; what goes
+## on burning after it does neither, and hurts him however soon it comes. Returns whether he was hurt.
+func fall_for_trap(from: Vector3, damage: int, first: bool, holds := 0.0) -> bool:
+	if state in [State.DEAD, State.LOCKED, State.DODGE] or first and _invincible > 0.0:
+		return false
+	if _lose_hitpoints(damage) or not first:
+		return true
+	_held = holds
+	if holds <= 0.0:
+		_push = _flat(global_position - from).normalized() * 4.0
+	state = State.HURT
+	_timer = hurt_time
+	_invincible = invincible_after_hit
+	_play("Hit_A", 2.0, true)
+	return true
 
 
 ## Returns whether that killed him.
@@ -310,7 +332,7 @@ func face(point: Vector3) -> void:
 
 
 func _try_dodge(wish: Vector3) -> bool:
-	if _dodge_buffer <= 0.0 or _dodge_wait > 0.0:
+	if _dodge_buffer <= 0.0 or _dodge_wait > 0.0 or _held > 0.0:
 		return false
 	_dodge_buffer = 0.0
 	if wish.length() > 0.1:
