@@ -3,6 +3,7 @@ extends Node3D
 ## The allies who came along. Keeps the trail they follow, so that they walk where the hero walked.
 
 signal changed
+signal fell(ally: Ally)
 
 const TRAIL_STEP := 0.4 # Metres between points of the trail.
 const TRAIL_POINTS := 40
@@ -27,12 +28,27 @@ func setup(leader: Hero, behind := Vector3.BACK) -> void:
 	for id: String in guests + Game.company.filter(func(who: String): return not who in guests):
 		if Allies.is_down(id) and not id in guests:
 			continue
-		var a := Ally.new()
-		a.setup(id, allies.size(), self)
-		a.position = spot(allies.size()) + Vector3(0.9 if allies.size() % 2 else -0.9, 0, 0)
-		a.changed.connect(changed.emit)
-		allies.append(a)
-		add_child(a)
+		join(id, spot(allies.size()) + Vector3(0.9 if allies.size() % 2 else -0.9, 0, 0))
+
+
+func join(id: String, at: Vector3) -> void:
+	var a := Ally.new()
+	a.setup(id, allies.size(), self)
+	a.position = at
+	a.changed.connect(changed.emit)
+	a.fell.connect(fell.emit.bind(a))
+	allies.append(a)
+	add_child(a)
+	changed.emit()
+
+
+## Someone is taken out of the line. Those behind move up.
+func lose(a: Ally) -> void:
+	allies.erase(a)
+	for i in allies.size():
+		allies[i].move_up(i)
+	a.queue_free()
+	changed.emit()
 
 
 func _physics_process(_delta: float) -> void:

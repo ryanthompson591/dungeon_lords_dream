@@ -10,11 +10,18 @@ const AFTERMATH := 5.0 # Seconds from the boss's fall to the way home.
 @export var quest := "iron_mines"
 @export_multiline var greeting := ""
 
+var _goes_back := false # He has won here already, and is only looking around.
+
 @onready var about: Dictionary = Valley.QUESTS[quest]
 
 
 func _ready() -> void:
 	layout = _map()
+	_goes_back = quest in Game.quests_won
+	if _goes_back:
+		for tile: Vector2i in layout.things.keys():
+			if layout.things[tile] == about.boss:
+				layout.things.erase(tile)
 	slain = {} # Everything he killed is back each time he comes.
 	super()
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
@@ -29,7 +36,23 @@ func _map() -> DungeonLayout:
 
 
 func _greeting() -> String:
-	return greeting
+	return "%s is gone. What else is there to find here?" % DungeonLayout.MONSTERS[about.boss].name if _goes_back else greeting
+
+
+func _track_hero() -> void:
+	super()
+	for tile: Vector2i in rooms:
+		if Rooms.covers(tile, DungeonView.tile_at(hero.global_position)) and not Game.is_unlocked(layout.things[tile]):
+			_find_room(rooms[tile])
+
+
+## Seeing it once is enough. He keeps this even if he is beaten back.
+func _find_room(room: Chamber) -> void:
+	var about_it: Dictionary = Rooms.ALL[room.kind]
+	Game.unlock([room.kind])
+	Music.sting("level_up")
+	Fx.burst(self, room.position + Vector3.UP * 1.5, about_it.color, 40, 8.0)
+	_hud.say("You found a %s!\nYou can dream one in your own dungeon now." % about_it.name.to_lower(), 7.0)
 
 
 func _depth(_steps_away: int) -> int:
@@ -100,7 +123,7 @@ func _leave() -> void:
 
 
 func _lose() -> void:
-	if _is_won():
+	if _is_won() and not _goes_back:
 		_win()
 	else:
 		Game.return_from_valley(true, quest)

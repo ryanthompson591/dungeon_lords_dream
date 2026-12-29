@@ -6,6 +6,7 @@ extends CharacterBody3D
 ## Their numbers are in allies.gd.
 
 signal changed
+signal fell
 
 const WALK := 5.8
 const HURRY := 9.6 # When the hero has got ahead.
@@ -86,6 +87,10 @@ func _ready() -> void:
 		HeroGear.hold(arm, Allies.calling(id).shield)
 	_take_up_weapon()
 	Game.gear_changed.connect(_on_gear_changed)
+
+
+func move_up(place: int) -> void:
+	_place = place
 
 
 func is_down() -> bool:
@@ -358,6 +363,7 @@ func take_hit(_from: Vector3, damage: int) -> void:
 		_anim.stop(true)
 		_anim.play("hero/Death_A", 0.1)
 		Fx.float_text(get_parent(), global_position + Vector3.UP * 2.9, "%s is down" % Adventurers.ALL[id].name, Color("ff9a8e"), 0.9)
+		fell.emit()
 	changed.emit()
 
 

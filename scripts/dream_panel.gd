@@ -12,11 +12,12 @@ const BOSSES := "Bosses"
 const SPECIAL := "Special"
 const DIGGING := "Digging"
 const TRAPS := "Traps"
+const ROOMS := "Rooms"
 const BUTTON := 72.0
 const ICON := 56
 const GAP := 6
 
-var categories := {MONSTERS: [], BOSSES: [], SPECIAL: [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP], DIGGING: [DIG, ERASE], TRAPS: Traps.ALL.keys()} # Name -> its tools
+var categories := {MONSTERS: [], BOSSES: [], SPECIAL: [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP], DIGGING: [DIG, ERASE], TRAPS: Traps.ALL.keys(), ROOMS: Rooms.ALL.keys()} # Name -> its tools
 var tabs := {} # Category -> Button
 var buttons := {} # Tool -> Button
 var open_category := ""
@@ -133,6 +134,12 @@ func _picture(tool: String) -> Control:
 		var trap := Trap.new()
 		trap.setup(tool, 1, true)
 		return ModelIcon.make(trap, ICON, Vector3(0.35, 0.95, 1), Rect2(0, 0.25, 0, 3.1))
+	if Rooms.is_room(tool):
+		var room := Chamber.new()
+		room.setup(tool, [], true)
+		if tool == Rooms.TREASURY:
+			room.show_gold(Rooms.FULL_TREASURY)
+		return ModelIcon.make(room, ICON, Vector3(0.3, 0.6, 1), Rect2(0, 0.95, 0, 4.0))
 	var it: Dictionary = DungeonLayout.MONSTERS[tool]
 	var back := Control.new()
 	back.custom_minimum_size = Vector2.ONE * ICON
@@ -156,6 +163,8 @@ func name_of(tool: String) -> String:
 		DungeonLayout.DOOR: return "Door"
 		DungeonLayout.STAIRS_DOWN: return "Stairs down"
 		DungeonLayout.STAIRS_UP: return "Stairs up"
+	if Rooms.is_room(tool):
+		return Rooms.ALL[tool].name
 	return Traps.ALL[tool].name if Traps.is_trap(tool) else DungeonLayout.MONSTERS[tool].name
 
 

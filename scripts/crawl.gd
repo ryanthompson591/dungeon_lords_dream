@@ -40,6 +40,7 @@ var company := Company.new()
 var chests: Array[Dictionary] = []
 var doors: Array[Door] = []
 var traps: Array[Trap] = []
+var rooms := {} # The middle tile of a special room -> its Chamber. See rooms.gd.
 var drops: Array[Drop] = [] # Gear lying where monsters fell.
 var paths := {} # Tile -> next tile toward the hero.
 var steps := {} # Tile -> how many tiles from the hero.
@@ -75,6 +76,7 @@ func _ready() -> void:
 	_hud.show_skills_of(hero)
 	hero.died.connect(_on_hero_died)
 	company.setup(hero, _way_behind() if by_stairs else Vector3.BACK)
+	company.fell.connect(_on_ally_fell)
 	add_child(company)
 	_hud.show_company(company)
 	_camera.target = hero
@@ -217,6 +219,9 @@ func _add_thing(tile: Vector2i, kind: String, depth: int) -> void:
 	if Traps.is_trap(kind):
 		_add_trap(tile, kind, depth, key)
 		return
+	if Rooms.is_room(kind):
+		_add_room(tile, kind)
+		return
 	var pack: int = DungeonLayout.MONSTERS[kind].get("pack", 1)
 	for i in range(int(slain.get(key, 0)), pack):
 		var m: Monster = MONSTER_SCENES[kind].instantiate()
@@ -309,6 +314,8 @@ func _process(delta: float) -> void:
 	elif _stairs_in_reach() != Game.NO_STAIRS:
 		var stairs: String = layout.things[_stairs_in_reach()]
 		_hud.set_prompt("E   Go %s to %s" % ["down" if stairs == DungeonLayout.STAIRS_DOWN else "up", Dungeon.name_of(Dungeon.beyond(stairs, layout.number))])
+	elif _room_in_reach() != null:
+		_hud.set_prompt(_room_prompt(_room_in_reach()))
 	elif _at_exit():
 		_hud.set_prompt(_exit_prompt())
 	else:
@@ -365,6 +372,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			Sfx.play("deny")
 	elif _stairs_in_reach() != Game.NO_STAIRS:
 		_take_stairs(_stairs_in_reach())
+	elif _room_in_reach() != null:
+		_use_room(_room_in_reach())
 	elif _at_exit():
 		_leave()
 
@@ -400,17 +409,24 @@ func _shut_tiles() -> Dictionary:
 			var behind := d.to_global(Vector3(0, 0, -signf(d.to_local(hero.global_position).z) * DungeonView.TILE))
 			tile = DungeonView.tile_at(behind)
 		out[tile] = true
+	for tile: Vector2i in rooms: # What stands in the middle of a room is in the way.
+		out[tile] = true
 	return out
 
 
 func _track_hero() -> void:
-	var tile := DungeonView.tile_at(hero.global_position)
+	var tile := _beside_room(DungeonView.tile_at(hero.global_position), hero.global_position)
 	if tile == _hero_tile or not layout.is_floor(tile):
 		return
 	_hero_tile = tile
 	_view.focus(hero.global_position)
 	steps = {}
 	paths = layout.paths_to(tile, steps, _shut_tiles())
+	for middle: Vector2i in rooms: # Whoever brushes past it still has to know where to go.
+		for side in DungeonLayout.SIDES:
+			if steps.has(middle + side) and steps[middle + side] + 1 < steps.get(middle, 1000):
+				paths[middle] = middle + side
+				steps[middle] = steps[middle + side] + 1
 	company.paths = paths
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):
 		m.paths = paths
@@ -488,6 +504,151 @@ func _on_hurt_by_trap(trap: Trap) -> void:
 	_hud.say("%s: Disarm traps%s\n%s" % ["New skill" if rank == 1 else "Improved", "" if rank == 1 else ", rank %d" % rank, Skills.ALL.disarm.does[rank - 1]], 6.0)
 	for t in traps:
 		t.look_again()
+
+
+# --- Special rooms -----------------------------------------------------------
+
+func _add_room(tile: Vector2i, kind: String) -> void:
+	var room := Chamber.new()
+	room.setup(kind, layout.free_corners(tile))
+	room.position = DungeonView.tile_center(tile)
+	add_child(room)
+	rooms[tile] = room
+	match kind:
+		Rooms.TREASURY: room.show_gold(Game.hoard if _is_own() else Rooms.FULL_TREASURY)
+		Rooms.GARDEN: room.show_picked(int(Game.today.picked) if _is_own() else 0)
+		Rooms.BREWERY: room.show_brew(Game.today.brew)
+		Rooms.PRISON: room.show_captives(Game.captives if _is_own() else [])
+
+
+## Nobody can stand in the middle of a room, so whoever is on that tile counts as on the closest one beside it.
+func _beside_room(tile: Vector2i, at: Vector3) -> Vector2i:
+	if not rooms.has(tile):
+		return tile
+	var off := at - DungeonView.tile_center(tile)
+	return tile + (Vector2i(1 if off.x > 0 else -1, 0) if absf(off.x) > absf(off.z) else Vector2i(0, 1 if off.z > 0 else -1))
+
+
+func _room_in_reach() -> Chamber:
+	for room: Chamber in rooms.values():
+		if Hero._flat(hero.global_position - room.position).length() < Rooms.REACH and _room_prompt(room) != "":
+			return room
+	return null
+
+
+## What he can do in a room now, or why not. "" if there is nothing to say.
+func _room_prompt(room: Chamber) -> String:
+	if room.kind == Rooms.BREWERY:
+		if Game.today.brew != "":
+			return "The kettle is cold. The next brew is ready after you sleep."
+		var brew := Chamber.brew_beside(room, hero)
+		return "E   Drink a round of %s. %s" % [Rooms.BREWS[brew].name, Rooms.BREWS[brew].does]
+	if not _is_own(): # The rest is only for his own dungeon.
+		return ""
+	match room.kind:
+		Rooms.TREASURY: return "E   Take %s" % Money.text(Game.hoard) if Game.hoard > 0 else "Empty. Every kill in the dungeon adds gold to it."
+		Rooms.GARDEN: return "E   Pick the mushrooms" if Game.today.picked < Rooms.MUSHROOMS else "All picked. More will grow while you sleep."
+		Rooms.PRISON: return "E   Free %s" % _names(Game.captives) if not Game.captives.is_empty() else "Nobody is locked up here."
+	return ""
+
+
+func _names(who: Array) -> String:
+	return " and ".join(who.map(func(id: String): return Adventurers.ALL[id].name))
+
+
+func _use_room(room: Chamber) -> void:
+	match room.kind:
+		Rooms.BREWERY when Game.today.brew == "": _drink_round(room, Chamber.brew_beside(room, hero))
+		Rooms.TREASURY when Game.hoard > 0: _empty_treasury(room)
+		Rooms.GARDEN when Game.today.picked < Rooms.MUSHROOMS: _pick_mushrooms(room)
+		Rooms.PRISON when not Game.captives.is_empty(): _free_captives(room)
+		_: Sfx.play("deny")
+
+
+## A share of every kill goes there, wherever in the dungeon it is.
+func _add_to_treasury(coins: int) -> void:
+	if not _is_own() or not Game.dungeon.has_room(Rooms.TREASURY):
+		return
+	Game.hoard += roundi(coins * Rooms.TREASURY_SHARE)
+	for room: Chamber in rooms.values():
+		if room.kind == Rooms.TREASURY:
+			room.show_gold(Game.hoard)
+
+
+func _empty_treasury(room: Chamber) -> void:
+	var coins := Game.hoard
+	Game.hoard = 0
+	hero.face(room.position)
+	room.show_gold(0)
+	Fx.burst(self, room.position + Vector3.UP, Ui.GOLD, 40, 9.0, 0.2)
+	_gain(coins, room.position)
+
+
+func _pick_mushrooms(room: Chamber) -> void:
+	hero.face(room.position)
+	var got := 0
+	while Game.today.picked < Rooms.MUSHROOMS and Game.gain_item("mushroom"):
+		Game.today.picked += 1
+		got += 1
+	room.show_picked(Game.today.picked)
+	Sfx.play("equip" if got > 0 else "deny")
+	if got > 0:
+		Fx.burst(self, room.position + Vector3.UP * 0.6, Rooms.ALL[Rooms.GARDEN].color, 18, 4.0)
+	var words := "Found: Cave mushroom%s. The tavern buys them." % (" x%d" % got if got > 1 else "") if got > 0 else ""
+	_hud.say(words + ("" if Game.today.picked == Rooms.MUSHROOMS else "%sYour pack is too full for the rest." % ("\n" if got > 0 else "")), 4.0)
+
+
+func _drink_round(room: Chamber, brew: String) -> void:
+	hero.face(room.position)
+	var before := hero.max_hitpoints
+	Game.drink_brew(brew) # The allies grow stronger by themselves when they hear of it.
+	hero.heal(hero.max_hitpoints - before)
+	hero.mana_changed.emit()
+	room.show_brew(brew)
+	Sfx.play("potion")
+	for who: Node3D in [hero] + company.allies.filter(func(a: Ally): return not a.is_down()):
+		Fx.burst(self, who.global_position + Vector3.UP, Rooms.BREWS[brew].color, 18)
+	_hud.say("You all drink. %s" % Rooms.BREWS[brew].does if not company.allies.is_empty() else "You drink. %s" % Rooms.BREWS[brew].does, 4.0)
+	_show_hero()
+
+
+func _free_captives(room: Chamber) -> void:
+	hero.face(room.position)
+	hero.lock("Interact")
+	room.open_door()
+	Sfx.play_at("place", room.position)
+	await get_tree().create_timer(0.6, false).timeout
+	if _ending or hero.state == Hero.State.DEAD:
+		return
+	hero.unlock()
+	var stays := []
+	var freed := Game.captives.duplicate()
+	for id: String in freed:
+		if Game.free_captive(id):
+			company.join(id, room.position + Vector3((freed.find(id) - (freed.size() - 1) / 2.0) * 0.9, 0, 2.2))
+		else:
+			stays.append(id)
+	room.show_captives([])
+	Fx.burst(self, room.position + Vector3(0, 1, 1.6), Ui.GOLD, 24, 6.0)
+	Music.sting("level_up")
+	_hud.say("%s %s free!%s" % [_names(freed), "is" if freed.size() == 1 else "are", "" if stays.is_empty() else "\nYou have company enough, so %s will wait at the guild." % _names(stays)], 5.0)
+
+
+## Whoever falls in his own dungeon is dragged off to its prison, if it has one.
+func _on_ally_fell(ally: Ally) -> void:
+	if not _is_own() or not Game.dungeon.has_room(Rooms.PRISON) or not Allies.is_recruited(ally.id):
+		return
+	Game.capture(ally.id)
+	await get_tree().create_timer(1.6, false).timeout
+	if not is_instance_valid(ally) or not ally.is_inside_tree():
+		return
+	Fx.burst(self, ally.global_position + Vector3.UP * 0.4, Rooms.ALL[Rooms.PRISON].color, 30, 5.0)
+	Sfx.play_at("dread", ally.global_position, -6.0)
+	company.lose(ally)
+	for room: Chamber in rooms.values():
+		if room.kind == Rooms.PRISON:
+			room.show_captives(Game.captives)
+	_hud.say("The dungeon drags %s off to your prison. Go there to open the cage." % Adventurers.ALL[ally.id].name, 5.0)
 
 
 func _at_altar() -> bool:
@@ -624,6 +785,7 @@ func _on_monster_died(m: Monster) -> void:
 	if m.key != "":
 		slain[m.key] = int(slain.get(m.key, 0)) + 1
 	chest_coins += worth.coins
+	_add_to_treasury(worth.coins)
 	var at := m.global_position
 	if m is Boss:
 		_on_boss_beaten(m)
