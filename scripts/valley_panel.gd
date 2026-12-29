@@ -21,9 +21,19 @@ func open() -> void:
 	visible = true
 	_clear(_rows)
 	var open_now := Valley.open_quests()
+	for id: String in open_now:
+		_rows.add_child(_row(id))
 	for id: String in Valley.QUESTS:
-		if id in open_now or id in Game.quests_won:
-			_rows.add_child(_row(id, id in Game.quests_won))
+		if id in Game.quests_won and not Rooms.unseen(id).is_empty():
+			_rows.add_child(_row(id))
+	for id: String in Valley.still_ahead():
+		_rows.add_child(_locked(id))
+	var won := Game.quests_won.map(func(id: String): return DungeonLayout.MONSTERS[Valley.QUESTS[id].boss].name)
+	if not won.is_empty():
+		var done := Ui.label("Beaten: %s" % ", ".join(won), 18, Color("9a93ab"))
+		done.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		done.custom_minimum_size.x = 760
+		_rows.add_child(done)
 	_said.text = "You go with %d of %d hitpoints." % [Game.hitpoints_now(), Game.max_hitpoints()] if not open_now.is_empty() else Valley.what_next()
 	_select()
 
@@ -36,26 +46,42 @@ func _input(event: InputEvent) -> void:
 	super(event)
 
 
-func _row(id: String, won: bool) -> Control:
+func _row(id: String) -> Control:
 	var quest: Dictionary = Valley.QUESTS[id]
-	var goes_back := won and not Rooms.unseen(id).is_empty()
+	var goes_back: bool = id in Game.quests_won
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	var face := ModelIcon.of_monster(DungeonLayout.MONSTERS[quest.boss].model, 84)
-	if won:
-		face.modulate = Color(0.55, 0.55, 0.6)
 	row.add_child(face)
 	var words := VBoxContainer.new()
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.custom_minimum_size.x = 520
 	row.add_child(words)
-	for l: Label in [Ui.label(quest.name, 26, Ui.PARCHMENT if won else Ui.GOLD, true), Ui.label(quest.does if not won else "%s is beaten.%s" % [DungeonLayout.MONSTERS[quest.boss].name, " There is something here you haven't found." if goes_back else ""], 20)]:
+	for l: Label in [Ui.label(quest.name, 26, Ui.PARCHMENT if goes_back else Ui.GOLD, true), Ui.label("%s is beaten. There is something here you haven't found." % DungeonLayout.MONSTERS[quest.boss].name if goes_back else quest.does, 20)]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		words.add_child(l)
-	var go := _button("go_" + id, "Go back" if goes_back else ("Won" if won else "Travel"), _go.bind(id), 130)
-	go.disabled = won and not goes_back
+	var go := _button("go_" + id, "Go back" if goes_back else "Travel", _go.bind(id), 130)
 	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(go)
+	return row
+
+
+## A goblin level that isn't open yet, and what opens it.
+func _locked(id: String) -> Control:
+	var row := HBoxContainer.new()
+	row.name = "locked_" + id
+	row.add_theme_constant_override("separation", 18)
+	var face := ModelIcon.of_monster(DungeonLayout.MONSTERS[Valley.QUESTS[id].boss].model, 54)
+	face.modulate = Color(0.3, 0.3, 0.36)
+	face.custom_minimum_size.x = 84
+	row.add_child(face)
+	var words := VBoxContainer.new()
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override("separation", 0)
+	row.add_child(words)
+	for l: Label in [Ui.label(Valley.QUESTS[id].name, 21, Color("b9b1c9"), true), Ui.label(Valley.how_to_open(id), 18)]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		words.add_child(l)
 	return row
 
 

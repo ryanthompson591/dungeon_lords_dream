@@ -16,6 +16,19 @@ const MOVES := {
 	"whirl": {"windup": 0.9, "nearest": 0.0, "furthest": 8.0, "anim": "2H_Melee_Attack_Slice"},
 	"leap": {"windup": 0.6, "nearest": 3.5, "furthest": 12.0, "anim": "Jump_Start"},
 	"cuts": {"windup": 0.6, "nearest": 0.0, "furthest": 4.0, "anim": "2H_Melee_Attack_Slice"},
+	# The bosses below ground have their own as well. See brute.gd and the scripts that extend it.
+	"bowl": {"windup": 0.6, "nearest": 3.0, "furthest": 14.0, "anim": "1H_Melee_Attack_Chop"},
+	"feast": {"windup": 0.4, "nearest": 2.5, "furthest": 16.0, "anim": "Taunt"},
+	"burp": {"windup": 0.8, "nearest": 0.0, "furthest": 5.5, "anim": "Taunt"},
+	"bounce": {"windup": 0.7, "nearest": 2.5, "furthest": 13.0, "anim": "Taunt"},
+	"axes": {"windup": 0.6, "nearest": 2.5, "furthest": 11.0, "anim": "1H_Melee_Attack_Slice_Diagonal"},
+	"hook": {"windup": 0.75, "nearest": 4.0, "furthest": 11.0, "anim": "1H_Melee_Attack_Stab"},
+	"volley": {"windup": 0.7, "nearest": 0.0, "furthest": 14.0, "anim": "Cheer"},
+	"cross": {"windup": 0.6, "nearest": 0.0, "furthest": 9.0, "anim": "2H_Melee_Attack_Chop"},
+	"guard": {"windup": 0.25, "nearest": 0.0, "furthest": 5.0, "anim": "Blocking"},
+	"quake": {"windup": 0.9, "nearest": 0.0, "furthest": 9.0, "anim": "2H_Melee_Attack_Chop"},
+	"sweep": {"windup": 1.1, "nearest": 0.0, "furthest": 7.0, "anim": "2H_Melee_Attack_Spin"},
+	"boulders": {"windup": 0.7, "nearest": 4.0, "furthest": 16.0, "anim": "2H_Melee_Attack_Slice"},
 }
 const CHARGE_LENGTH := 13.0
 const CHARGE_SPEED := 17.0

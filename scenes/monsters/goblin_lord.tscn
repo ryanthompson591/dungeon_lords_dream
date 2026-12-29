@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/boss.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/goblin_lord.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/characters/monster_goblin_lord.glb" id="2"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]
@@ -14,16 +14,16 @@ script = ExtResource("1")
 kind = "goblin_lord"
 weapon = "club"
 alive = true
-health = 2600
-damage = 105
+health = 2200
+damage = 90
 notice_tiles = 4
 speed = 3.8
 attack_range = 3.8
 attack_half_angle = 85.0
 windup_time = 0.75
 recover_time = 0.9
-specials = Array[String](["charge", "eruption", "summon"])
-special_every = 4.2
+specials = Array[String](["bowl", "burp", "bounce", "feast", "summon"])
+special_every = 3.4
 helper = "goblin"
 helper_health = 0.5
 

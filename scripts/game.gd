@@ -63,6 +63,7 @@ var met_tobin: bool: # Tobin has told him who took the harvest.
 var heard_of_gold := false # He has seen the cutscene about the town's stolen gold.
 var lord_has_come: bool: # Lord Goldworth has been, and left his men across the river.
 	get: return town.lord_visited
+var tales: Array = [] # Stories of the valley he has been told: see "tale" in valley.gd.
 var quests_won: Array = [] # Quests of the valley he has won. See valley.gd.
 var unlocked: Array = [] # What he can dream of: monsters, bosses, chests and doors, in the order they came to him.
 var laura_home := false # He has carried Laura home from it. True once the cutscene after Cinderbone is over.
@@ -720,6 +721,7 @@ func _reset() -> void:
 	saw_fire = false
 	laura_home = false
 	heard_of_gold = false
+	tales = []
 	quests_won = []
 	unlocked = Valley.START.duplicate()
 	laura_up = false
@@ -798,6 +800,10 @@ func wake_up() -> void:
 	elif lord_is_coming():
 		save_game() # Still as the end of the dream, so that loading it brings the lord.
 		change_scene("res://scenes/lord.tscn", "You wake.")
+	elif Valley.next_tale() != "":
+		save_game()
+		var comic := "res://scenes/%s.tscn" % Valley.QUESTS[Valley.next_tale()].tale
+		change_scene(comic if ResourceLoader.exists(comic) else "res://scenes/tale.tscn", "You wake.")
 	else:
 		_enter("town", "You wake.")
 	Saves.keep("morning")
@@ -879,6 +885,16 @@ func tobin_is_coming() -> bool:
 func meet_tobin() -> void:
 	town.tobin_came = true
 	town_message += "\nThe Goblin Lord's hall is open to you. Press %s to go to the valley." % Ui.key("valley")
+	_enter("town", "")
+
+
+## After a story that opens a quest.
+func hear_tale() -> void:
+	var quest: Dictionary = Valley.QUESTS[Valley.next_tale()]
+	tales.append(quest.tale)
+	if quest.get("laura_sleeps", false):
+		laura_up = false
+	town_message += "\n%s: press %s to go to the valley." % [quest.name, Ui.key("valley")]
 	_enter("town", "")
 
 
@@ -1010,6 +1026,7 @@ func _recall_unlocked(data: Dictionary) -> void:
 			unlock(Valley.SECOND_LEVEL)
 		unlock(Traps.brought_by(goblin_wins))
 		heard_of_gold = data.heard_of_gold
+		tales = data.get("tales", [])
 		return
 	if day > 1:
 		unlock(Valley.SECOND_NIGHT)
@@ -1058,6 +1075,8 @@ func win_quest(id: String) -> void:
 			town_message = quest.thanks % Money.text(quest.pays)
 		if quest.has("brings"): # Something the town has been waiting for.
 			town.set(quest.brings, true)
+		if quest.get("laura_sleeps", false):
+			laura_up = true
 		if quest.has("ore"):
 			town_message = "You bring %d iron ore home for the blacksmith." % quest.ore
 		if quest.has("joins"):
@@ -1185,7 +1204,7 @@ func save_game() -> bool:
 		"store_opened": store_opened, "ore": ore, "trap_xp": trap_xp, "goblin_wins": goblin_wins, "offered": offered,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
 		"friends": friends, "saw_fire": saw_fire, "laura_home": laura_home, "laura_up": laura_up,
-		"unlocked": unlocked, "quests_won": quests_won, "heard_of_gold": heard_of_gold,
+		"unlocked": unlocked, "quests_won": quests_won, "heard_of_gold": heard_of_gold, "tales": tales,
 		"beat_own_boss": beat_own_boss, "met_edric": met_edric,
 		"allies": allies, "company": company, "captives": captives, "hoard": hoard, "brewed": brewed, "mushrooms_sold": mushrooms_sold, "news": news, "announced": announced,
 	}))

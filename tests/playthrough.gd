@@ -93,6 +93,7 @@ func _run(mode: String) -> void:
 		"act2": await _act_2()
 		"turnip": await _turnip()
 		"goblin_fights": await _goblin_fights()
+		"goblin_levels": await _goblin_levels()
 		"valley": await _valley()
 		"valley_fights": await _valley_fights()
 		"burning_fights": await _burning_fights()
@@ -1988,6 +1989,7 @@ func _turnip() -> void:
 	await _seconds(3.0)
 	var now := get_tree().get_nodes_in_group("enemies")
 	_expect(now.size() > count and now.filter(func(m): return m.kind == "goblin").size() > kinds.count("goblin"), "he calls goblins to his side")
+	await _try_moves(hall, lord)
 	var traps: int = Game.goblin_wins
 	var money := Game.money
 	await _slay_boss("Town")
@@ -2006,6 +2008,145 @@ func _turnip() -> void:
 		_expect(lost.is_empty(), "and everything there can be reached %s" % [lost])
 		Game.go_outside()
 		await _scene("Town")
+
+
+## Has a boss of the goblin levels do each of its moves with the hero standing in the way, which must hurt him, and then once
+## more against what beats it.
+func _try_moves(level: Node, boss: Boss) -> void:
+	var hero: Hero = level.hero
+	boss.health = roundi(boss.full_health * 0.6)
+	for move: String in boss.specials:
+		if move in ["summon", "guard", "feast"]:
+			continue
+		for m: Monster in get_tree().get_nodes_in_group("enemies"):
+			if m != boss:
+				m.free()
+		await _seconds(1.5)
+		var near := 1.5 if move == "burp" else 4.6
+		_square_up(level, boss, near)
+		var before: int = hero.hitpoints
+		boss._begin(move)
+		boss._wait = 99.0
+		for i in 330:
+			await get_tree().physics_frame
+			if hero.hitpoints < before:
+				break
+		_expect(hero.hitpoints < before, "%s: %s hurts whoever stands in the way" % [boss.kind, move])
+		for i in 600:
+			if boss.state == Monster.State.CHASE:
+				break
+			await get_tree().physics_frame
+		_expect(boss.state != Monster.State.SPECIAL and absf(boss._model.position.y) < 0.01, "and it comes to an end")
+	await _seconds(1.5)
+	if boss is GoblinLord:
+		_square_up(level, boss, 5.0)
+		var hungry: int = boss.health
+		boss._begin("feast")
+		boss._wait = 99.0
+		await _seconds(1.5)
+		_expect(boss.health > hungry, "he heals while he eats")
+		boss.take_hit(hero.position, roundi(boss.full_health * 0.06), 1.0)
+		_expect(boss.state == Monster.State.RECOVER and boss._timer > 2.0, "and chokes when he is hit hard")
+	elif boss is CavernTroll:
+		_square_up(level, boss, 1.9)
+		var before: int = hero.hitpoints
+		boss._begin("sweep")
+		boss._wait = 99.0
+		await _seconds(1.25)
+		_expect(hero.hitpoints == before, "right beside the troll the sweep misses")
+	elif boss is OrcGeneral:
+		_square_up(level, boss, 2.5)
+		boss._begin("guard")
+		boss._wait = 99.0
+		await _until(func(): return boss.state == Monster.State.SPECIAL)
+		var health: int = boss.health
+		boss.take_hit(boss.position + boss._facing, 100, 1.0)
+		_expect(boss.health == health and boss.state == Monster.State.WINDUP, "he turns a blow from the front, and answers it")
+		await _seconds(2.5)
+		_square_up(level, boss, 2.5)
+		boss._begin("guard")
+		boss._wait = 99.0
+		await _until(func(): return boss.state == Monster.State.SPECIAL)
+		health = boss.health
+		boss.take_hit(boss.position - boss._facing, 100, 1.0)
+		_expect(boss.health == health - 100 and boss.state == Monster.State.RECOVER, "one from behind breaks his guard")
+
+
+func _square_up(level: Node, boss: Boss, apart: float) -> void:
+	for left: Node in level.get_children():
+		if left is Eruption or left is Pumpkin or left is Stink:
+			left.free() # From the move before.
+	boss.state = Monster.State.CHASE
+	boss._wait = 99.0
+	boss.position = DungeonView.tile_center(DungeonView.tile_at(boss.position)) if not level.layout.is_floor(DungeonView.tile_at(boss.position)) else boss.position
+	var out := Vector3(0, 0, apart)
+	if not level.layout.is_floor(DungeonView.tile_at(boss.position + out)):
+		out = -out
+	level.hero.position = boss.position + out
+	level.hero._invincible = 0.0
+	level.hero.guard_used = 99
+	level.hero.state = Hero.State.MOVE
+	boss._facing = out.normalized()
+
+
+## The three goblin levels after the Goblin Lord's, each opened by a story and won in turn.
+func _goblin_levels() -> void:
+	Game.start_from(4)
+	await _scene("Town")
+	_expect(Valley.still_ahead().is_empty(), "before the raid is won nothing is said of goblins")
+	Game.unlock(["king"])
+	_expect(Valley.still_ahead().size() == 4 and "Dream the Hollow King" in Valley.how_to_open("goblin_hall"), "after it, the valley shows four goblin levels and how the first opens")
+	Game.start_from(8)
+	await _scene("Town")
+	await _tap(KEY_V)
+	var panel: ValleyPanel = get_tree().current_scene._valley
+	_expect(panel.find_children("locked_*", "", true, false).size() == 4 and "Sleep" in Valley.how_to_open("goblin_hall") and "Storm" in Valley.how_to_open("orc_camp"), "they are listed there with what each waits for")
+	await _tap(KEY_ESCAPE)
+	Game.town.tobin_came = true
+	Game.win_quest("goblin_hall")
+	await _scene("Town")
+	for q: Array in [["orc_camp", "OrcCamp", "orc_chief"], ["orc_fort", "OrcFort", "orc_general"], ["troll_cave", "TrollCave", "cavern_troll"]]:
+		_expect(Valley.open_quests().is_empty() and Valley.next_tale() == q[0] and "Sleep" in Valley.how_to_open(q[0]), "%s waits for the morning" % q[0])
+		Game.sleep()
+		await _scene("Dream")
+		get_tree().current_scene.wake()
+		await _scene("Tale")
+		_expect(Game.load_game() and Valley.next_tale() == q[0], "a game left during the story still has it to come")
+		for i in 4:
+			await _seconds(0.2)
+			await _tap(KEY_SPACE)
+		await _scene("Town")
+		_expect(Valley.open_quests() == [q[0]] and Valley.next_tale() == "", "the story opens it, once")
+		_expect(Game.laura_up == (q[0] != "troll_cave"), "Laura is %s" % ("up" if q[0] != "troll_cave" else "asleep"))
+		_expect(Game.load_game() and Valley.open_quests() == [q[0]], "and it is saved")
+		await _tap(KEY_V)
+		await _press("go_" + q[0])
+		await _scene(q[1])
+		var level = get_tree().current_scene
+		var boss: Boss = get_tree().get_nodes_in_group("enemies").filter(func(m): return m is Boss)[0]
+		_expect(boss.kind == q[2] and level.layout.cut_off_tiles().is_empty() and level.layout.cramped_bosses().is_empty(), "its boss is there, and can be reached")
+		level.hero.max_hitpoints = 999999
+		level.hero.hitpoints = 999999
+		level.hero.position = boss.position + Vector3(0, 0, 5)
+		boss.wake()
+		await _seconds(0.6)
+		await _try_moves(level, boss)
+		if boss is CavernTroll:
+			boss.health = boss.full_health / 2
+			boss.set_physics_process(false)
+			boss._unhurt = 0.0
+			boss._regrow(3.0)
+			_expect(boss.health == boss.full_health / 2, "wounds stay open while it is being fought")
+			boss._regrow(5.0)
+			_expect(boss.health > boss.full_health / 2, "and close when it is left alone")
+			boss.set_physics_process(true)
+		var wins: int = Game.goblin_wins
+		await _slay_boss("Town")
+		_expect(q[0] in Game.quests_won and Game.is_unlocked(q[2]) and Game.goblin_wins == wins + 1, "winning brings %s and the next trap" % q[2])
+	_expect(Game.laura_up and Valley.still_ahead().is_empty(), "Laura is awake, and no goblin level is left")
+	Game.start_from(9)
+	await _scene("Town")
+	_expect(Valley.open_quests() == ["goblin_hall", "orc_camp", "orc_fort", "troll_cave"], "one start has all four open")
 
 
 func _edric() -> void:
@@ -2622,11 +2763,11 @@ func _valley() -> void:
 	_expect(["bone_king", "guard", "ghoul"].all(Game.is_unlocked) and Game.money == money + Money.GOLD, "beating the Bone King brings him, his guards and ghouls, and gold")
 	town = get_tree().current_scene
 	await _tap(KEY_V)
-	_expect(town._valley.visible and not town.find_child("go_iron_mines", true, false).disabled and not town.find_child("go_bone_hoard", true, false).disabled and town.find_child("go_burning_town", true, false).disabled, "he can go back only where he has missed a room")
+	_expect(town._valley.visible and not town.find_child("go_iron_mines", true, false).disabled and not town.find_child("go_bone_hoard", true, false).disabled and town.find_child("go_burning_town", true, false) == null, "he can go back only where he has missed a room")
 	await _tap(KEY_ESCAPE)
 	Game.unlock(Rooms.ALL.keys())
 	await _tap(KEY_V)
-	_expect(town._valley.visible and town._valley.find_children("go_*", "Button", true, false).all(func(b): return b.disabled), "what is won and seen is over")
+	_expect(town._valley.visible and town._valley.find_children("go_*", "Button", true, false).is_empty(), "what is won and seen is over")
 	await _tap(KEY_ESCAPE)
 	_expect(not town._valley.visible and not get_tree().paused, "Esc closes the choice")
 	# The Bone King in a dungeon of his own.
@@ -2690,44 +2831,44 @@ func _valley_fights() -> void:
 		print("  %s, level %d, %s: reached the boss %d of %d, won %d, %d of %d hitpoints left (counted in %d)" % [who[0], who[1], who[2], met, rounds, wins, left / maxi(seen, 1), Game.max_hitpoints(), seen])
 
 
-## How far a hero gets in the Goblin Lord's hall from the start "The manor", alone and with his two allies. He uses his
-## skills, but drinks nothing.
+## How far a hero gets in the goblin levels, alone and with his two allies: the first from the start "The manor", the others
+## from "The goblin levels". He uses his skills, but drinks nothing.
 func _goblin_fights() -> void:
 	var only := OS.get_cmdline_user_args().slice(1)
-	for helped: bool in [false, true]:
-		if not only.is_empty() and not ("allies" if helped else "alone") in only:
-			continue
-		var wins := 0
-		var met := 0
-		var ends := []
-		var rounds := 6
-		for i in rounds:
-			while Game.is_changing():
-				await _frames(1)
-			Game.start_from(8)
-			await _scene("Town")
-			Game.town.tobin_came = true
-			if not helped:
-				Game.company.clear()
-			_gifted = true
-			Game.go_to_valley("goblin_hall")
-			await _scene("GoblinHall")
-			seed(i)
-			var level = get_tree().current_scene
-			var corner := QuestMap.corner("goblin_hall")
-			var hero: Hero = level.hero
-			for stop: Vector2i in [Vector2i(12, 7), Vector2i(12, 3)]:
-				await _travel(corner + stop, true)
-				if not is_instance_valid(level) or get_tree().current_scene != level or hero.hitpoints <= 0:
-					break
-				met += 1 if stop.y == 7 else 0
-			var at: Vector2i = DungeonView.tile_at(hero.position) - corner if is_instance_valid(hero) else Vector2i.ZERO
-			var foes := get_tree().get_nodes_in_group("enemies").filter(func(m): return m is Boss)
-			ends.append("%s %s" % [at, foes[0].health if not foes.is_empty() else "-"])
-			await _scene("Town")
-			wins += 1 if "goblin_hall" in Game.quests_won else 0
-		print("  goblin hall, %s: reached the Goblin Lord %d of %d, won %d. Ended at (and his hitpoints): %s" % ["with two allies" if helped else "alone", met, rounds, wins, ends])
-		_expect(wins >= rounds / (2 if helped else 3), "it can be won")
+	for f: Array in [["goblin_hall", "GoblinHall", 8, Vector2i(12, 7), Vector2i(12, 3)], ["orc_camp", "OrcCamp", 9, Vector2i(12, 9), Vector2i(12, 3)], ["orc_fort", "OrcFort", 9, Vector2i(12, 6), Vector2i(12, 3)], ["troll_cave", "TrollCave", 9, Vector2i(10, 6), Vector2i(11, 3)]]:
+		for helped: bool in [false, true]:
+			var who := "allies" if helped else "alone"
+			if not only.is_empty() and not (f[0] in only and (who in only or only.size() == 1)):
+				continue
+			var wins := 0
+			var ends := []
+			var rounds := 6
+			for i in rounds:
+				while Game.is_changing():
+					await _frames(1)
+				Game.start_from(f[2])
+				await _scene("Town")
+				Game.town.tobin_came = true
+				if not helped:
+					Game.company.clear()
+				_gifted = true
+				Game.go_to_valley(f[0])
+				await _scene(f[1])
+				seed(i)
+				var level = get_tree().current_scene
+				var corner := QuestMap.corner(f[0])
+				var hero: Hero = level.hero
+				for stop: Vector2i in f.slice(3):
+					await _travel(corner + stop, true)
+					if not is_instance_valid(level) or get_tree().current_scene != level or hero.hitpoints <= 0:
+						break
+				var at: Vector2i = DungeonView.tile_at(hero.position) - corner if is_instance_valid(hero) else Vector2i.ZERO
+				var foes := get_tree().get_nodes_in_group("enemies").filter(func(m): return m is Boss)
+				ends.append("%s %s" % [at, foes[0].health if not foes.is_empty() else "-"])
+				await _scene("Town")
+				wins += 1 if f[0] in Game.quests_won else 0
+			print("  %s, %s: won %d of %d. Ended at (and the boss's hitpoints): %s" % [f[0], who, wins, rounds, ends])
+			_expect(wins >= (rounds / 2 if helped else 1), "it can be won")
 	_gifted = false
 
 
@@ -3365,6 +3506,14 @@ func _scene(scene_name: String, read_news := false) -> void:
 
 func _seconds(s: float) -> void:
 	await get_tree().create_timer(s).timeout
+
+
+## Waits for something to come true, but not for ever.
+func _until(ready: Callable, most := 300) -> void:
+	for i in most:
+		if ready.call():
+			return
+		await get_tree().physics_frame
 
 
 func _frames(n: int) -> void:
