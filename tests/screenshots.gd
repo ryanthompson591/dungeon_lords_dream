@@ -339,7 +339,7 @@ func _run(out: String, screen: String) -> void:
 			await _stand(DungeonView.tile_center(QuestMap.corner(s.quest) + {"camp_yard": Vector2i(12, 9), "fort_yard": Vector2i(12, 8), "cave_yard": Vector2i(6, 14)}[screen]))
 			await _seconds(1.2)
 		"camp_boss", "camp_hook", "fort_boss", "fort_guard", "cave_boss", "cave_sweep", "lord_bowl", "lord_burp", "lord_feast":
-			var shot: Array = {"camp_boss": ["axes", 0.95, 5.0], "camp_hook": ["hook", 0.6, 6.0], "fort_boss": ["volley", 1.25, 5.0], "fort_guard": ["guard", 1.0, 4.0], "cave_boss": ["quake", 1.35, 5.0], "cave_sweep": ["sweep", 0.9, 4.0],
+			var shot: Array = {"camp_boss": ["axes", 0.95, 5.0], "camp_hook": ["hook", 0.6, 6.0], "fort_boss": ["volley", 1.75, 5.0], "fort_guard": ["guard", 1.0, 4.0], "cave_boss": ["quake", 1.35, 5.0], "cave_sweep": ["sweep", 0.9, 4.0],
 				"lord_bowl": ["bowl", 1.35, 7.0], "lord_burp": ["burp", 1.6, 4.5], "lord_feast": ["feast", 1.6, 4.5]}[screen]
 			var boss: Boss = get_tree().get_nodes_in_group("enemies").filter(func(m): return m is Boss)[0]
 			await _stand(boss.position + Vector3(-1.5, 0, shot[2]))

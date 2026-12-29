@@ -72,6 +72,9 @@ At first the dungeon can only hold skeletons, mages and chests, and doors and da
 | The raid across the bridge | with the lord's visit, after the hoard is won | Ser Osric as an ally, burster, 1 gold, and for now gravecaller, Archmage and Hollow King |
 | The Hollow King | when beaten in his own dungeon | stairs, everything on the second level, and the jaw trap |
 | The Goblin Lord's hall | when Tobin arrives, a morning after Act 2 has begun, with a tavern open | Goblin Lord, the mill, and 1 gold 50 silver |
+| The orc camp | the morning after the Goblin Lord falls, with the tavern open | Orc Chief, and 2 gold |
+| The Orc General's fort | the morning after the Orc Chief falls | Orc General, and 2 gold 50 silver |
+| The troll's cave | the morning after the Orc General falls. Laura doesn't wake until it is won | Giant Cavern Troll and trolls, and 3 gold |
 
 V in town chooses between the quests that are open. They work like the burning town. The raid can also be reached on foot, over the bridge.
 
@@ -91,6 +94,19 @@ then on his house can be raised to a manor (75 hitpoints instead of 25), and wit
 
 The next morning, if a tavern is open, Tobin arrives in "Turnip". The farm can be built from then on, and Tobin runs it: 25 hitpoints for
 the hero. Once the Goblin Lord is beaten and the harvest is home, a mill can be built. It earns 3 silver a day.
+
+The three levels after it have no comics yet. Until they do, `TALES` in `scripts/valley.gd` tells each story in a few lines, which
+`scenes/tale.tscn` shows. A comic saved as `scenes/<tale>.tscn` (`goose_lady`, `burned_paper` or `long_sleep`) plays in its place, with no other change.
+In town, V lists the goblin levels that aren't open yet, and what each is waiting for.
+
+Each boss of a goblin level has attacks of its own, on top of `scripts/brute.gd`:
+
+| | Attacks | When to hit back |
+|---|---|---|
+| Goblin Lord | bowls pumpkins that bounce off walls, belches a cloud that lingers, bounces around the hall belly first, and eats to heal | when he is out of breath, or eating: hit him hard and he chokes |
+| Orc Chief | throws an axe that comes back, and drags the hero in with a hook | when his hook misses, and he is tangled |
+| Orc General | calls down rows of arrows, splits the floor in a cross, and waits on guard to answer any blow to his front | from behind while he is on guard |
+| Giant Cavern Troll | shakes the floor in rings, throws rocks, and swings its club all around | right beside it, where the club goes overhead. Its wounds close after 4 seconds without a blow |
 
 Each night the dream first says what is new for the dungeon: monsters, bosses, and items that can now turn up in its chests.
 In the morning the town tells who has moved in, what the builders have finished, and what the store and the bank did.
@@ -211,7 +227,7 @@ and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn 
 - `scripts/raid_map.gd`: the far bank with the raiders' camp, drawn as text. `scripts/raid_view.gd` draws it and `scripts/raid.gd` has its
   rules and what Ser Osric says. `outdoor_map.gd`, `outdoor_view.gd` and `outdoor_level.gd` hold what it shares with the burning town.
 - `scripts/valley.gd`: the quests, when each opens, and what it unlocks and pays. `scripts/quest_map.gd` has the maps of the mines, the
-  hoard and the Goblin Lord's hall, drawn as text (a quest with `"goblins": true` reads its letters as goblins, orcs and kobolds), `scripts/quest_view.gd` their looks and `scripts/quest_level.gd` the rules all quests share.
+  hoard and the goblin levels, drawn as text (a quest with `"goblins": true` reads its letters as goblins, orcs and kobolds), `scripts/quest_view.gd` their looks and `scripts/quest_level.gd` the rules all quests share.
 - `assets/intro`, `assets/burning_town`, `assets/rescue`, `assets/lord`, `assets/edric`, `assets/gold`, `assets/act_2`, `assets/drums` and `assets/turnip` hold the comics that open the game, lead to the
   burning town, follow Cinderbone's fall, bring the lord, bring Edric, tell of the stolen gold, open the second act and bring Tobin. Each has a `cutscene.json` with its `panels`, and `text` pictures for any balloons.
 - `scripts/town_layout.gd`: the town's size, buildings, decorations, their prices and the road price. Each building's `work` is how
@@ -236,7 +252,7 @@ and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn 
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, traps, rooms, rooms_used, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, lower_fights, raid, raid_fights, act2, turnip, goblin_fights
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, traps, rooms, rooms_used, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, lower_fights, raid, raid_fights, act2, turnip, goblin_levels, goblin_fights
 ```
 
 On rare occasions a playthrough dies with "crashed with signal 11" in a thread that isn't the main one. That is the engine's sound
