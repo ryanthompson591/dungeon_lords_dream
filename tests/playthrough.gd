@@ -1995,10 +1995,11 @@ func _try_moves(level: Node, boss: Boss) -> void:
 	await _seconds(1.5)
 	if boss is GoblinLord:
 		_square_up(level, boss, 5.0)
+		var hungry: int = boss.health
 		boss._begin("feast")
 		boss._wait = 99.0
 		await _seconds(1.5)
-		_expect(boss.health > boss.full_health * 0.6, "he heals while he eats")
+		_expect(boss.health > hungry, "he heals while he eats")
 		boss.take_hit(hero.position, roundi(boss.full_health * 0.06), 1.0)
 		_expect(boss.state == Monster.State.RECOVER and boss._timer > 2.0, "and chokes when he is hit hard")
 	elif boss is CavernTroll:
