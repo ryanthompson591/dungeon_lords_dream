@@ -252,10 +252,10 @@ func _check_people() -> void:
 	var old := TownLayout.from_data({"roads": [[8, 4]], "buildings": {"blacksmith": [9, 4]}})
 	check(old.people_with("smith").size() == 1, "an older town gets its people on loading")
 	Game._reset()
-	var night := Game.nightly_reverie()
+	var gives := Game.sacrifice_reverie("potion")
 	Game.town.people = [{"id": 1, "job": "adventurer"}]
 	Game.town.learned = {"shrine": true, "militia": true, "brewing": true}
-	check(Game.nightly_reverie() == night + 11 and Game.max_hitpoints() == 120 and Potions.strength("potion") == 65, "adventurers and tech help the hero")
+	check(Game.sacrifice_reverie("potion") == gives + 2 and Game.max_hitpoints() == 120 and Potions.strength("potion") == 65, "adventurers and tech help the hero")
 	Game._reset()
 
 
@@ -519,10 +519,9 @@ func _check_items() -> void:
 	for i in 100:
 		seen[Items.roll(Game.offered, 50, rng)] = true
 	check(seen.keys() == ["potion"], "a dungeon that knows nothing only has potions, and a full bar always brings one")
-	var gear := Stash.new(9)
-	gear.add("sword")
-	gear.add("leather")
-	Game.sacrifice(gear)
+	var had := Game.reverie
+	check(Game.sacrifice("sword") == 3 and Game.sacrifice("leather") == 4 and Game.reverie == had + 7, "sacrifices give Reverie")
+	check((Items.ALL.keys() + Potions.ALL.keys()).all(func(id): return Items.SACRIFICES.get(id, 0) > 0), "whatever they are")
 	check(Game.offered == {"sword": 1, "leather": 1}, "it learns gear from the altar")
 	for i in 400:
 		seen[Items.roll(Game.offered, 50, rng)] = true
@@ -546,12 +545,9 @@ func _check_items() -> void:
 	Game.worn.weapon = Stash.stack("mage_staff", 1)
 	check(Game.max_mana() == mana + 20, "a mage's staff gives mana")
 	Game.worn.weapon = Stash.stack(Items.STARTING_WEAPON, 1)
-	var altar := Stash.new(9)
 	Game.gain_item("crown")
-	altar.add("crown")
-	Game.pack.remove("crown")
-	Game.sacrifice(altar)
-	check(altar.is_empty() and Game.offered.crown == 1 and Game.found_this_run.is_empty(), "a sacrifice is taken")
+	Game.sacrifice("crown")
+	check(Game.offered.crown == 1 and Game.found_this_run.is_empty(), "a sacrifice is taken")
 	seen = {}
 	for i in 400:
 		seen[Items.roll(Game.offered, 50, rng)] = true
@@ -657,9 +653,7 @@ func _check_saving() -> void:
 	Game.reverie = 11
 	check(Game.gain_xp(39) == 0 and Game.gain_xp(1) == 1 and Game.max_hitpoints() == 110 and Game.weapon_damage() == 11, "40 experience makes level 2")
 	check(Game.gain_xp(65) == 1 and Game.level == 3 and Game.xp == 5, "leftover experience carries over")
-	check(Game.nightly_reverie() == 31, "nightly Reverie grows with levels")
 	Game.bosses_beaten = ["captain"]
-	check(Game.nightly_reverie() == 37, "and with each kind of boss beaten")
 	Game.level = 1
 	Game.town.buildings["house"] = TownLayout.CAMPFIRE + Vector2i(1, 0)
 	check(Game.max_hitpoints() == 100, "a house with no road gives nothing")

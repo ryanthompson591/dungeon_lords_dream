@@ -75,7 +75,7 @@ func _ready() -> void:
 	add_child(_chest_panel)
 	add_child(_altar_panel)
 	_chest_panel.closed.connect(_show_hero)
-	_altar_panel.closed.connect(_show_hero)
+	_altar_panel.closed.connect(_on_altar_left)
 	_altar_panel.sacrificed.connect(_on_sacrificed)
 	_place_altar()
 	_add_exit_glow()
@@ -331,8 +331,16 @@ func _at_altar() -> bool:
 
 func _on_sacrificed() -> void:
 	Sfx.play_at("slam", _altar)
-	Fx.burst(self, _altar + Vector3.UP * 1.3, Color("b070ff"), 60, 9.0, 0.25)
-	_camera.shake(0.4)
+	_show_money()
+
+
+## The altar flares once for all he gave it, when he can see it again.
+func _on_altar_left() -> void:
+	_show_hero()
+	if _altar_panel.gained > 0:
+		Fx.burst(self, _altar + Vector3.UP * 1.3, Color("b070ff"), 60, 9.0, 0.25)
+		Fx.float_text(self, _altar + Vector3.UP * 2.0, "+%d %s" % [_altar_panel.gained, Game.REVERIE], Ui.REVERIE)
+		_camera.shake(0.4)
 
 
 func _at_exit() -> bool:
@@ -541,7 +549,6 @@ func _on_boss_beaten(boss: Boss) -> void:
 	var words := "The %s falls!" % DungeonLayout.MONSTERS[boss.kind].name
 	if not boss.kind in Game.bosses_beaten:
 		Game.bosses_beaten.append(boss.kind)
-		words += "\nEvery night now brings %d more %s." % [Game.NIGHTLY_PER_BOSS, Game.REVERIE]
 	if layout == Game.layout:
 		words += "\n" + Game.learn_iron()
 	_hud.say(words.strip_edges(), 6.0)

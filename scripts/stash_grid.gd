@@ -8,6 +8,7 @@ signal looked_at(slot: ItemSlot)
 
 var stash: Stash
 var tag := Callable() # Given a stack, returns a price to write on it, as [words, colour].
+var one_click := false # A click sends one, as at the altar.
 var slots: Array[ItemSlot] = []
 
 

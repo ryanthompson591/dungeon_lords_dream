@@ -110,7 +110,7 @@ func refresh() -> void:
 	lines.append("Day %d" % Game.day)
 	lines.append("Money: %s" % Money.short(Game.money))
 	lines.append("%s: %d" % [Game.REVERIE, Game.reverie])
-	lines.append("%s a night: %d" % [Game.REVERIE, Game.nightly_reverie()])
+	lines.append("%s a night: %d" % [Game.REVERIE, Game.NIGHTLY_REVERIE])
 	lines.append("Monsters slain: %d" % Game.slain)
 	lines.append("Bosses beaten: %d of 3" % Game.bosses_beaten.size())
 	lines.append("Deaths: %d" % Game.deaths)

@@ -64,6 +64,16 @@ const MADE := {
 	"greataxe": {"ore": 12, "cost": 1600, "level": 3},
 }
 
+## The Reverie one brings when it is sacrificed on the altar.
+const SACRIFICES := {
+	"dagger": 2, "copper_sword": 3, "sword": 3, "axe": 3, "mage_staff": 5, "greatsword": 7, "greataxe": 12,
+	"round_shield": 3, "knight_shield": 7, "spiked_shield": 12,
+	"leather": 4, "copper_plate": 4, "chain": 8, "plate": 13, "iron_armor": 11,
+	"lucky_coin": 4, "swift_boots": 4, "vigor_ring": 7, "dream_shard": 10,
+	"iron": 3, "goblet": 2, "pelt": 2, "candlestick": 3, "tome": 5, "necklace": 6, "idol": 8, "ruby": 11, "crown": 15,
+	"potion": 5, "mana_potion": 7, "major_potion": 9,
+}
+
 const MOST_IN_SLOT := 10 # Of treasures and potions. Gear takes a slot each.
 
 ## The loot bar counts the danger slain since a chest was last opened. It has a mark where each better tier can appear,

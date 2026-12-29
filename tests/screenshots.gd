@@ -300,9 +300,7 @@ func _run(out: String, screen: String) -> void:
 			await _stand(Vector3(-1.5, 0, -1.5))
 			await _seconds(0.5)
 			s._altar_panel.open()
-			Game.pack.send(Game.pack.find("ruby"), s._altar_panel.other.stash, 1)
-			s._altar_panel.refresh()
-			s._altar_panel.other.slots[0].grab_focus()
+			s._altar_panel._sacrifice(Game.pack.find("ruby"), 1)
 		"drops":
 			await _stand(s.chests[0].node.position + Vector3(0.8, 0, 0.8))
 			Game.worn.weapon = Stash.stack("copper_sword", 1)
