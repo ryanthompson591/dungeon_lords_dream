@@ -1193,7 +1193,7 @@ func _allies() -> void:
 	await _tap(KEY_C)
 	Game.sheet._show_person("maelis")
 	await _frames(2)
-	await _drag(_slot(Game.sheet._gear_view.pack.grid, Game.pack.find("vigor_ring")), _slot(Game.sheet._gear_view.worn, 2), 4)
+	await _drag(_slot(Game.sheet._gear_view.pack.grid, Game.pack.find("vigor_ring")), _slot(Game.sheet._gear_view.worn, Allies.SLOTS.find("charm")), 4)
 	await _tap(KEY_C)
 	_expect(mage.max_hitpoints == tough + 25 and mage.hitpoints == tough + 25 and not get_tree().paused, "he can hand over a ring in the dungeon")
 	hero.hitpoints -= 20
@@ -3021,6 +3021,8 @@ func _bosses() -> void:
 			Game._reset()
 			Game.level = fight[2]
 			Game.gain_item(fight[1])
+			Game.met_edric = true # If both fall at once, he should still wake in town.
+			Game.town.goblins_came = true
 			for y in range(2, 17):
 				for x in (range(12, 19) if y < 10 else [15]):
 					Game.layout.dig(_at(x, y))

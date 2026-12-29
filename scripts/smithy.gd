@@ -8,7 +8,7 @@ const ARMOR := "Shields and armor"
 const BUY := "Buy weapons"
 const FORGE := "Forge iron"
 const TABS := {WEAPONS: "TabWeapons", ARMOR: "TabArmor", BUY: "TabBuy", FORGE: "TabForge"}
-const TITLES := {"weapon": "Weapons", "shield": "Shields", "armor": "Armor"}
+const TITLES := {"weapon": "Weapons", "shield": "Shields", "armor": "Armor", "helmet": "Helmets", "gloves": "Gloves", "boots": "Boots"}
 
 var _tab := WEAPONS
 var _tabs := {}
@@ -95,7 +95,7 @@ func refresh(keep := "") -> void:
 		WEAPONS:
 			_show_owned(["weapon"])
 		ARMOR:
-			_show_owned(["shield", "armor"])
+			_show_owned(["shield", "armor", "helmet", "gloves", "boots"])
 		BUY:
 			_show_for_sale()
 		FORGE:
@@ -109,6 +109,8 @@ func _show_owned(kinds: Array) -> void:
 	var seen := {}
 	for slot: String in kinds:
 		var owned := gear.filter(func(it: Dictionary): return Items.ALL[it.id].slot == slot)
+		if owned.is_empty() and slot in ["helmet", "gloves", "boots"]:
+			continue
 		if owned.is_empty():
 			_heading("No %s yet" % TITLES[slot].to_lower())
 		elif kinds.size() > 1:
@@ -140,7 +142,7 @@ func _row(it: Dictionary, called: String) -> Control:
 	var slot: String = Items.ALL[it.id].slot
 	var row := _pictured(it.id, "%s%s\n%s" % [Items.name_of(it), _whose(it, slot), Items.describe(it.id, it.plus)])
 	var adds: float = Items.UPGRADES[slot].adds
-	var gain: String = {"weapon": "+%d damage" % adds if Items.is_for_hero(it.id) else "+%d%% harder" % roundi(Items.UPGRADES.weapon.aid * 100), "shield": "+%d block" % adds, "armor": "+%d%% protection" % roundi(adds * 100)}[slot]
+	var gain: String = {"weapon": "+%d damage" % adds if Items.is_for_hero(it.id) else "+%d%% harder" % roundi(Items.UPGRADES.weapon.aid * 100), "shield": "+%d block" % adds, }.get(slot, "+%d%% protection" % roundi(adds * 100))
 	var smith := Game.town.best_level("blacksmith")
 	var done := "Needs a level %d\nblacksmith" % (smith + 1) if smith < TownLayout.most_levels("blacksmith") else "Fully upgraded"
 	var up := _button("upgrade_" + called, done if it.plus >= most else "Upgrade: %s\n%s" % [gain, _price(Game.upgrade_cost(it), Game.upgrade_ore(it))], _upgrade.bind(it, called), 250)
@@ -153,7 +155,7 @@ func _row(it: Dictionary, called: String) -> Control:
 
 
 func _whose(it: Dictionary, slot: String) -> String:
-	if is_same(Game.worn[slot], it):
+	if Game.worn.values().any(is_same.bind(it)):
 		return "  (wearing)"
 	for id: String in Game.allies:
 		if is_same(Allies.worn(id, slot), it):

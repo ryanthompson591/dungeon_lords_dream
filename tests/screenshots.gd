@@ -5,7 +5,7 @@ extends Node
 ## raid_whirl, raid_dizzy, raid_leap, raid_cuts: the raid captain's moves.
 ## room_treasury, room_garden, room_brewery, room_prison, dream_rooms, found_garden, found_treasury, found_prison and found_brewery show the special rooms.
 ## goblin_hall, goblin_yard, goblin_boss, turnip, farm, mill, farm_outside, all_buildings (the panel with every one unlocked).
-## drops, found, looting, altar, pack, iron_armor (worn), shop and vault show things being moved, and altar_room where the altar stands
+## drops, found, looting, altar, pack, iron_armor (worn), all_gear (a helmet and all the rest, worn), shop and vault show things being moved, and altar_room where the altar stands
 
 const LOWER := {"stairs": "crawl", "stairs_close": "crawl", "lower": "crawl", "lower_fight": "crawl", "dream_stairs": "dream", "dream_lower": "dream", "dream_lower_monsters": "dream"}
 
@@ -92,8 +92,12 @@ func _run(out: String, screen: String) -> void:
 		Game.town.settle(99)
 		if screen.begins_with("path"):
 			Game.level = 5
-	if screen == "iron_armor":
+	if screen in ["iron_armor", "all_gear"]:
 		Game.gain_item("iron_armor")
+		if screen == "all_gear":
+			Game.level = 12
+			for id: String in ["knight_helm", "iron_gauntlets", "iron_boots", "stone_talisman", "moon_pendant"]:
+				Game.gain_item(id)
 		screen = "sheet"
 	if screen in ["looting", "altar", "pack", "shop", "vault", "sheet"]:
 		for it: Array in [["goblet", 3], ["pelt", 2], ["ruby", 1], ["dream_shard", 1], ["axe", 1], ["tome", 1]]:

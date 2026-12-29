@@ -24,7 +24,7 @@ const HITPOINTS_PER_LEVEL := 3
 const FASTER_PER_LEVEL := 0.006
 
 ## What they can be handed from the hero's pack. What each does for them is in items.gd: "aid" is what a weapon adds to power.
-const SLOTS: Array[String] = ["weapon", "armor", "charm"]
+const SLOTS: Array[String] = ["weapon", "helmet", "armor", "gloves", "boots", "charm"]
 ## Gear of each quality, for allies from saves in which it was bought, and for story_starts.gd.
 const TIERS := {
 	"staff": ["", "mage_staff", "ember_staff", "star_staff"],
@@ -151,7 +151,10 @@ static func joining_level(hero_level: int) -> int:
 
 ## What Game.allies holds for someone of this level with nothing but their own old things.
 static func fresh(at_level: int) -> Dictionary:
-	return {"level": at_level, "xp": 0, "worn": {"weapon": {}, "armor": {}, "charm": {}}}
+	var worn_now := {}
+	for slot in SLOTS:
+		worn_now[slot] = {}
+	return {"level": at_level, "xp": 0, "worn": worn_now}
 
 
 static func level(id: String) -> int:
@@ -170,21 +173,24 @@ static func gain_xp(id: String, amount: int) -> int:
 
 
 static func hitpoints(id: String) -> int:
-	var total: int = calling(id).hitpoints + HITPOINTS_PER_LEVEL * (level(id) - 1) + int(item(id, "charm").get("hitpoints", 0))
+	var total: int = calling(id).hitpoints + HITPOINTS_PER_LEVEL * (level(id) - 1) + int(bonus(id, "hitpoints"))
 	return roundi(total * (1.0 + Rooms.ALE_HITPOINTS)) if Game.today.brew == Rooms.ALE else total
 
 
 static func power(id: String) -> float:
 	var aid := 0.0 if item(id, "weapon").is_empty() else Items.aid(item(id, "weapon").id, worn(id, "weapon").plus)
-	return calling(id).power * (1.0 + calling(id).grows * (level(id) - 1)) * (1.0 + aid)
+	return calling(id).power * (1.0 + calling(id).grows * (level(id) - 1)) * (1.0 + aid) * (1.0 + bonus(id, "damage_bonus"))
 
 
 static func every(id: String) -> float:
-	return calling(id).every / (1.0 + (Rooms.MEAD_HASTE if Game.today.brew == Rooms.MEAD else 0.0) + FASTER_PER_LEVEL * (level(id) - 1) + item(id, "charm").get("speed_bonus", 0.0))
+	return calling(id).every / (1.0 + (Rooms.MEAD_HASTE if Game.today.brew == Rooms.MEAD else 0.0) + FASTER_PER_LEVEL * (level(id) - 1) + bonus(id, "speed_bonus") + bonus(id, "swing_bonus"))
 
 
 static func protection(id: String) -> float:
-	return 0.0 if item(id, "armor").is_empty() else item(id, "armor").protection + Items.UPGRADES.armor.adds * worn(id, "armor").plus
+	var upgrades := 0.0
+	for slot: String in ["armor", "helmet", "gloves", "boots"]:
+		upgrades += Items.UPGRADES[slot].adds * worn(id, slot).get("plus", 0)
+	return minf(bonus(id, "protection") + upgrades, Game.MOST_PROTECTION)
 
 
 ## What someone can do now, in a line for each number.
@@ -207,6 +213,11 @@ static func worn(id: String, slot: String) -> Dictionary:
 static func item(id: String, slot: String) -> Dictionary:
 	var it := worn(id, slot)
 	return {} if it.is_empty() else Items.ALL[it.id].merged({"id": it.id})
+
+
+## What everything they wear adds up to, such as "hitpoints".
+static func bonus(id: String, what: String) -> float:
+	return SLOTS.reduce(func(sum: float, slot: String): return sum + item(id, slot).get(what, 0.0), 0.0)
 
 
 ## Why someone can't use a piece of gear, or "".
@@ -249,7 +260,7 @@ static func from_data(data: Dictionary, hero_level: int) -> Dictionary:
 		for slot in SLOTS:
 			var it: Dictionary = them.worn.get(slot, {})
 			if not it.is_empty() and Items.exists(it.id):
-				out[id].worn[slot] = Stash.stack(it.id, 1, int(it.plus))
+				out[id].worn[Items.ALL[it.id].slot] = Stash.stack(it.id, 1, int(it.plus)) # Swift boots were once a charm.
 	return out
 
 

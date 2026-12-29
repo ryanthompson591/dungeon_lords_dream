@@ -19,8 +19,9 @@ const INTEREST_PERCENT := 2 # What the bank adds each night to what he keeps the
 const MOST_INTEREST := 5 * Money.SILVER # up to this much.
 const SHRINE_REVERIE := 2 # More for each thing sacrificed.
 const SAVE_VERSION := 6
+const MOST_PROTECTION := 0.75 # Of damage, however much armor someone wears.
 const PACK_SLOTS := 27
-const PACK_WEIGHT := 40 # The most he can carry, besides what he wears.
+const PACK_WEIGHT := 50 # The most he can carry, besides what he wears.
 const PACK_WEIGHT_PER_LEVEL := 1
 const TREASURY_SLOTS := 36
 const SOUTH_PATH_LEVEL := 5 # The path to the burning town opens at this level, once he has a house.
@@ -41,7 +42,7 @@ var layout: DungeonLayout: # The first level of it.
 	get: return dungeon.levels[0]
 	set(first): dungeon.levels[0] = first
 var town := TownLayout.new()
-var worn := {} # Slot of Items.SLOTS -> the stack he wears there, as in a Stash, or {}. It weighs nothing on him.
+var worn := {} # Place of Items.PLACES -> the stack he wears there, as in a Stash, or {}. It weighs nothing on him.
 var pack := Stash.new(PACK_SLOTS)
 var treasury := Stash.new(TREASURY_SLOTS)
 var shelves := Stash.new(GeneralStore.SHELVES, true) # What the store has for sale.
@@ -134,12 +135,17 @@ func _ready() -> void:
 
 # --- The hero ----------------------------------------------------------------
 
-func item(slot: String) -> Dictionary:
-	return {} if worn[slot].is_empty() else Items.ALL[worn[slot].id]
+func item(place: String) -> Dictionary:
+	return {} if worn[place].is_empty() else Items.ALL[worn[place].id]
+
+
+## What everything he wears adds up to, such as "hitpoints" or "speed_bonus".
+func bonus(what: String) -> float:
+	return worn.keys().reduce(func(sum: float, place: String): return sum + item(place).get(what, 0.0), 0.0)
 
 
 func max_hitpoints() -> int:
-	var total := HITPOINTS + HITPOINTS_PER_LEVEL * (level - 1) + int(item("charm").get("hitpoints", 0))
+	var total := HITPOINTS + HITPOINTS_PER_LEVEL * (level - 1) + int(bonus("hitpoints"))
 	total += (int(TownLayout.at_level("house", town.level_of("house"), "hitpoints")) if town.is_working("house") else 0) + (int(TownLayout.BUILDINGS.farm.hitpoints) if town.is_working("farm") else 0) + (MILITIA_HITPOINTS if town.knows("militia") else 0)
 	return roundi(total * (1.0 + Rooms.ALE_HITPOINTS)) if today.brew == Rooms.ALE else total
 
@@ -166,7 +172,7 @@ func learn_from_trap(kind: String) -> bool:
 
 
 func max_mana() -> int:
-	var total := Skills.MANA + Skills.MANA_PER_LEVEL * (level - 1) + int(item("weapon").get("mana", 0))
+	var total := Skills.MANA + Skills.MANA_PER_LEVEL * (level - 1) + int(bonus("mana"))
 	return roundi(total * (1.0 + Rooms.MEAD_MANA)) if today.brew == Rooms.MEAD else total
 
 
@@ -230,7 +236,7 @@ func buy_potion(id: String) -> bool:
 
 
 func weapon_damage() -> int:
-	return item("weapon").damage + int(_upgrade_bonus("weapon")) + DAMAGE_PER_LEVEL * (level - 1)
+	return roundi((item("weapon").damage + int(_upgrade_bonus("weapon")) + DAMAGE_PER_LEVEL * (level - 1)) * (1.0 + bonus("damage_bonus")))
 
 
 ## Hits the shield soaks up per day. Two-handed weapons leave no hand for it.
@@ -238,9 +244,13 @@ func guard() -> int:
 	return 0 if item("weapon").get("two_handed", false) or item("shield").is_empty() else item("shield").guard + int(_upgrade_bonus("shield"))
 
 
-## The share of damage the hero's armor stops.
+## The share of damage stopped by all he wears.
 func protection() -> float:
-	return 0.0 if item("armor").is_empty() else item("armor").protection + _upgrade_bonus("armor")
+	var upgrades := 0.0
+	for place: String in ["armor", "helmet", "gloves", "boots"]:
+		if not worn[place].is_empty():
+			upgrades += _upgrade_bonus(place)
+	return minf(bonus("protection") + upgrades, MOST_PROTECTION)
 
 
 func _upgrade_bonus(slot: String) -> float:
@@ -389,7 +399,7 @@ func owns(id: String) -> bool:
 	return pack.count(id) > 0 or worn.values().any(func(it: Dictionary): return it.get("id", "") == id)
 
 
-## Every weapon, shield, suit of armor and charm he has with him, worn ones first.
+## Everything he has with him that can be worn, worn ones first.
 func gear() -> Array:
 	return _only_gear(worn.values() + pack.slots)
 
@@ -408,22 +418,42 @@ func _only_gear(stacks: Array) -> Array:
 	return stacks.filter(func(it: Dictionary): return not it.is_empty() and Items.is_gear(it.id))
 
 
-## Slot -> stack for the hero, or for an ally.
+## Place -> stack for the hero, or for an ally.
 func worn_by(who := "") -> Dictionary:
 	return worn if who == "" else allies[who].worn
 
 
+## Whether the hero's level has opened a place yet.
+func is_open(place: String) -> bool:
+	return level >= Items.PLACES[place]
+
+
+## Where someone would put on a piece of gear: a place that is free, or else the first of its kind.
+func place_for(id: String, who := "") -> String:
+	var places := worn_by(who).keys().filter(func(place: String): return Items.kind_of(place) == Items.ALL[id].slot and (who != "" or is_open(place)))
+	for place: String in places:
+		if worn_by(who)[place].is_empty():
+			return place
+	return "" if places.is_empty() else places[0]
+
+
+## A second charm of the same kind would do nothing, so he can't wear one beside the first.
+func _wears_another(id: String, place: String) -> bool:
+	return Items.ALL[id].slot == "charm" and worn.keys().any(func(other: String): return other != place and worn[other].get("id", "") == id)
+
+
 ## What a charm does for everyone, when the hero or anyone with him wears one. A second of the same adds nothing.
 func charm_bonus(what: String) -> float:
-	var best: float = item("charm").get(what, 0.0)
+	var best := bonus(what)
 	for id: String in company:
 		if not Allies.is_down(id):
-			best = maxf(best, Allies.item(id, "charm").get(what, 0.0))
+			best = maxf(best, Allies.bonus(id, what))
 	return best
 
 
-## Puts what is in a slot of the pack on the hero, or on an ally. What they had on goes there instead. Returns why not, or "".
-func wear(i: int, who := "") -> String:
+## Puts what is in a slot of the pack on the hero, or on an ally. What they had on goes there instead. It
+## goes where it fits best if no place is named. Returns why not, or "".
+func wear(i: int, who := "", place := "") -> String:
 	var it := pack.slots[i]
 	if it.is_empty():
 		return ""
@@ -433,25 +463,32 @@ func wear(i: int, who := "") -> String:
 	if why != "":
 		return why
 	var has := worn_by(who)
-	var slot: String = Items.ALL[it.id].slot
-	if not pack.can_swap(has[slot], it):
-		return "The %s is too heavy to carry with the rest." % Items.info(has[slot].id).name.to_lower()
-	pack.slots[i] = has[slot]
-	has[slot] = it
+	if place == "":
+		place = place_for(it.id, who)
+	if Items.kind_of(place) != Items.ALL[it.id].slot:
+		return "That doesn't go there."
+	if who == "" and not is_open(place):
+		return "That place for a charm opens at level %d." % Items.PLACES[place]
+	if who == "" and _wears_another(it.id, place):
+		return "He wears one of those already, and a second would do nothing."
+	if not pack.can_swap(has[place], it):
+		return "The %s is too heavy to carry with the rest." % Items.info(has[place].id).name.to_lower()
+	pack.slots[i] = has[place]
+	has[place] = it
 	_gear_changed()
 	return ""
 
 
 ## Puts what the hero or an ally wears into a slot of the pack, or wherever there is room. Returns why not, or "".
-func take_off(slot: String, i := -1, who := "") -> String:
+func take_off(place: String, i := -1, who := "") -> String:
 	var has := worn_by(who)
-	var it: Dictionary = has[slot]
+	var it: Dictionary = has[place]
 	if it.is_empty():
 		return ""
 	if i >= 0 and not pack.slots[i].is_empty():
 		var other := pack.slots[i]
-		return wear(i, who) if Items.is_gear(other.id) and Items.ALL[other.id].slot == slot else "Something is already there."
-	if slot == "weapon" and who == "":
+		return wear(i, who, place) if Items.is_gear(other.id) and Items.ALL[other.id].slot == Items.kind_of(place) else "Something is already there."
+	if place == "weapon" and who == "":
 		return "He won't go bare-handed. Drag another weapon here instead."
 	if pack.can_bear(it.id) == 0:
 		return "That is too heavy to carry with the rest."
@@ -459,7 +496,7 @@ func take_off(slot: String, i := -1, who := "") -> String:
 		pack.slots[i] = it
 	elif pack.add(it.id, 1, it.plus) == 0:
 		return "His pack is full."
-	has[slot] = {}
+	has[place] = {}
 	_gear_changed()
 	return ""
 
@@ -479,12 +516,12 @@ func _gear_changed() -> void:
 ## Gives him an item found on this trip. Gear goes straight on if he has nothing there, or only the first dagger.
 ## False if he can't carry it.
 func gain_item(id: String, plus := 0) -> bool:
-	var slot: String = Items.ALL[id].slot if Items.is_for_hero(id) else ""
-	if slot != "" and (worn[slot].is_empty() or worn[slot].id == Items.STARTING_WEAPON) and pack.can_swap(worn[slot], {}):
-		var old: Dictionary = worn[slot]
-		worn[slot] = Stash.stack(id, 1, plus)
+	var place := place_for(id) if Items.is_for_hero(id) else ""
+	if place != "" and (worn[place].is_empty() or worn[place].id == Items.STARTING_WEAPON) and not _wears_another(id, place) and pack.can_swap(worn[place], {}):
+		var old: Dictionary = worn[place]
+		worn[place] = Stash.stack(id, 1, plus)
 		if not old.is_empty() and pack.add(old.id, 1, old.plus) == 0:
-			worn[slot] = old
+			worn[place] = old
 			return false
 	elif pack.add(id, 1, plus) == 0:
 		return false
@@ -665,7 +702,10 @@ func _reset() -> void:
 	xp = 0
 	dungeon = Dungeon.new()
 	town = TownLayout.new()
-	worn = {"weapon": Stash.stack(Items.STARTING_WEAPON), "shield": {}, "armor": {}, "charm": {}}
+	worn = {}
+	for place: String in Items.PLACES:
+		worn[place] = {}
+	worn.weapon = Stash.stack(Items.STARTING_WEAPON)
 	pack.clear()
 	treasury.clear()
 	shelves.clear()
@@ -1221,10 +1261,11 @@ func load_game(path := save_path) -> bool:
 
 
 func _load_items(data: Dictionary) -> void:
-	for slot: String in worn:
-		var it: Dictionary = data.worn.get(slot, {})
+	for place: String in worn:
+		var it: Dictionary = data.worn.get(place, {})
 		if not it.is_empty() and Items.exists(it.id):
-			worn[slot] = Stash.stack(it.id, 1, int(it.plus))
+			# Swift boots were once a charm.
+			worn[place if Items.kind_of(place) == Items.ALL[it.id].slot else Items.ALL[it.id].slot] = Stash.stack(it.id, 1, int(it.plus))
 	pack.fill(data.pack)
 	treasury.fill(data.treasury)
 	shelves.fill(data.shelves)
@@ -1253,7 +1294,7 @@ func _pack_old_gear(data: Dictionary) -> void:
 	for id: String in data.gear:
 		var it := Stash.stack(id, 1, int(data.sharpened.get(id, 0)))
 		var slot: String = Items.ALL[id].slot
-		if data.equipped.get(slot, "") == id:
+		if data.equipped.values().has(id):
 			worn[slot] = it
 		else:
 			pack.slots[pack.slots.find({})] = it # However heavy it all is.
