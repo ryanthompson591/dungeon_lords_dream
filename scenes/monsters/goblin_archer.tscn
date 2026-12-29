@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/monster.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/characters/monster_goblin_archer.glb" id="2"]
+
+[sub_resource type="CapsuleShape3D" id="shape"]
+radius = 0.45
+height = 1.8
+
+[node name="GoblinArcher" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 7
+script = ExtResource("1")
+kind = "goblin_archer"
+weapon = "bow"
+alive = true
+health = 220
+damage = 50
+notice_tiles = 5
+speed = 4.2
+windup_time = 0.65
+recover_time = 1.1
+shoot_anim = "2H_Ranged_Shoot"
+bolt_range = 13.0
+bolt_speed = 15.0
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("shape")
+
+[node name="Model" parent="." instance=ExtResource("2")]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 0, 0, 0)

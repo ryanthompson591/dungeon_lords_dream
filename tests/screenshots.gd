@@ -4,6 +4,9 @@ extends Node
 ## and the inside of each building: blacksmith, forge, making, tavern, talk, keeper, house, inn, church, guild, roster, bank, savings, cottage. allies and burning_allies show them in a fight, ally_sheet what one wears.
 ## drops, found, looting, altar, pack, iron_armor (worn), shop and vault show things being moved, and altar_room where the altar stands
 
+const LOWER := {"stairs": "crawl", "stairs_close": "crawl", "lower": "crawl", "lower_fight": "crawl", "dream_stairs": "dream", "dream_lower": "dream", "dream_lower_monsters": "dream"}
+
+
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	_detach.call_deferred()
@@ -30,6 +33,8 @@ func _run(out: String, screen: String) -> void:
 		Game.layout.things.erase(Vector2i(17, 5) + off)
 		Game.layout.things.erase(Vector2i(15, 4) + off)
 		Game.layout.place("captain" if screen == "drops" else screen, Vector2i(15, 5) + off)
+	if screen in LOWER:
+		_dig_lower(off)
 	Game.level = 2
 	Game.xp = 25
 	Game.money = 13460
@@ -97,6 +102,10 @@ func _run(out: String, screen: String) -> void:
 		Game.inside = {"laura": "house", "laura_up": "house", "laura_close": "house", "forge": "blacksmith", "making": "blacksmith", "talk": "tavern", "keeper": "tavern", "roster": "guild", "shop": "store", "vault": "treasury", "savings": "bank"}.get(screen, screen)
 		screen = {"forge": "forge", "making": "making", "talk": "talk", "keeper": "keeper", "laura_close": "laura_close", "roster": "roster", "shop": "shop", "vault": "vault", "savings": "savings"}.get(screen, "interior")
 	var scene: String = {"mines": "iron_mines", "mines_boss": "iron_mines", "hoard": "bone_hoard", "hoard_boss": "bone_hoard", "valley": "town", "making": "interior", "sites": "town", "raising": "town", "keeper": "interior", "load": "title", "save": "town", "pause": "town", "start": "town", "dream_monsters": "dream", "dream_bosses": "dream", "news": "dream", "news_later": "dream", "morning": "town", "dream_bosses_open": "dream", "dream_special": "dream", "savings": "interior", "shop": "interior", "vault": "interior", "looting": "crawl", "found": "crawl", "drops": "crawl", "altar": "crawl", "altar_room": "crawl", "pack": "crawl", "roster": "interior", "ally_sheet": "crawl", "allies": "crawl", "burning_allies": "burning_town", "burning": "burning_town", "burning_alley": "burning_town", "burning_square": "burning_town", "burning_boss": "burning_town", "burning_won": "burning_town", "forge": "interior", "laura_close": "interior", "talk": "interior", "fight": "crawl", "warriors": "crawl", "mages": "crawl", "chest": "crawl", "cleared": "crawl", "tunnel": "crawl", "sheet": "crawl", "skills": "crawl", "block": "crawl", "whirl": "crawl", "bolt": "crawl", "frost": "crawl", "star": "crawl", "door": "crawl", "door_open": "crawl", "zoo": "crawl", "captain": "crawl", "archmage": "crawl", "king": "crawl", "path_start": "town", "path": "town", "path_end": "town", "build": "town", "camp": "town", "map": "town", "bridge": "town", "cave": "town", "hill": "town", "residents": "town", "learning": "town", "unlock": "town", "panel": "town", "decor": "town", "decorating": "town"}.get(screen, screen)
+	scene = LOWER.get(screen, scene)
+	if screen.begins_with("lower"):
+		Game.dungeon_level = 2
+		Game.came_by = Vector2i(11, 11) + off
 	if scene == "dream" and not screen.begins_with("news"):
 		Game.announced = Game.known_to_dungeon()
 	if screen == "news":
@@ -340,6 +349,30 @@ func _run(out: String, screen: String) -> void:
 		"skills":
 			Game.sheet.open("Skills")
 			await _seconds(0.5)
+		"stairs":
+			await _stand(DungeonView.tile_center(Vector2i(12, 11) + off) + Vector3(-1.5, 0, 0.9))
+			await _seconds(0.5)
+		"lower":
+			await _seconds(0.8)
+		"stairs_close":
+			await _stand(DungeonView.tile_center(Vector2i(12, 11) + off) + Vector3(-1.5, 0, 0.9))
+			s._camera.offset *= 0.45
+			s._camera.snap()
+			await _seconds(0.3)
+		"lower_fight":
+			s.hero.max_hitpoints = 9999
+			s.hero.hitpoints = 9999
+			await _stand(DungeonView.tile_center(Vector2i(11, 17) + off))
+			await _seconds(2.4)
+		"dream_stairs":
+			s._zoom_by(0.7)
+			s.choose_tool("stairs_down")
+			await _seconds(0.5)
+		"dream_lower", "dream_lower_monsters":
+			s.show_level(2)
+			s._zoom_by(0.8)
+			s.choose_tool("goblin" if screen.ends_with("monsters") else "stairs_up")
+			await _seconds(0.5)
 		"block", "whirl", "bolt", "frost", "star":
 			s.hero.max_hitpoints = 9999
 			s.hero.hitpoints = 9999
@@ -460,6 +493,21 @@ func _run(out: String, screen: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, OS.get_cmdline_user_args()[1]])
 	get_tree().quit()
+
+
+## Stairs beside the first tunnel, and a cave with every monster of the second level below them.
+func _dig_lower(off: Vector2i) -> void:
+	Game.unlock(Valley.SECOND_LEVEL)
+	Game.layout.things.erase(Vector2i(11, 11) + off)
+	Game.dungeon.place(1, DungeonLayout.STAIRS_DOWN, Vector2i(11, 11) + off)
+	var low := Game.dungeon.level(2)
+	for area: Rect2i in [Rect2i(11, 11, 1, 4), Rect2i(8, 15, 7, 3), Rect2i(12, 12, 9, 1), Rect2i(20, 8, 1, 4), Rect2i(18, 5, 5, 3)]:
+		for tile in StoryStarts.tiles(area):
+			if not low.is_floor(tile + off):
+				low.dig(tile + off)
+	for t: Array in [["goblin", 9, 16], ["orc", 11, 16], ["kobold", 13, 16], ["goblin_archer", 19, 6], ["orc_shaman", 21, 6], ["chest", 20, 5], ["door", 20, 10]]:
+		Game.dungeon.place(2, t[0], Vector2i(t[1], t[2]) + off)
+	Game.dungeon.place(2, DungeonLayout.STAIRS_UP, Vector2i(16, 12) + off)
 
 
 func _stand(at: Vector3) -> void:

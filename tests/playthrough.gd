@@ -28,6 +28,8 @@ extends Node
 ## skills: use every skill and spell with its key, and the skills page
 ## gifted: the same fights with and without using what a hero of that level can do, to see how much it helps
 ## newfoes: the same for the other kinds of monster
+## stairs: build stairs and a second level with the keys, go down and up, fight there, and find everything as he left it
+## lower_fights: fight what lives on the second level with heroes of different levels. A new hero must lose, and a strong one win
 
 const MISSES := 0.25
 ## [monsters, weapon, whether a careful player should usually win]
@@ -68,6 +70,8 @@ func _run(mode: String) -> void:
 		"duels": await _duels(OLD_FOES)
 		"newfoes": await _duels(NEW_FOES)
 		"skills": await _skills()
+		"stairs": await _stairs()
+		"lower_fights": await _lower_fights()
 		"gifted": await _compare_gifted()
 		"people": await _people()
 		"burning": await _burning()
@@ -1705,6 +1709,178 @@ func _edric() -> void:
 
 
 ## Beats the boss of the quest he is on, and waits for the scene that follows.
+func _stairs() -> void:
+	Game._reset()
+	Game.unlock(Valley.SECOND_NIGHT)
+	Game.reverie = 200
+	Game.announced = Game.known_to_dungeon()
+	Game.new_to_dungeon()
+	for y in range(8, 17):
+		Game.layout.dig(_at(15, y))
+	Game.layout.place("chest", _at(15, 8))
+	Game.layout.place("skeleton", _at(15, 9))
+	Game.phase = "dream"
+	Game.save_game()
+	Game.continue_game()
+	await _scene("Dream")
+	var dream = get_tree().current_scene
+	await _tap(KEY_TAB)
+	_expect(dream.level == 1 and not dream._other_level.visible, "there is no second level at first")
+	await _dream_up(KEY_3, KEY_3, _at(15, 13))
+	_expect(Game.layout.things.size() == 2 and "Hollow King" in dream._hint.text, "nor can stairs be built: %s" % dream._hint.text)
+	Game.bosses_beaten = ["king"]
+	_expect(Game.learn_stairs() != "" and Game.learn_stairs() == "", "the Hollow King's fall brings them")
+	await _dream_up(KEY_3, KEY_3, _at(15, 13))
+	_expect(Game.layout.things.get(_at(15, 13), "") == "stairs_down" and Game.reverie == 190 and dream._other_level.visible, "stairs are built with the keys")
+	await _tap(KEY_TAB)
+	_expect(dream.level == 2 and dream.cursor == _at(15, 13), "Tab goes below, to the foot of the stairs")
+	await _dream_up(KEY_4, KEY_1, _at(15, 12))
+	for y in [11, 10, 9, 8]:
+		await _place(KEY_1, _at(15, y))
+	await _dream_up(KEY_1, KEY_2, _at(15, 9))
+	var low := Game.dungeon.level(2)
+	_expect(low.tunnels.size() == 5 and low.things.get(_at(15, 9), "") == "goblin" and Game.layout.things.size() == 3, "and what is dug and placed there is on the second level")
+	var before := Game.reverie
+	dream.show_level(1)
+	dream._move_cursor(_at(15, 13))
+	dream._erase()
+	_expect(low.things.size() == 1 and Game.reverie == before + 10, "erasing the stairs takes both ends")
+	dream.wake()
+	_expect(dream.level == 2 and "red" in dream._hint.text, "he can't wake while the second level is cut off, and is shown it")
+	dream.show_level(1)
+	await _dream_up(KEY_3, KEY_3, _at(15, 13))
+	Game.level = 25
+	Game.gain_item("sword")
+	Game.save_game()
+	Game.continue_game()
+	await _scene("Dream")
+	low = Game.dungeon.level(2)
+	_expect(low.things.size() == 2 and low.tunnels.size() == 5, "both levels are saved")
+	await _tap(KEY_ENTER)
+	await _scene("Town")
+	await _into_cave()
+	var crawl = get_tree().current_scene
+	# Down, with money from above and a wound.
+	crawl.carried = 70
+	crawl.hero.guard_used = 99
+	crawl.hero.take_hit(Vector3.ZERO, 30)
+	var hurt: int = crawl.hero.max_hitpoints - crawl.hero.hitpoints
+	await _seconds(0.8)
+	await _travel(_at(15, 14), false)
+	await _walk(crawl._view.beside_stairs(_at(15, 13)))
+	_expect(crawl._stairs_in_reach() == _at(15, 13), "he can reach the stairs")
+	await _tap(KEY_E)
+	crawl = await _next_level(2)
+	_expect(crawl.carried == 70 and crawl.hero.max_hitpoints - crawl.hero.hitpoints == hurt and crawl._altar == Vector3.INF, "his money and wounds come along")
+	_expect(crawl.layout.is_floor(DungeonView.tile_at(crawl.hero.position)), "he stands on the floor")
+	var foes := get_tree().get_nodes_in_group("enemies")
+	_expect(foes.size() == 1 and foes[0].kind == "goblin" and foes[0].health > 320, "a goblin lives there, stronger for being deep")
+	await _walk(DungeonView.tile_center(_at(15, 12)))
+	await _travel(_at(15, 10), true)
+	_expect(get_tree().get_nodes_in_group("enemies").is_empty() and crawl.chest_coins > 520, "it falls, and pays well")
+	await _seconds(1.0)
+	_expect(not crawl._is_all_cleared() and crawl._cleared > 0.5, "this level is cleared, but not the dungeon")
+	var coins: int = crawl.chest_coins
+	crawl._lay_down("ruby", DungeonView.tile_center(_at(15, 8)))
+	# Up again.
+	await _travel(_at(15, 12), false)
+	await _walk(crawl._view.beside_stairs(_at(15, 13)))
+	await _tap(KEY_E)
+	crawl = await _next_level(1)
+	_expect(crawl.chest_coins == coins and crawl.drops.is_empty(), "what the goblin was worth is in the chest above")
+	_expect(crawl.hero.position.distance_to(DungeonView.tile_center(_at(15, 13))) < 3.0, "and he is at the top of the stairs")
+	await _travel(_at(15, 10), true)
+	await _travel(_at(15, 8), true)
+	await _tap(KEY_E)
+	await _seconds(1.2)
+	_expect(crawl.carried > coins, "he opens it")
+	_expect(crawl._is_all_cleared(), "and now all is cleared")
+	var carried: int = crawl.carried
+	await _tap(KEY_L)
+	await _scene("Town")
+	_expect(Game.money >= carried and Game.dungeon_level == 1, "he leaves with the money")
+	# Back the same day.
+	await _into_cave()
+	crawl = get_tree().current_scene
+	_expect(get_tree().get_nodes_in_group("enemies").is_empty() and crawl.chests[0].open, "the first level is as he left it")
+	await _travel(_at(15, 14), false)
+	await _walk(crawl._view.beside_stairs(_at(15, 13)))
+	await _tap(KEY_E)
+	crawl = await _next_level(2)
+	_expect(get_tree().get_nodes_in_group("enemies").is_empty() and crawl.drops.size() == 1 and crawl.drops[0].id == "ruby", "and so is the second")
+	crawl.hero.guard_used = 99
+	crawl.hero.take_hit(Vector3.ZERO, 99999)
+	await _scene("Town")
+	_expect(Game.hero_died and Game.dungeon_level == 1 and Game.carried == 0, "dying below ends the trip")
+	Game.sleep()
+	await _scene("Dream")
+	_expect(Game.today.slain.is_empty() and Game.today.dropped.is_empty(), "sleep brings everything back")
+
+
+## Waits until he has come to another level of the dungeon.
+func _next_level(number: int) -> Node:
+	for i in 900:
+		var scene := get_tree().current_scene
+		if scene != null and scene.name == "Crawl" and scene.layout.number == number and not Game.is_changing():
+			await _frames(5)
+			return scene
+		await get_tree().process_frame
+	_expect(false, "came to level %d" % number)
+	return get_tree().current_scene
+
+
+## [monsters, hero's level, gear, the share of fights he should win at least, and at most]
+func _lower_fights() -> void:
+	var only := OS.get_cmdline_user_args().slice(1)
+	for f: Array in [
+			[["goblin"], 5, ["sword", "leather"], 0.0, 0.4],
+			[["goblin", "orc"], 11, ["greatsword", "chain"], 0.0, 0.6],
+			[["kobold"], 22, ["greataxe", "plate"], 0.7, 1.0],
+			[["goblin"], 22, ["greataxe", "plate"], 0.8, 1.0],
+			[["orc"], 22, ["greataxe", "plate"], 0.7, 1.0],
+			[["goblin_archer", "orc_shaman"], 22, ["greataxe", "plate"], 0.7, 1.0],
+			[["goblin", "kobold", "orc", "goblin_archer"], 30, ["greataxe", "plate"], 0.5, 1.0]]:
+		var called := " + ".join(f[0])
+		if not only.is_empty() and not str(f[1]) + ":" + called in only:
+			continue
+		var wins := 0
+		var left := 0
+		var rounds := 8
+		for i in rounds:
+			Game._reset()
+			Game.level = f[1]
+			for id: String in f[2]:
+				Game.gain_item(id)
+			if f[1] >= 30: # As in the start "The second level".
+				Game.worn.weapon.plus = 3
+				Game.worn.armor.plus = 3
+			_gifted = true
+			for y in range(10, 17):
+				Game.layout.dig(_at(15, y))
+			Game.dungeon.place(1, "stairs_down", _at(15, 10))
+			for y in range(-6, 10):
+				Game.dungeon.level(2).dig(_at(15, y))
+			for n in f[0].size():
+				Game.dungeon.place(2, f[0][n], _at(15, 5 - n * 2))
+			Game.dungeon_level = 2
+			Game.came_by = _at(15, 10)
+			Game.phase = "crawl"
+			get_tree().change_scene_to_file("res://scenes/crawl.tscn")
+			await _scene("Crawl")
+			seed(i)
+			var hero: Hero = get_tree().current_scene.hero
+			await _walk(DungeonView.tile_center(_at(15, 9)))
+			await _travel(_at(15, -4), true)
+			if hero.hitpoints > 0:
+				wins += 1
+				left += hero.hitpoints * 100 / hero.max_hitpoints
+			else:
+				await _scene("Town")
+		print("  %s, level %d, %s: won %d of %d, %d%% of hitpoints left" % [called, f[1], " and ".join(f[2]), wins, rounds, left / maxi(wins, 1)])
+		_expect(wins >= rounds * f[3] and wins <= rounds * f[4], "as hard as it should be")
+	_gifted = false
+
+
 func _slay_boss(then: String) -> void:
 	var level = get_tree().current_scene
 	for m: Monster in get_tree().get_nodes_in_group("enemies"):

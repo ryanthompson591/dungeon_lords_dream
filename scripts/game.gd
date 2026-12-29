@@ -27,6 +27,8 @@ const TREASURY_SLOTS := 36
 const SOUTH_PATH_LEVEL := 5 # The path to the burning town opens at this level, once he has a house.
 const VERSION_3_MOUTH := Vector2i(15, 18) # Where the cave mouth was on the smaller map.
 
+const NO_STAIRS := Vector2i(-1, -1)
+
 var save_path := "user://save.json"
 
 var day := 1
@@ -35,7 +37,10 @@ var banked := 0 # What he keeps in the bank. Only what he carries can be spent.
 var reverie := FIRST_NIGHT_REVERIE
 var level := 1
 var xp := 0 # Toward the next level.
-var layout := DungeonLayout.new()
+var dungeon := Dungeon.new()
+var layout: DungeonLayout: # The first level of it.
+	get: return dungeon.levels[0]
+	set(first): dungeon.levels[0] = first
 var town := TownLayout.new()
 var worn := {} # Slot of Items.SLOTS -> the stack he wears there, as in a Stash, or {}. It weighs nothing on him.
 var pack := Stash.new(PACK_SLOTS)
@@ -60,8 +65,12 @@ var friends := {} # Adventurer -> {"heard": how many of their stories, "day": wh
 var allies := {} # Recruited adventurer -> {"level", "xp", "worn": slot -> stack}. See allies.gd.
 var company: Array = [] # The recruits who come along.
 var found_this_run: Array = [] # Items that are lost if the hero dies before leaving.
+var dungeon_level := 1 # The level of the dungeon he is on, or about to enter.
+var carried := 0 # Money he has picked up on this trip and takes along to another level.
+var came_by := NO_STAIRS # The tile of the stairs he has just taken.
 
 ## What has happened in the dungeon since the hero last slept. He can come and go, and it stays as he left it.
+## Tiles on deeper levels have the level before them: see tile_key.
 ## slain: tile -> how many of what stood there are dead. opened: tiles of opened chests. left: tile -> what he left in that chest. doors: tiles of open doors. wounds: hitpoints lost.
 ## sold: potions the tavern has sold. ally_wounds: the same for each ally.
 const FRESH_DAY := {"slain": {}, "opened": [], "left": {}, "dropped": [], "doors": [], "chest_coins": 0, "danger": 0, "wounds": 0, "guard_used": 0, "mana_used": 0, "blessing_used": false, "sold": {}, "ally_wounds": {}, "visits": 0, "fell": false}
@@ -428,7 +437,7 @@ func _bare(slot: String) -> void:
 
 ## Everything that can be placed in the dungeon now, and then every item that can turn up in its chests.
 func known_to_dungeon() -> Array:
-	return (DungeonLayout.MONSTERS.keys() + [DungeonLayout.CHEST, DungeonLayout.DOOR]).filter(is_unlocked) + offered.keys().map(func(id): return String(id))
+	return (DungeonLayout.MONSTERS.keys() + [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP]).filter(is_unlocked) + offered.keys().map(func(id): return String(id))
 
 
 ## What the dungeon has learned since this was last asked, for the dream to announce.
@@ -471,6 +480,14 @@ func learn_iron() -> String:
 
 func _start_run() -> void:
 	found_this_run = []
+	dungeon_level = 1
+	carried = 0
+	came_by = NO_STAIRS
+
+
+## The name of a dungeon tile in `today`.
+static func tile_key(tile: Vector2i, number: int) -> String:
+	return ("" if number == 1 else "%d:" % number) + "%d,%d" % [tile.x, tile.y]
 
 
 # --- The bank ----------------------------------------------------------------
@@ -503,7 +520,7 @@ func _reset() -> void:
 	reverie = FIRST_NIGHT_REVERIE
 	level = 1
 	xp = 0
-	layout = DungeonLayout.new()
+	dungeon = Dungeon.new()
 	town = TownLayout.new()
 	worn = {"weapon": Stash.stack(Items.STARTING_WEAPON), "shield": {}, "armor": {}, "charm": {}}
 	pack.clear()
@@ -647,6 +664,14 @@ func enter_dungeon() -> void:
 	_enter("crawl", "")
 
 
+## Up or down to another level, with what he carries so far. As with everything in the dungeon, nothing is saved until he is out.
+func take_stairs(tile: Vector2i, stairs: String, with_money: int) -> void:
+	dungeon_level = Dungeon.beyond(stairs, dungeon_level)
+	came_by = tile
+	carried = with_money
+	change_scene("res://scenes/crawl.tscn", "You climb %s to %s." % ["down" if stairs == DungeonLayout.STAIRS_DOWN else "up", Dungeon.name_of(dungeon_level)])
+
+
 func return_with_money(amount: int) -> void:
 	from_cave = true
 	from_south = false
@@ -711,6 +736,14 @@ func unlock(kinds: Array) -> void:
 	for kind: String in kinds:
 		if not kind in unlocked:
 			unlocked.append(kind)
+
+
+## The Hollow King's fall opens the way down. Returns what to tell him, or "".
+func learn_stairs() -> String:
+	if not Valley.OPENS_STAIRS in bosses_beaten or is_unlocked(DungeonLayout.STAIRS_DOWN):
+		return ""
+	unlock(Valley.SECOND_LEVEL)
+	return "You can dream stairs now, down to a second level."
 
 
 ## Saves from before the quests could place nearly everything. What such a save has in its dungeon, or has beaten there,
@@ -877,7 +910,7 @@ func save_game() -> bool:
 		return false
 	return file.store_string(JSON.stringify({
 		"version": SAVE_VERSION, "saved_at": Time.get_datetime_dict_from_system(), "phase": phase, "day": day, "money": money, "banked": banked, "reverie": reverie,
-		"level": level, "xp": xp, "dungeon": layout.to_data(), "town": town.to_data(),
+		"level": level, "xp": xp, "dungeon": layout.to_data(), "deeper": dungeon.deeper_data(), "town": town.to_data(),
 		"worn": worn, "pack": pack.to_data(), "treasury": treasury.to_data(), "shelves": shelves.to_data(),
 		"store_opened": store_opened, "ore": ore, "offered": offered,
 		"slain": slain, "bosses_beaten": bosses_beaten, "deaths": deaths, "today": today,
@@ -943,7 +976,8 @@ func load_game(path := save_path) -> bool:
 	town.laura_saved = laura_home
 	town.smith_came = met_edric
 	today.merge(data.get("today", {}), true)
-	layout = DungeonLayout.from_data(data.dungeon)
+	dungeon = Dungeon.from_data(data.dungeon, data.get("deeper", []))
+	learn_stairs() # For whoever beat that boss before there were any.
 	news = data.get("news", [])
 	announced = data.get("announced", known_to_dungeon()) # Whoever plays an older save knows what they have.
 	return true

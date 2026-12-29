@@ -8,22 +8,25 @@ const ERASE := DreamPanel.ERASE
 const GOOD := Color(1.0, 0.82, 0.35, 0.55)
 const BAD := Color(1.0, 0.3, 0.3, 0.45)
 const LOST := Color(1.0, 0.25, 0.25, 0.35)
+const ABOVE := Color(0.4, 0.6, 1.0, 0.28) # Where the level above is dug, while choosing a place for stairs up.
 const CAMERA_TILT := Vector3(0, 1, 0.52)
 const ZOOM_NEAR := 45.0
 const ZOOM_FAR := 250.0
 
 var cursor := DungeonLayout.ENTRANCE.get_center() + Vector2i(0, -5)
 var tool := DIG
+var level := 1 # Which level of the dungeon is being dreamed.
 
 var _look := Vector3.ZERO
 var _zoom := 100.0
-var _steps := {} # Tile -> how many tiles from the cave mouth.
+var _steps: Array[Dictionary] = [] # For each level: tile -> how many tiles from the cave mouth.
 var _undrawn: Array[Vector2i] = [] # Tiles changed by the drag in progress.
 var _content: Node3D
 var _panel := DreamPanel.new()
 var _info := Ui.label("", 21)
 var _hint := Ui.label("", 24, Color("ffb3a8"))
 var _wake: Button
+var _other_level: Button # Goes to the other level.
 var _news := NewsCard.new()
 
 @onready var _view: DungeonView = $DungeonView
@@ -72,6 +75,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_erase()
 	elif event.is_action_pressed("grid_done"):
 		wake()
+	elif event.is_action_pressed("other_level"):
+		_turn_level()
 	elif event.is_action_pressed("tool_next") or event.is_action_pressed("tool_prev"):
 		choose_tool(_panel.after(tool, 1 if event.is_action_pressed("tool_next") else -1))
 	elif event is InputEventKey and event.pressed and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9:
@@ -83,21 +88,55 @@ func _unhandled_input(event: InputEvent) -> void:
 				_move_cursor((cursor + steps[action]).clamp(Vector2i.ZERO, DungeonLayout.SIZE - Vector2i.ONE))
 				_keep_cursor_in_view()
 				# Holding the place key while moving keeps digging.
-				if tool == DIG and Input.is_action_pressed("grid_place") and Game.layout.why_not_dig(cursor, Game.reverie) == "":
+				if tool == DIG and Input.is_action_pressed("grid_place") and _layout().why_not_dig(cursor, Game.reverie) == "":
 					use_tool()
 
 
 func choose_tool(which: String) -> void:
 	tool = which
 	_panel.choose(tool)
+	_hint.text = ""
 	match tool:
 		_ when _is_locked(): _panel.say(_locked_words())
 		DIG: _panel.say("Click or drag to dig. Dig side by side for wider halls.   Right-click: erase   Wheel: zoom   Middle-drag: move")
 		ERASE: _panel.say("Click or drag to erase. You get all the %s back." % Game.REVERIE)
 		DungeonLayout.CHEST: _panel.say("Chest. Kills fill every chest with coins. Opening one empties them all, so each is a chance to cash in.")
 		DungeonLayout.DOOR: _panel.say("Door. Only the hero can open it. Monsters behind it wait until he does, and then it stays open.")
+		DungeonLayout.STAIRS_DOWN: _panel.say("Stairs down to %s. The way back up comes with them." % Dungeon.name_of(level + 1))
+		DungeonLayout.STAIRS_UP: _panel.say("Stairs up to %s. They come out right above this spot, even inside solid rock." % Dungeon.name_of(level - 1))
 		_: _show_monster_tip()
 	_paint()
+
+
+func _layout() -> DungeonLayout:
+	return Game.dungeon.level(level)
+
+
+## Turns to another level, and looks at the stairs there that are closest to where the cursor was.
+func show_level(number: int) -> void:
+	level = number
+	_panel.show_level(level)
+	var stairs := _layout().stairs()
+	if not stairs.is_empty():
+		stairs.sort_custom(func(a: Vector2i, b: Vector2i): return a.distance_squared_to(cursor) < b.distance_squared_to(cursor))
+		cursor = stairs[0]
+		_look = DungeonView.tile_center(cursor)
+		_aim_camera()
+	_refresh()
+	choose_tool(tool if DungeonLayout.fits_level(tool, level) else DIG)
+	if stairs.is_empty() and level > 1:
+		_complain("Nothing is dug on %s yet. Build stairs down to it first." % Dungeon.name_of(level))
+
+
+func _turn_level() -> void:
+	if _can_turn_level():
+		Sfx.play("click")
+		show_level(level % Dungeon.DEPTH + 1)
+
+
+## There is nothing to see below until he can dream of stairs.
+func _can_turn_level() -> bool:
+	return level > 1 or Game.dungeon.has_stairs() or Game.is_unlocked(DungeonLayout.STAIRS_DOWN)
 
 
 func _is_locked() -> bool:
@@ -111,9 +150,10 @@ func _locked_words() -> String:
 ## What the chosen monster is worth, which depends on how deep the cursor is.
 func _show_monster_tip() -> void:
 	var it: Dictionary = DungeonLayout.MONSTERS[tool]
-	var depth := DungeonLayout.depth_at(_steps.get(cursor, 0))
+	var steps := _steps[level - 1]
+	var depth := DungeonLayout.depth_at(steps.get(cursor, 0))
 	var worth := DungeonLayout.worth_at(depth)
-	var where := "Depth %d: " % depth if _steps.has(cursor) else ""
+	var where := "Depth %d: " % depth if steps.has(cursor) else ""
 	var pack: int = it.get("pack", 1)
 	var need := "  Needs a 3 by 3 hall." if DungeonLayout.is_boss(tool) else ""
 	_panel.say("%s%s. %s  Adds %s to the chests, %d experience.%s" % [where, it.name, it.does, Money.text(roundi(it.coins * worth) * pack), roundi(it.xp * worth) * pack, need])
@@ -127,17 +167,19 @@ func use_tool() -> void:
 	if why != "":
 		_complain(why)
 		return
-	Game.reverie += Game.layout.dig(cursor) if tool == DIG else Game.layout.place(tool, cursor)
-	Sfx.play("dig" if tool == DIG else "put" if tool in [DungeonLayout.CHEST, DungeonLayout.DOOR] else "summon")
+	Game.reverie += _layout().dig(cursor) if tool == DIG else Game.dungeon.place(level, tool, cursor)
+	Sfx.play("dig" if tool == DIG else "put" if tool in [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP] else "summon")
 	_refresh()
+	if DungeonLayout.is_stairs(tool):
+		_hint.text = "They come out on %s. Press %s to go there." % [Dungeon.name_of(Dungeon.beyond(tool, level)), Ui.key("other_level")]
 
 
 func _why_not() -> String:
 	if _is_locked():
 		return _locked_words()
 	if tool == DIG:
-		return Game.layout.why_not_dig(cursor, Game.reverie)
-	return Game.layout.why_not_place(tool, cursor, Game.reverie)
+		return _layout().why_not_dig(cursor, Game.reverie)
+	return Game.dungeon.why_not_place(level, tool, cursor, Game.reverie)
 
 
 ## Digs or erases every tile between two points, so quick drags leave no gaps. Until the button is
@@ -149,13 +191,13 @@ func _drag(from: Vector2i) -> void:
 		var d := to - from
 		from += Vector2i(signi(d.x), 0) if absi(d.x) >= absi(d.y) else Vector2i(0, signi(d.y))
 		if tool == ERASE:
-			var back := Game.layout.erase(from)
+			var back := Game.dungeon.erase(level, from)
 			Game.reverie += back
 			if back > 0:
 				changed = true
 				_undrawn.append(from)
-		elif Game.layout.why_not_dig(from, Game.reverie) == "":
-			Game.reverie += Game.layout.dig(from)
+		elif _layout().why_not_dig(from, Game.reverie) == "":
+			Game.reverie += _layout().dig(from)
 			changed = true
 			_undrawn.append(from)
 	if changed:
@@ -165,9 +207,9 @@ func _drag(from: Vector2i) -> void:
 
 
 func _erase() -> void:
-	var back := Game.layout.erase(cursor)
+	var back := Game.dungeon.erase(level, cursor)
 	if back == 0:
-		_complain("The cave mouth can't be forgotten." if Game.layout.is_floor(cursor) else "There is nothing here to forget.")
+		_complain("The cave mouth can't be forgotten." if _layout().is_floor(cursor) else "There is nothing here to forget.")
 		return
 	Game.reverie += back
 	Sfx.play("erase")
@@ -175,16 +217,29 @@ func _erase() -> void:
 
 
 func wake() -> void:
-	if Game.layout.monster_count() == 0:
+	if Game.dungeon.monster_count() == 0:
 		_complain("Place at least one monster before you wake.")
-	elif not Game.layout.cut_off_tiles().is_empty():
-		_complain("The tunnels marked in red don't join up with the cave mouth.")
-	elif not Game.layout.cramped_bosses().is_empty():
-		_complain("The boss marked in red needs its 3 by 3 hall back.")
-	elif not Game.layout.loose_doors().is_empty():
-		_complain("The door marked in red needs a tunnel with rock on both sides.")
-	else:
-		Game.wake_up()
+		return
+	_steps = Game.dungeon.steps_from_mouth()
+	for l in Game.dungeon.levels:
+		var why := ""
+		var where := []
+		for wrong: Array in [
+				[l.cut_off_tiles(_steps[l.number - 1]), "The tunnels marked in red don't join up with the cave mouth."],
+				[l.cramped_bosses(), "The boss marked in red needs its 3 by 3 hall back."],
+				[l.loose_doors(), "The door marked in red needs a tunnel with rock on both sides."]]:
+			if why == "" and not wrong[0].is_empty():
+				where = wrong[0]
+				why = wrong[1]
+		if why == "":
+			continue
+		if l.number != level:
+			show_level(l.number)
+			_move_cursor(where[0])
+			_keep_cursor_in_view()
+		_complain(why)
+		return
+	Game.wake_up()
 
 
 func _complain(why: String) -> void:
@@ -217,6 +272,8 @@ func _about(kind: String) -> String:
 	match kind:
 		DungeonLayout.CHEST: return "Every kill adds coins to it."
 		DungeonLayout.DOOR: return "Only the hero can open it."
+		DungeonLayout.STAIRS_DOWN: return "Dig a second level below the first."
+		DungeonLayout.STAIRS_UP: return "Another way out of the second level."
 	return ("Boss. " if DungeonLayout.is_boss(kind) else "") + DungeonLayout.MONSTERS[kind].does
 
 
@@ -253,24 +310,27 @@ func _keep_cursor_in_view() -> void:
 # --- Drawing -----------------------------------------------------------------
 
 func _refresh() -> void:
-	var layout: DungeonLayout = Game.layout
+	var layout := _layout()
 	_hint.text = ""
 	_undrawn.clear()
-	_steps = {}
-	layout.paths_to(DungeonLayout.ENTRANCE.get_center(), _steps)
 	_view.build(layout)
 	_view.lower_all_walls()
 	for c in _content.get_children():
 		c.queue_free()
-	_label("Cave mouth", Vector3.ZERO)
+	if level == 1:
+		_label("Cave mouth", Vector3.ZERO)
 	for tile: Vector2i in layout.things:
 		_show_thing(tile, layout.things[tile])
 	_show_counts()
 	_paint()
 
 
+## Also finds what can be reached, which every change may alter.
 func _show_counts() -> void:
-	var layout: DungeonLayout = Game.layout
+	var layout := _layout()
+	_steps = Game.dungeon.steps_from_mouth()
+	_other_level.visible = _can_turn_level()
+	_other_level.text = "Level %d of %d  (%s)" % [level, Dungeon.DEPTH, Ui.key("other_level")]
 	_panel.refresh(Game.reverie)
 	_info.text = "%d %s     Tunnels %d     Monsters %d     Chests %d" % [Game.reverie, Game.REVERIE, layout.tunnels.size(), layout.monster_count(), layout.chest_count()]
 
@@ -279,7 +339,11 @@ func _paint() -> void:
 	var marks := []
 	if DungeonLayout.MONSTERS.has(tool) and not _is_locked():
 		_show_monster_tip()
-	for t in Game.layout.cut_off_tiles() + Game.layout.cramped_bosses() + Game.layout.loose_doors():
+	var layout := _layout()
+	if tool == DungeonLayout.STAIRS_UP and not _is_locked():
+		for t: Vector2i in Game.dungeon.level(level - 1).floor_tiles():
+			marks.append([Rect2i(t, Vector2i.ONE), ABOVE])
+	for t in layout.cut_off_tiles(_steps[level - 1]) + layout.cramped_bosses() + layout.loose_doors():
 		marks.append([Rect2i(t, Vector2i.ONE), LOST])
 	for t in _undrawn:
 		marks.append([Rect2i(t, Vector2i.ONE), GOOD if tool == DIG else LOST])
@@ -288,11 +352,14 @@ func _paint() -> void:
 
 
 func _show_thing(tile: Vector2i, kind: String) -> void:
+	if DungeonLayout.is_stairs(kind): # The view builds them.
+		_label(_panel.name_of(kind), DungeonView.tile_center(tile) + Vector3(0, 0.4, 1.2), 0.6)
+		return
 	if kind == DungeonLayout.DOOR:
 		var door := Door.new()
 		door.setup(false)
 		door.position = DungeonView.tile_center(tile)
-		door.rotation.y = Game.layout.door_turn(tile)
+		door.rotation.y = _layout().door_turn(tile)
 		_content.add_child(door)
 		return
 	var it: Dictionary = DungeonLayout.MONSTERS.get(kind, {})
@@ -354,6 +421,11 @@ func _build_ui() -> void:
 	top.add_theme_constant_override("separation", 22)
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(Ui.label("Night %d" % Game.day, 30, Ui.PARCHMENT, true))
+	_other_level = Ui.button("", _turn_level)
+	_other_level.focus_mode = Control.FOCUS_NONE
+	_other_level.custom_minimum_size.x = 190
+	_other_level.add_theme_font_size_override("font_size", 19)
+	top.add_child(_other_level)
 	top.add_child(_info)
 	_wake = Ui.button("Wake up  (Enter)", wake)
 	_wake.focus_mode = Control.FOCUS_NONE

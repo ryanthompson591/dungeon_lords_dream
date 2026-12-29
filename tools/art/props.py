@@ -368,6 +368,72 @@ def bones(p):
     return np.minimum(d, k) + .003 * noise(p, 30, 5)
 
 
+# Stairs between the levels of the dungeon. They climb towards -x, along a wall behind them at -z. Those going down are the
+# same flight sunk into the floor, in a shaft with a kerb around it. DungeonView leaves a hole in the floor for that.
+
+STEPS, RISE, RUN, WIDE = 7, .30, .357, .55
+SUNK_RISE = .18  # Less steep, or the edge of the shaft would hide the lower steps from above.
+
+
+def flight(p, RISE=RISE):
+    d = np.full(len(p), 9, F)
+    for i in range(STEPS):
+        right, top = STEPS * RUN / 2 - i * RUN, (i + 1) * RISE
+        middle = (right - STEPS * RUN / 2) / 2
+        lean = .012 * np.sin(i * 2.4)
+        d = np.minimum(d, box(p - vec(middle, top - RISE / 2 + lean, 0), (right - middle + .02, RISE / 2, WIDE), .03))
+    # Worn hollow in the middle by many feet, and cracked.
+    near, second, _ = cells(p * vec(1, 1, 1.3), 3.4, 21)
+    return d + .014 * smoothstep(.45, .0, np.abs(p[:, 2])) + .012 * smoothstep(.07, .0, second - near) + .010 * noise(p, 9, 22) + .004 * noise(p, 38, 23)
+
+
+def sunk_flight(p):
+    return flight(p + vec(0, STEPS * SUNK_RISE, 0), SUNK_RISE)
+
+
+def shaft_wall(p):
+    """Rough blocks lining the shaft, their tops making the kerb. The end where the steps begin has none."""
+    q = p - vec(0, -.62, 0)
+    end = STEPS * RUN / 2
+    kerb = box(q, (end + .17, .74, WIDE + .17), .03)
+    d = np.maximum(kerb, -box(q - vec(-.10, .2, 0), (end + .10, 1.2, WIDE - .02), .01))
+    d = np.maximum(d, -box(p - vec(-end - .1, .6, 0), (.2, .62, WIDE + .02), .01))
+    near, second, ident = cells(p * vec(1, 1.5, 1), 2.6, 24)
+    return d + .016 * smoothstep(.07, .0, second - near) - .016 * (ident - .5) + .006 * noise(p, 11, 25)
+
+
+def sooty(p, n, c):
+    """Darker the deeper it goes."""
+    return tint(c, "0c0a10", smoothstep(-.25, -1.15, p[:, 1]) * .9)
+
+
+# Mushrooms that glow in the second level
+
+SHROOMS = ((0, .34, 0, .15), (.19, .20, .07, .10), (-.17, .24, .06, .115), (.07, .13, .20, .07), (-.09, .11, .21, .055), (.25, .10, -.08, .05))
+
+
+def stalks(p):
+    d = np.full(len(p), 9, F)
+    for x, y, z, r in SHROOMS:
+        d = np.minimum(d, path(p, [(x * .72, -.03, z * .72), (x * .8, y * .5, z * .85), (x, y, z)], [r * .30, r * .20, r * .18]))
+    return d + .003 * noise(p * vec(1, .2, 1), 60, 31)
+
+
+def caps(p):
+    d = np.full(len(p), 9, F)
+    for x, y, z, r in SHROOMS:
+        q = rotate(p, (x, y, z), x=z * 60, z=-x * 60)
+        cap = np.maximum(ellipsoid(q, (0, 0, 0), (r, r * .72, r)), -.006 - q[:, 1])
+        d = np.minimum(d, cut(.01, cap, ellipsoid(q, (0, -r * .28, 0), (r * .86, r * .5, r * .86))))
+    return d + .003 * noise(p, 30, 32)
+
+
+def foxfire(p, n, ao, edge):
+    spots = smoothstep(.30, .16, cells(p, 26, 33)[0])
+    return mix(hexcol("0c5a50"), hexcol("7af0c0"), np.clip(.25 + .35 * noise(p, 16, 34) + .6 * spots, 0, 1)[:, None])
+
+
+STAIR = paint("7a7068", wear=.7, dirt=.8, blotch=.25, extra=sooty)
 WOOD = paint("6d4a2c", wear=.6, dirt=.75, blotch=.2, extra=grain(1))
 WOOD_X = paint("6d4a2c", wear=.6, dirt=.75, blotch=.2, extra=grain(0))
 METAL = paint("5d5a58", extra=rusty(.6), **IRON)
@@ -511,6 +577,11 @@ MODELS = {
          (-.7, -.03, -.5), (.7, .7, .5), .0095, 4500, 1024, STILL),
         ("chest_lid", [Part(lid_wood, CHEST_WOOD), Part(lid_iron, CHEST_IRON, rough=.5, metal=.6), Part(lock, GOLD, rough=.35, metal=.7)],
          (-.7, .45, -.5), (.7, 1.05, .52), .0095, 3500, 512, HINGE)]),
+    "stairs_up": ("props", [("stairs_up", [Part(flight, STAIR)], (-1.4, -.06, -.7), (1.4, 2.25, .7), .018, 3500, 1024, STILL)]),
+    "stairs_down": ("props", [
+        ("flight", [Part(sunk_flight, STAIR)], (-1.4, -1.35, -.7), (1.4, .1, .7), .016, 3000, 1024, STILL),
+        ("shaft", [Part(shaft_wall, STAIR)], (-1.6, -1.5, -.85), (1.6, .22, .85), .016, 4000, 1024, STILL)]),
+    "mushrooms": ("props", [("mushrooms", [Part(stalks, paint("a59a80", wear=.4, dirt=.7)), Part(caps, foxfire, glow=True)], (-.35, -.04, -.2), (.35, .5, .35), .0055, 2200, 512, STILL)]),
     "bones": ("props", [("bones", [Part(bones, BONE, rough=.8)], (-.5, -.03, -.4), (.5, .32, .4), .0065, 3500, 512, STILL)]),
 }
 
