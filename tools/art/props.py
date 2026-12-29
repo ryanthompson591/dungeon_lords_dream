@@ -88,6 +88,21 @@ def spear_head(p):
     return d + .0035 * smoothstep(.0, .5, near) - .001
 
 
+def club_wood(p):
+    """The root end of a young tree."""
+    y = p[:, 1]
+    d = path(p, [(0, -.24, 0), (.006, .20, 0), (-.010, .55, .006), (.004, .86, 0)], [.021, .027, .060, .082]) + wood(p, 1, .006)
+    for a, h in ((20, .84), (150, .74), (265, .90), (85, .60)):
+        x, z = np.sin(np.radians(a)), np.cos(np.radians(a))
+        d = join(.03, d, cone(p, (.04 * x, h, .04 * z), (.125 * x, h + .045, .125 * z), .034, .016))
+    return d * .85
+
+
+def club_iron(p):
+    d = np.maximum(np.abs(np.hypot(p[:, 0], p[:, 2]) - .060 - .14 * np.maximum(0, p[:, 1] - .47)) - .009, np.abs(p[:, 1] - .50) - .022)
+    return np.minimum(d, np.min([cone(p, (.05 * x, h, .05 * z), (.135 * x, h + .01, .135 * z), .012, .001) for x, z, h in ((.7, .7, .68), (-.8, .5, .82), (-.2, -1, .70), (.95, -.3, .78))], 0)) * .8
+
+
 def lashing(p):
     d = np.hypot(p[:, 0], p[:, 2] * 1.05) - .0235 - .004 * np.sin((y := p[:, 1]) * 380 + np.arctan2(p[:, 0], p[:, 2]))
     return np.maximum(d, np.abs(y - .865) - .045) * .7
@@ -483,6 +498,9 @@ MODELS = {
     "spear": ("weapons", [
         ("spear", [Part(spear_head, paint("6c7076", wear=1.1, dirt=.5, blotch=.25), rough=.6), Part(lashing, paint("8a6a44", wear=.7, dirt=.8)), Part(lambda p: shaft(p, -.62, .90, .0155), WOOD), Part(leather_wrap, paint("4c3020", wear=.8), rough=.8)],
          (-.08, -.65, -.05), (.08, 1.20, .05), .0045, 1400, 512, STILL)]),
+    "club": ("weapons", [
+        ("club", [Part(club_wood, WOOD), Part(club_iron, METAL, rough=.55, metal=.5), Part(leather_wrap, paint("4c3020", wear=.8), rough=.8)],
+         (-.18, -.28, -.18), (.18, 1.0, .18), .006, 1600, 512, STILL)]),
     "torch": ("props", [
         ("torch", [Part(torch_iron, METAL, rough=.6, metal=.5), Part(torch_shaft, WOOD), Part(torch_coal, ember, glow=True)],
          (-.16, -.16, -.02), (.16, .62, .46), .006, 2200, 512, STILL)]),

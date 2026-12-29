@@ -1,10 +1,10 @@
-"""Sculpts what lives in the Warrens, the level below the crypt: goblins, orcs and kobolds, with a goblin archer and an orc shaman.
+"""Sculpts what lives in the Warrens, the level below the crypt: goblins, orcs and kobolds, with a goblin archer, an orc shaman, trolls and their three bosses.
 
 They are made like the dead in monsters.py, on the same bones, so every animation and weapon that fits those fits them.
 Run: python warrens.py [quick] [names... | assemble]
 """
 from hero import *
-from monsters import (MOVES, RUST, antlers, big_head, claws, dented, lean_arms, lean_legs, limbs, make, necklace, rags, rusty_steel, tied_rags)
+from monsters import (BULL, GOLD, MOVES, RUST, antlers, crown, crown_stones, glowing, pot_helm, torn_cape, big_head, claws, dented, lean_arms, lean_legs, limbs, make, necklace, rags, rusty_steel, tied_rags)
 from villagers import arrows, belt_bags, breeches, cloth, fit, fur, fur_boots, fur_paint, gown, hair_of, hood_up, leather, long_skirt, quiver, vest
 
 
@@ -328,6 +328,152 @@ def harness(p):
     return d
 
 
+# The Goblin Lord: grown fat on what the others bring him
+
+def fat(p):
+    d = join(.08, ellipsoid(p, (0, 1.265, -.012), (.195, .140, .125)), ellipsoid(p, (0, 1.035, .070), (.240, .205, .205)))
+    d = join(.05, d, ellipsoid(p, (0, .890, .0), (.175, .090, .135)))
+    d = join(.022, d, ellipsoid(mirror(p), (.082, 1.225, .110), (.078, .056, .062)))
+    d = d + .008 * smoothstep(.014, .0, np.abs(p[:, 1] - 1.165 - .5 * p[:, 0] ** 2)) * (p[:, 2] > .05)
+    d = cut(.014, d, ellipsoid(p, (0, 1.010, .280), (.014, .017, .018)))
+    return join(.03, d, cone(mirror(p), (.05, 1.405, -.020), (.185, 1.355, -.008), .046, .052)) + .003 * noise(p, 20, 451)
+
+
+def bangles(p):
+    q = mirror(p)
+    r = np.hypot(p[:, 1] - ARM_Y, p[:, 2])
+    return np.min([np.hypot(r - .048, q[:, 0] - x) - .0085 for x in (.640, .668, .700)] + [np.hypot(r - .054, q[:, 0] - .36) - .012], 0)
+
+
+# The Orc General
+
+def crest(p):
+    """A stiff red brush along the top of the helmet."""
+    q = p - FACE
+    a = np.arctan2(q[:, 2] + .025, q[:, 1] - .03)
+    r = np.hypot(q[:, 1] - .03, q[:, 2] + .025)
+    top = .215 + .012 * np.sin(a * 34) + .008 * noise(p, 60, 461)
+    d = np.maximum(np.abs(q[:, 0]) - .017 - .05 * np.maximum(0, r - .15), np.maximum(r - top, .115 - r))
+    return np.maximum(d, np.maximum(a - .85, -2.1 - a) * .14) * .7
+
+
+def belt_skulls(p):
+    return np.min([skull_buckle(rotate(p, (0, .955, 0), y=a) + vec(0, .955 + .035 * (a != 0), .012 * (a != 0))) for a in (-48, 0, 48)], 0)
+
+
+# Troll: a hill that walks
+
+def troll_head(p):
+    q = p - FACE
+    m = mirror(q)
+    d = join(.04, ellipsoid(q, (0, .020, -.030), (.088, .076, .104)), ellipsoid(q, (0, -.066, .030), (.094, .058, .082)))
+    d = join(.022, d, cone(m, (.000, .020, .094), (.074, .022, .050), .022, .018))
+    d = cut(.010, d, ellipsoid(m, (.038, -.006, .104), (.020, .012, .026)))
+    d = join(.014, d, path(q, [(0, .012, .098), (0, -.030, .138), (0, -.066, .146)], [.018, .026, .022]))   # drooping nose
+    d = join(.010, d, ellipsoid(m, (.022, -.052, .122), (.016, .014, .018)))
+    d = cut(.006, d, path(m, [(0, -.090, .118), (.045, -.088, .096), (.080, -.074, .050)], [.007, .007, .002]))
+    d = join(.010, d, leaf(p, (.076, -.010, -.020), .105, .042, .030, 8, 30))
+    d = join(.06, d, cone(p, (0, 1.34, -.050), (0, 1.54, -.014), .110, .084))
+    near, _, ident = cells(p, 26, 471)
+    return d - .006 * smoothstep(.32, .05, near) * (ident > .72) + .003 * noise(p, 28, 472)            # warts
+
+
+def troll_mouth(m):
+    return smoothstep(.012, .006, path(m, [(0, -.090, .108), (.045, -.088, .086), (.080, -.074, .044)], [.0, .0, .0]))
+
+
+TROLL_TEETH = teeth([((.052, -.104, .088), (.058, -.052, .104), .0130), ((.018, -.104, .104), (.020, -.078, .114), .0085), ((.034, -.080, .096), (.034, -.100, .108), .0075)])
+
+
+def craggy(shape, much=.016):
+    """Plates of rock grown into the shoulders and back."""
+    def f(p):
+        near, second, _ = cells(p + .02 * noise(p, 7, 473)[:, None], 11, 474)
+        on = smoothstep(.02, -.07, p[:, 2]) * smoothstep(.95, 1.10, p[:, 1]) * smoothstep(.62, .42, np.abs(p[:, 0]))
+        return shape(p) - much * smoothstep(.0, .22, second - near) * on + .003 * noise(p, 26, 475)
+    return f
+
+
+def hulk(p):
+    m = mirror(p)
+    d = join(.10, ellipsoid(p, (0, 1.240, -.035), (.262, .200, .172)), ellipsoid(p, (0, 1.010, .045), (.225, .180, .185)))
+    d = join(.08, d, ellipsoid(p, (0, 1.375, -.120), (.190, .115, .115)))                      # hump
+    d = join(.05, d, ellipsoid(p, (0, .870, .0), (.185, .105, .145)))
+    return join(.06, d, cone(m, (.05, 1.425, -.050), (.215, 1.380, -.020), .080, .085))
+
+
+def troll_arms(p):
+    q = mirror(p)
+    d = join(.05, ellipsoid(q, (.250, ARM_Y + .006, -.006), (.110, .108, .112)), cone(q, (.20, ARM_Y, 0), (ELBOW, ARM_Y, 0), .082, .068))
+    d = join(.04, d, ellipsoid(q, (.600, ARM_Y, .0), (.150, .092, .094)), cone(q, (.60, ARM_Y, 0), (WRIST + .03, ARM_Y, 0), .080, .066))
+    return join(.04, d, fit(hands, arm=1.72)(p))
+
+
+def troll_legs(p):
+    q = mirror(p)
+    d = join(.05, cone(q, (.100, .86, 0), (LEG_X + .010, .54, .006), .125, .092), cone(q, (LEG_X + .010, .52, .004), (LEG_X + .008, .13, -.020), .092, .078))
+    d = join(.05, d, ellipsoid(q, (LEG_X + .008, .060, .030), (.080, .062, .125)))
+    for i in range(4):
+        d = join(.010, d, ellipsoid(q, (LEG_X - .044 + i * .034, .036, .150 - .004 * i * i), (.021, .030, .034)))
+    return np.maximum(d, .004 - p[:, 1]) + .003 * noise(p, 26, 476)
+
+
+def troll_nails(p):
+    q = mirror(p)
+    return np.min([ellipsoid(q, (LEG_X - .044 + i * .034, .042, .176 - .004 * i * i), (.014, .015, .016)) for i in range(4)], 0)
+
+
+def shaggy(p):
+    """A mat of moss-grown hair over the crown and down the neck."""
+    q = p - FACE
+    d = join(.05, ellipsoid(q, (0, .048, -.058), (.090, .076, .098)), cone(p, (0, 1.56, -.090), (0, 1.40, -.190), .078, .060))
+    d = cut(.02, d, ellipsoid(q, (0, -.010, .100), (.120, .112, .128)))
+    return d * .8 - .012 * (noise(p * vec(1, .22, 1), 58, 477) + .6 * noise(p * vec(1, .25, 1), 120, 478))
+
+
+def stony(mouth=None, moss=1.0):
+    """Skin like wet rock, with moss on whatever faces the drip of the cave."""
+    def f(p, n, c):
+        near, second, _ = cells(p + .02 * noise(p, 7, 473)[:, None], 11, 474)
+        c = tint(c, "33363c", smoothstep(.10, .02, second - near) * (p[:, 2] < 0) * (p[:, 1] > 1.0) * .6)
+        c = hide("6a5a58", "3c4248", mouth, .45)(p, n, c)
+        grown = smoothstep(.05, .55, noise(p, 9, 479) + .55 * n[:, 1] - 1.1 * p[:, 2] - .35) * moss
+        return tint(c, "4d5e2a", grown * (.65 + .35 * noise(p, 80, 480)))
+    return f
+
+
+# What Laura's cure is brewed from, growing on the Giant Cavern Troll
+
+HERBS = [((.10, 1.440, -.225), .10, 12), ((-.08, 1.470, -.205), .12, -16), ((.02, 1.385, -.265), .11, 4), ((-.17, 1.375, -.205), .09, -28), ((.19, 1.360, -.175), .09, 30), ((-.05, 1.250, -.235), .08, -8), ((.11, 1.260, -.225), .08, 14)]
+
+
+def herb_ends():
+    for at, tall, turn in HERBS:
+        a = np.radians(turn)
+        yield np.array(at), np.array(at) + tall * np.array([np.sin(a), .80, -.60])
+
+
+def stems(p):
+    d = np.full(len(p), 9, F)
+    for low, high in herb_ends():
+        d = np.minimum(d, cone(p, low - (high - low) * .3, high, .0085, .0065))
+        for side in (-1, 1):  # a pair of leaves
+            mid = low + (high - low) * .40
+            d = np.minimum(d, path(p, [mid, mid + np.array([side * .035, .018, -.012]), mid + np.array([side * .066, .006, -.020])], [.007, .013, .002]))
+    return d
+
+
+def blossoms(p):
+    d = np.full(len(p), 9, F)
+    for _, high in herb_ends():
+        q = p - high.astype(F)
+        a = np.arctan2(q[:, 0], q[:, 2])
+        r = np.hypot(q[:, 0], q[:, 2])
+        bell = ellipsoid(q, (0, .008, 0), (.030, .026, .030)) - .007 * np.cos(a * 5) * smoothstep(.004, .026, r)
+        d = np.minimum(d, bell * .8)
+    return d
+
+
 GOBLIN = paint("5f7236", wear=.30, dirt=.75, blotch=.14, extra=hide("7d5a34", "3f5020", goblin_mouth))
 GOBLIN_BODY = paint("5f7236", wear=.30, dirt=.75, blotch=.14, extra=hide("7d5a34", "3f5020"))
 ORC = paint("5a6648", wear=.35, dirt=.80, blotch=.16, extra=war_paint)
@@ -340,8 +486,38 @@ BRASS = paint("b08a3c", wear=.9, dirt=.7)
 
 GOBLIN_EYE, GOBLIN_LOOK = eye((.036, .001, .072), .0170, "ffd21e")
 ORC_EYE, ORC_LOOK = eye((.035, -.001, .080), .0125, "ff7a1e")
+LORD = paint("6b7434", wear=.30, dirt=.75, blotch=.14, extra=hide("8a4a34", "4a4c20", goblin_mouth, .7))
+LORD_BODY = paint("6b7434", wear=.30, dirt=.75, blotch=.14, extra=hide("8a4a34", "4a4c20", None, .7))
+GENERAL = paint("4c5444", wear=.40, dirt=.80, blotch=.18, extra=war_paint)
+BLACK_IRON = rusty_steel("3f3d40", .45)
+TROLL = paint("545c60", wear=.45, dirt=.80, blotch=.18, extra=stony())
+TROLL_FACE = paint("545c60", wear=.45, dirt=.80, blotch=.18, extra=stony(troll_mouth))
+OLD_TROLL = paint("383f3a", wear=.50, dirt=.80, blotch=.20, extra=stony(None, 1.6))
+OLD_TROLL_FACE = paint("383f3a", wear=.50, dirt=.80, blotch=.20, extra=stony(troll_mouth, 1.3))
+MOSS_HAIR = paint("3f4226", wear=.7, dirt=.7, blotch=.2, extra=fur_paint)
+
 SHAMAN_EYE, SHAMAN_LOOK = eye((.035, -.001, .080), .0125, "4affc0")
+GENERAL_EYE, GENERAL_LOOK = eye((.035, -.001, .080), .0130, "ff3a18")
+TROLL_EYE, TROLL_LOOK = eye((.038, -.006, .082), .0115, "ffe07a")
+OLD_TROLL_LOOK = eye((.038, -.006, .082), .0115, "8ad8ff")[1]
 KOBOLD_EYE, KOBOLD_LOOK = eye((.056, .021, .044), .0190, "b8f03a", .34)
+
+
+def troll(skin_, face_, look, *more):
+    return [
+        big(troll_head, 1.14, face_, bones=neck_bones, rough=.75),
+        big(TROLL_TEETH, 1.14, IVORY, rough=.6),
+        big(TROLL_EYE, 1.14, look, glow=True),
+        big(shaggy, 1.14, MOSS_HAIR),
+        Part(craggy(hulk), skin_, torso, .75),
+        Part(craggy(troll_arms), skin_, arms, .75),
+        Part(troll_legs, skin_, legs, .75),
+        Part(troll_nails, paint("3a342c", wear=.7), legs, .5),
+        Part(fit(rags, 1.42, 1.50), leather("4a3a2a"), skirt),
+        Part(fit(rope_belt, 1.36, 1.50), paint("6b5a3a", wear=.7, dirt=.8), skirt),
+        *more,
+    ]
+
 
 # As in monsters.py. The goblin and the kobold are meant to be shown at about 0.8 of the size of the dead, and the orc larger.
 WARRENS = {
@@ -426,6 +602,46 @@ WARRENS = {
         Part(fit(belt_bags, 1.34, 1.34), leather("5a4028"), skirt, .6),
         Part(fur_boots, paint("4a3526", wear=.7, dirt=.65, blotch=.15, extra=fur_paint), legs, .7),
     ], 2.05),
+    "goblin_lord": (1.0, {"spine": 2, "chest": 3, "head": -6}, [
+        big(goblin_head, 1.42, LORD, bones=neck_bones, rough=.7),
+        big(GOBLIN_TEETH, 1.42, GOLD, rough=.4, metal=.6),
+        big(GOBLIN_EYE, 1.42, GOBLIN_LOOK, glow=True),
+        big(ring_in_ear, 1.42, GOLD, rough=.4, metal=.6),
+        big(lambda p: crown(rotate(p, FACE, z=-7) + FACE, .10, .102), 1.42, GOLD, rough=.38, metal=.7),
+        big(lambda p: crown_stones(rotate(p, FACE, z=-7) + FACE, .106), 1.42, glowing("ff3a5a"), glow=True),
+        Part(fat, LORD_BODY, torso, .7),
+        Part(lambda p: lean_arms(p) - .013, LORD_BODY, arms, .7),
+        Part(lambda p: lean_legs(p) - .015, LORD_BODY, legs, .7),
+        Part(claws, paint("3a3020", wear=.6), limbs, .5),
+        Part(bangles, GOLD, arms, .4, .65),
+        Part(fit(fur, 1.10, 1.12), paint("6a5a48", wear=.6, dirt=.7, blotch=.15, extra=fur_paint), cape),
+        Part(lambda p: necklace(p - vec(0, -.010, .070)), GOLD, rigid("chest"), .4, .6),
+        Part(fit(rags, 1.42, 1.42), cloth("4a2450"), skirt),
+        Part(lambda p: torn_cape(p + vec(0, 0, .030)), cloth("4a2450"), hang),
+    ], 2.10),
+    "orc_general": (1.06, {"spine": 5, "chest": 6, "head": -10}, [
+        Part(orc_head, GENERAL, neck_bones, .7),
+        Part(tusks, IVORY, rigid("head"), .5),
+        Part(GENERAL_EYE, GENERAL_LOOK, rigid("head"), glow=True),
+        Part(lambda p: pot_helm((p - FACE) / F(1.07) + FACE) * 1.07, BLACK_IRON, rigid("head"), **RUST),
+        Part(crest, paint("8a1a14", wear=.7, dirt=.7, blotch=.2, extra=fur_paint), rigid("head")),
+        Part(burly, GENERAL, torso, .7),
+        Part(thick_arms, GENERAL, arms, .7),
+        Part(fit(breastplate, 1.27, 1.44), BLACK_IRON, torso, **RUST),
+        Part(fit(fur, 1.14, 1.30), paint("2e2622", wear=.7, dirt=.7, blotch=.15, extra=fur_paint), cape),
+        Part(spiked_pauldrons, BLACK_IRON, arms, **RUST),
+        Part(fit(arm_plates, arm=1.40), BLACK_IRON, arms, **RUST),
+        Part(trousers, cloth("2e2622"), legs),
+        Part(leg_plates, BLACK_IRON, legs, **RUST),
+        Part(fit(fauld, 1.32, 1.36), BLACK_IRON, skirt, **RUST),
+        Part(fit(rags, 1.30, 1.34), cloth("6a1512"), skirt),
+        Part(fit(wide_belt, 1.36, 1.44), leather("2c1c14"), skirt, .6),
+        Part(belt_skulls, paint("b0a27c", wear=.5, dirt=.8), skirt, .7),
+        Part(fit(lambda p: torn_cape(p + vec(0, 0, .085)), 1.30, 1.0), cloth("6a1512"), hang),
+    ], 2.0),
+    "troll": (1.0, {"spine": 15, "chest": 16, "head": -27}, troll(TROLL, TROLL_FACE, TROLL_LOOK), 1.96, -.46),
+    "cavern_troll": (1.0, {"spine": 15, "chest": 16, "head": -27}, troll(
+        OLD_TROLL, OLD_TROLL_FACE, OLD_TROLL_LOOK, big(BULL, 1.14, paint("7d7a70", wear=.8, dirt=.8, blotch=.2), rough=.8), Part(stems, paint("3f6a34", wear=.5, dirt=.5), rigid("chest")), Part(blossoms, glowing("8ad8ff"), rigid("chest"), glow=True)), 1.96, -.46),
 }
 
 
