@@ -14,7 +14,10 @@ const BEYOND := 8 # Plain rock around that, further than the camera can see.
 
 static var _blocks := {}
 
+const MOST_HOLES := 16 # As in the shader.
+
 var material := ShaderMaterial.new()
+var _holed: ShaderMaterial # The same, for the few blocks with openings in their floor.
 var _sink_from := INF
 var _sink_tween: Tween
 
@@ -31,8 +34,27 @@ func _init() -> void:
 		source.free()
 
 
-## open_tiles are map coordinates; the middle of the origin tile ends up at this node's position.
-func build(open_tiles: Array, origin: Vector2i) -> void:
+## Colors the rock and the earth.
+func tint(rock: Color, earth: Color) -> void:
+	for m: ShaderMaterial in [material, _holed]:
+		m.set_shader_parameter("rock_tint", rock)
+		m.set_shader_parameter("earth_tint", earth)
+
+
+func _cut_holes(holes: Array[Rect2]) -> void:
+	_holed = material.duplicate()
+	var cut := PackedVector4Array()
+	for h in holes.slice(0, MOST_HOLES):
+		cut.append(Vector4(h.get_center().x, h.get_center().y, h.size.x / 2, h.size.y / 2))
+	_holed.set_shader_parameter("holes", cut.size())
+	cut.resize(MOST_HOLES)
+	_holed.set_shader_parameter("hole", cut)
+
+
+## open_tiles are map coordinates; the middle of the origin tile ends up at this node's position. Holes are openings in the
+## floor, in metres, x and z.
+func build(open_tiles: Array, origin: Vector2i, holes: Array[Rect2] = []) -> void:
+	_cut_holes(holes)
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
@@ -59,7 +81,9 @@ func build(open_tiles: Array, origin: Vector2i) -> void:
 				mask |= 1 << i
 		var block := MeshInstance3D.new()
 		block.mesh = _blocks["block_%d_%d_%d" % [mask, posmod(c.x, 2), posmod(c.y, 2)]]
-		block.material_override = material
+		var middle := Vector2(c.x - origin.x - 0.5, c.y - origin.y - 0.5) * TILE
+		var around := Rect2(middle - Vector2.ONE * TILE / 2, Vector2.ONE * TILE)
+		block.material_override = _holed if holes.any(around.intersects) else material
 		block.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # Dear, and barely seen from above.
 		block.position = Vector3(c.x - origin.x - 0.5, 0, c.y - origin.y - 0.5) * TILE
 		add_child(block)
@@ -121,4 +145,5 @@ func lower_all() -> void:
 
 
 func _set_sink(line: float) -> void:
-	material.set_shader_parameter("sink_from", line)
+	for m: ShaderMaterial in [material, _holed]:
+		m.set_shader_parameter("sink_from", line)

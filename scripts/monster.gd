@@ -1,7 +1,7 @@
 class_name Monster
 extends CharacterBody3D
-## A monster that lies dormant until the hero comes near, then hunts him. Skeletons, warriors
-## and mages are this script with different numbers: see the scenes in scenes/monsters.
+## A monster that lies dormant until the hero comes near, then hunts him. Skeletons, warriors, mages, goblins
+## and orcs are this script with different numbers: see the scenes in scenes/monsters.
 ## Every attack is telegraphed by a red patch on the floor, so it can always be dodged.
 
 signal died(monster: Monster)
@@ -23,6 +23,11 @@ enum State { DORMANT, RISING, CHASE, WINDUP, SPECIAL, RECOVER, STAGGER, DEAD }
 @export var stagger_time := 0.32
 ## After this many hits in a row it stops flinching and swings back.
 @export var hits_before_retaliating := 1
+@export_group("Moves")
+## Whether it lives and breathes. Then it sits until it notices the hero, and doesn't fall to bones when it dies.
+@export var alive := false
+@export var attack_anim := "1H_Melee_Attack_Chop"
+@export var shoot_anim := "Spellcast_Shoot"
 @export_group("Ranged")
 ## Above zero, it throws bolts from this far away instead of swinging.
 @export var bolt_range := 0.0
@@ -73,7 +78,11 @@ func _ready() -> void:
 	if tint != Color.WHITE:
 		Fx.tint(_model, tint)
 	Fx.loop(_anim, ["Running_C", "Idle_Combat", "Walking_Backwards"])
-	_anim.play("Skeletons_Inactive_Floor_Pose")
+	if alive:
+		Fx.loop(_anim, ["Sit_Floor_Idle"])
+	_anim.play("Sit_Floor_Idle" if alive else "Skeletons_Inactive_Floor_Pose")
+	if alive: # So that a group doesn't breathe as one.
+		_anim.seek(randf() * _anim.current_animation_length)
 	_warning = MeshInstance3D.new()
 	_warning.mesh = _lane(bolt_range) if bolt_range > 0 else _wedge(attack_range + 0.2, attack_half_angle)
 	_warning_paint = Fx.flat(Color(1, 0.12, 0.08, 0.3))
@@ -142,6 +151,10 @@ func deepen(depth: int) -> void:
 func wake() -> void:
 	state = State.RISING
 	_timer = 1.25
+	if alive:
+		_anim.play("Sit_Floor_StandUp", 0.1, _anim.get_animation("Sit_Floor_StandUp").length / 1.25)
+		Sfx.play_at("alert", global_position)
+		return
 	_anim.play("Skeletons_Awaken_Floor", 0.1, 2.3 / 1.25)
 	Sfx.play_at("bones", global_position)
 
@@ -288,7 +301,7 @@ func _wind_up(time: float) -> void:
 	_warning.visible = true
 	Sfx.play_at("charge" if bolt_range > 0 else "alert", global_position)
 	# The blade falls about 45% of the way through this animation.
-	var anim := "Spellcast_Shoot" if bolt_range > 0 else "1H_Melee_Attack_Chop"
+	var anim := shoot_anim if bolt_range > 0 else attack_anim
 	_anim.stop(true)
 	_anim.play(anim, 0.1, _anim.get_animation(anim).length * 0.45 / time)
 
@@ -325,8 +338,8 @@ func _die() -> void:
 	collision_layer = 0
 	collision_mask = 1
 	_anim.stop(true)
-	_anim.play("Death_C_Skeletons", 0.05, 1.6)
-	Sfx.play_at("shatter", global_position)
+	_anim.play("Death_A" if alive else "Death_C_Skeletons", 0.05, 1.6)
+	Sfx.play_at("slam" if alive else "shatter", global_position)
 	died.emit(self)
 
 

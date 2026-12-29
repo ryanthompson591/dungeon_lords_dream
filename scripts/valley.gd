@@ -10,6 +10,9 @@ const SECOND_NIGHT := ["door"]
 ## The lord's own quest isn't in the game yet, nor are the Gravecaller's and the Hollow King's. Until they are, his
 ## visit brings what all three will.
 const AFTER_LORD := ["burster", "gravecaller", "archmage", "king"]
+## The boss whose fall, in his own dungeon, brings the stairs and all that lives on the second level.
+const OPENS_STAIRS := "king"
+const SECOND_LEVEL := ["stairs_down", "stairs_up", "kobold", "goblin", "goblin_archer", "orc", "orc_shaman"]
 
 const QUESTS := {
 	"burning_town": {"name": "The burning town", "boss": "cinderbone", "opens": "saw_fire", "unlocks": ["cinderbone", "boneling", "warrior"],
@@ -35,6 +38,8 @@ static func how_to_unlock(kind: String) -> String:
 			if id == "burning_town":
 				return "Beat the burning town first: the path south opens at level %d, once you have a house." % Game.SOUTH_PATH_LEVEL
 			return "Beat the %s in the valley first." % DungeonLayout.MONSTERS[QUESTS[id].boss].name
+	if kind in SECOND_LEVEL:
+		return "Beat the %s in your own dungeon first." % DungeonLayout.MONSTERS[OPENS_STAIRS].name
 	return "It comes after a lord has visited the town."
 
 

@@ -14,6 +14,11 @@ const MONSTER_SCENES := {
 	"ghoul": preload("res://scenes/monsters/ghoul.tscn"),
 	"guard": preload("res://scenes/monsters/guard.tscn"),
 	"gravecaller": preload("res://scenes/monsters/gravecaller.tscn"),
+	"kobold": preload("res://scenes/monsters/kobold.tscn"),
+	"goblin": preload("res://scenes/monsters/goblin.tscn"),
+	"orc": preload("res://scenes/monsters/orc.tscn"),
+	"goblin_archer": preload("res://scenes/monsters/goblin_archer.tscn"),
+	"orc_shaman": preload("res://scenes/monsters/orc_shaman.tscn"),
 	"captain": preload("res://scenes/monsters/captain.tscn"),
 	"archmage": preload("res://scenes/monsters/archmage.tscn"),
 	"king": preload("res://scenes/monsters/king.tscn"),
@@ -21,9 +26,9 @@ const MONSTER_SCENES := {
 	"bone_king": preload("res://scenes/monsters/bone_king.tscn"),
 }
 
-var layout: DungeonLayout = Game.layout
+var layout: DungeonLayout = Game.dungeon.level(Game.dungeon_level)
 var slain: Dictionary = Game.today.slain # What has died here since the hero last slept.
-var carried := 0
+var carried := Game.carried
 var chest_coins := 0 # In every chest. Kills add to it; opening any chest empties them all.
 var danger_slain := 0 # Since a chest was last opened. Improves the gear inside.
 var hero: Hero
@@ -40,6 +45,7 @@ var _rng := RandomNumberGenerator.new()
 var _chest_panel := ChestPanel.new()
 var _altar_panel := AltarPanel.new()
 var _altar := Vector3.INF # Where it stands, or INF if there is none.
+var _left_elsewhere := {"monsters": 0, "chests": 0} # What is still to do on the other levels.
 
 @onready var _view: DungeonView = $DungeonView
 @onready var _hud: Hud = $Hud
@@ -49,7 +55,8 @@ var _altar := Vector3.INF # Where it stands, or INF if there is none.
 func _ready() -> void:
 	_view.build(layout)
 	hero = preload("res://scenes/hero.tscn").instantiate()
-	hero.position = Vector3(0, 0, 2)
+	var by_stairs := _is_own() and Game.came_by != Game.NO_STAIRS
+	hero.position = _view.beside_stairs(Game.came_by) if by_stairs else Vector3(0, 0, 2)
 	add_child(hero)
 	hero.hitpoints = Game.hitpoints_now()
 	hero.guard_used = int(Game.today.guard_used)
@@ -62,13 +69,14 @@ func _ready() -> void:
 	hero.mana_used = int(Game.today.mana_used)
 	_hud.show_skills_of(hero)
 	hero.died.connect(_on_hero_died)
-	company.setup(hero)
+	company.setup(hero, _way_behind() if by_stairs else Vector3.BACK)
 	add_child(company)
 	_hud.show_company(company)
 	_camera.target = hero
 	_camera.snap()
-	var from_mouth := {}
-	layout.paths_to(DungeonLayout.ENTRANCE.get_center(), from_mouth)
+	var from_mouth: Dictionary = Game.dungeon.steps_from_mouth()[layout.number - 1] if _is_own() else {}
+	if _is_own():
+		_look_elsewhere()
 	for tile: Vector2i in layout.things:
 		_add_thing(tile, layout.things[tile], _depth(from_mouth.get(tile, 0)))
 	_add_old_drops()
@@ -77,8 +85,9 @@ func _ready() -> void:
 	_chest_panel.closed.connect(_show_hero)
 	_altar_panel.closed.connect(_on_altar_left)
 	_altar_panel.sacrificed.connect(_on_sacrificed)
-	_place_altar()
-	_add_exit_glow()
+	if layout.number == 1:
+		_place_altar()
+		_add_exit_glow()
 	_add_lantern()
 	_add_sounds()
 	_show_hero()
@@ -90,6 +99,8 @@ func _ready() -> void:
 # --- What another place to fight may do differently: see quest_level.gd -------
 
 func _greeting() -> String:
+	if Game.came_by != Game.NO_STAIRS:
+		return "Level %d. What lives down here is far stronger than bones." % layout.number if layout.number > 1 else "Back on the first level."
 	return "Kills fill the loot bar. The fuller it is, the better the next chest." if Game.today.visits <= 1 else "Everything is as you left it."
 
 
@@ -106,7 +117,7 @@ func _exit_prompt() -> String:
 
 
 func _cleared_words() -> String:
-	return "Dungeon cleared - L to exit"
+	return "Dungeon cleared - L to exit" if _left_elsewhere.monsters == 0 else "This level is cleared. More are waiting %s." % ("below" if layout.number == 1 else "above")
 
 
 ## What is said under the money he carries.
@@ -122,11 +133,57 @@ func _lose() -> void:
 	Game.die_in_dungeon(carried)
 
 
+# --- Other levels ------------------------------------------------------------
+
+## False on a quest, which is no part of his dungeon.
+func _is_own() -> bool:
+	return layout in Game.dungeon.levels
+
+
+func _look_elsewhere() -> void:
+	for other in Game.dungeon.levels:
+		if other == layout:
+			continue
+		for tile: Vector2i in other.things:
+			var kind: String = other.things[tile]
+			var key := Game.tile_key(tile, other.number)
+			if DungeonLayout.MONSTERS.has(kind):
+				_left_elsewhere.monsters += maxi(DungeonLayout.MONSTERS[kind].get("pack", 1) - int(slain.get(key, 0)), 0)
+			elif kind == DungeonLayout.CHEST and not key in Game.today.opened:
+				_left_elsewhere.chests += 1
+
+
+## Where there is floor for his company to stand on, seen from the stairs he came by.
+func _way_behind() -> Vector3:
+	for side: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
+		if layout.is_floor(Game.came_by + side):
+			return Vector3(side.x, 0, side.y)
+	return Vector3.ZERO
+
+
+## The tile of the stairs he stands at, or Game.NO_STAIRS.
+func _stairs_in_reach() -> Vector2i:
+	for tile: Vector2i in layout.stairs():
+		if _near(_view.stairs_spot(tile)[0]):
+			return tile
+	return Game.NO_STAIRS
+
+
+func _take_stairs(tile: Vector2i) -> void:
+	_ending = true
+	hero.lock()
+	_remember()
+	Sfx.play("place")
+	Game.take_stairs(tile, layout.things[tile], carried)
+
+
 # --- Filling the dungeon -----------------------------------------------------
 
 
 func _add_thing(tile: Vector2i, kind: String, depth: int) -> void:
-	var key := "%d,%d" % [tile.x, tile.y]
+	var key := Game.tile_key(tile, layout.number)
+	if DungeonLayout.is_stairs(kind):
+		return # The view builds them.
 	if kind == DungeonLayout.CHEST:
 		var spot := _view.chest_spot(tile)
 		var node := _view.piece("chest", spot[0], spot[1])
@@ -216,17 +273,26 @@ func _process(delta: float) -> void:
 		_hud.set_prompt("E   Sacrifice something on the altar")
 	elif _door_in_reach() != null:
 		_hud.set_prompt("E   Open the door")
+	elif _stairs_in_reach() != Game.NO_STAIRS:
+		var down: bool = layout.things[_stairs_in_reach()] == DungeonLayout.STAIRS_DOWN
+		_hud.set_prompt("E   Go down to level %d" % (layout.number + 1) if down else "E   Go up to level %d" % (layout.number - 1))
 	elif _at_exit():
 		_hud.set_prompt(_exit_prompt())
 	else:
 		_hud.set_prompt("")
 
 
-## Every monster is dead and every chest claimed. Chests left over when the coins are gone can't be opened, so they don't count.
+## Every monster on this level is dead and every chest claimed. Chests left over when the coins are gone can't be opened, so
+## they don't count.
 func _is_cleared() -> bool:
 	return layout.things.values().any(func(kind: String): return DungeonLayout.MONSTERS.has(kind)) \
 			and get_tree().get_nodes_in_group("enemies").is_empty() \
 			and (chest_coins == 0 or chests.all(func(c: Dictionary): return c.open))
+
+
+## The same for all levels. Then he can leave from wherever he is.
+func _is_all_cleared() -> bool:
+	return _cleared > CLEARED_FOR and _left_elsewhere.monsters == 0 and (chest_coins == 0 or _left_elsewhere.chests == 0)
 
 
 func _leave() -> void:
@@ -237,7 +303,7 @@ func _leave() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("leave") and _cleared > CLEARED_FOR and not _ending and not hero.state in [Hero.State.LOCKED, Hero.State.DEAD]:
+	if event.is_action_pressed("leave") and _is_all_cleared() and not _ending and not hero.state in [Hero.State.LOCKED, Hero.State.DEAD]:
 		_leave()
 		return
 	if not event.is_action_pressed("interact") or _ending or hero.state != Hero.State.MOVE:
@@ -255,20 +321,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		_altar_panel.open()
 	elif _door_in_reach() != null:
 		_open_door(_door_in_reach())
+	elif _stairs_in_reach() != Game.NO_STAIRS:
+		_take_stairs(_stairs_in_reach())
 	elif _at_exit():
 		_leave()
 
 
-## Leaves the dungeon as it is until he comes back or sleeps.
+## Leaves this level as it is until he comes back or sleeps. What is remembered of the others stays.
 func _remember() -> void:
 	Game.today.chest_coins = chest_coins
 	Game.today.danger = danger_slain
-	Game.today.left = {}
 	for c in chests:
+		Game.today.left.erase(c.key)
 		if not c.left.is_empty():
 			Game.today.left[c.key] = c.left.to_data()
-	Game.today.dropped = drops.map(func(d: Drop): return {"id": d.id, "x": d.position.x, "z": d.position.z})
-	Game.today.doors = doors.filter(func(d: Door): return d.is_open).map(func(d: Door): return d.get_meta("key"))
+	Game.today.dropped = Game.today.dropped.filter(func(it: Dictionary): return int(it.get("level", 1)) != layout.number) \
+			+ drops.map(func(d: Drop): return {"id": d.id, "x": d.position.x, "z": d.position.z, "level": layout.number})
+	for d in doors:
+		if d.is_open and not d.get_meta("key") in Game.today.doors:
+			Game.today.doors.append(d.get_meta("key"))
 	Game.today.wounds = hero.max_hitpoints - hero.hitpoints
 	Game.today.guard_used = hero.guard_used
 	Game.today.mana_used = hero.mana_used
@@ -344,7 +415,7 @@ func _on_altar_left() -> void:
 
 
 func _at_exit() -> bool:
-	return _near(DungeonView.exit_point() + Vector3(0, 0, -0.9))
+	return layout.number == 1 and _near(DungeonView.exit_point() + Vector3(0, 0, -0.9))
 
 
 func _near(point: Vector3) -> bool:
@@ -495,7 +566,8 @@ func _lay_down(id: String, at: Vector3) -> Drop:
 ## What he left lying in his own dungeon earlier today.
 func _add_old_drops() -> void:
 	for it: Dictionary in Game.today.dropped:
-		_lay_down(it.id, Vector3(it.x, 0, it.z))
+		if int(it.get("level", 1)) == layout.number:
+			_lay_down(it.id, Vector3(it.x, 0, it.z))
 
 
 func _pick_up_near() -> void:
@@ -545,12 +617,13 @@ func _level_up_words(before: int) -> String:
 
 func _on_boss_beaten(boss: Boss) -> void:
 	Music.sting("level_up")
-	Game.beat_own_boss = Game.beat_own_boss or layout == Game.layout # Not on a quest in the valley.
+	Game.beat_own_boss = Game.beat_own_boss or _is_own() # Not on a quest in the valley.
 	var words := "The %s falls!" % DungeonLayout.MONSTERS[boss.kind].name
 	if not boss.kind in Game.bosses_beaten:
 		Game.bosses_beaten.append(boss.kind)
-	if layout == Game.layout:
+	if _is_own():
 		words += "\n" + Game.learn_iron()
+		words = words.strip_edges() + "\n" + Game.learn_stairs()
 	_hud.say(words.strip_edges(), 6.0)
 
 

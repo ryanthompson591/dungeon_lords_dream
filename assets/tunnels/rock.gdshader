@@ -13,6 +13,9 @@ uniform vec3 top_tint : source_color = vec3(0.55, 0.47, 0.52);
 // Rock south of this line (towards the camera) sinks to low_height so it can't hide the hero.
 uniform float sink_from = 100000.0;
 uniform float low_height = 0.3;
+// Openings in the floor, where stairs go down: x and z of the middle, then half their size.
+uniform int holes = 0;
+uniform vec4 hole[16];
 
 varying vec3 at;
 varying vec3 facing;
@@ -25,6 +28,11 @@ void vertex() {
 }
 
 void fragment() {
+	for (int i = 0; i < holes; i++) {
+		if (at.y < 0.14 && all(lessThan(abs(at.xz - hole[i].xy), hole[i].zw))) {
+			discard;
+		}
+	}
 	vec3 w = pow(abs(normalize(facing)), vec3(5.0));
 	w /= w.x + w.y + w.z;
 	vec2 ux = at.zy * scale;

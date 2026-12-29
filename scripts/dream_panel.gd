@@ -1,7 +1,7 @@
 class_name DreamPanel
 extends VBoxContainer
 ## The building menu along the bottom of the dream: an icon for each category, and beside them the icons of
-## whatever the open one holds. Pointing at an icon says its name.
+## whatever the open one holds on the level being dreamed. Pointing at an icon says its name.
 
 signal chosen(tool: String)
 
@@ -15,10 +15,11 @@ const BUTTON := 72.0
 const ICON := 56
 const GAP := 6
 
-var categories := {MONSTERS: [], BOSSES: [], SPECIAL: [DungeonLayout.CHEST, DungeonLayout.DOOR], DIGGING: [DIG, ERASE]} # Name -> its tools
+var categories := {MONSTERS: [], BOSSES: [], SPECIAL: [DungeonLayout.CHEST, DungeonLayout.DOOR, DungeonLayout.STAIRS_DOWN, DungeonLayout.STAIRS_UP], DIGGING: [DIG, ERASE]} # Name -> its tools
 var tabs := {} # Category -> Button
 var buttons := {} # Tool -> Button
 var open_category := ""
+var level := 1 # Of the dungeon.
 
 var _last := {} # Category -> the tool last chosen from it
 var _prices := {} # Tool -> Label
@@ -46,16 +47,21 @@ func _ready() -> void:
 	line.custom_minimum_size.x = 2
 	line.mouse_filter = MOUSE_FILTER_IGNORE
 	bar.add_child(line)
-	# As wide as the fullest category, so that the categories stay put when another is opened.
+	# As wide as the fullest category on any level, so that the categories stay put when another is opened.
 	var shelf := HBoxContainer.new()
 	shelf.mouse_filter = MOUSE_FILTER_IGNORE
 	shelf.add_theme_constant_override("separation", GAP)
-	var most: int = categories.values().map(func(tools: Array): return tools.size()).max()
+	var most := 0
+	for number in range(1, Dungeon.DEPTH + 1):
+		for category: String in categories:
+			most = maxi(most, tools_in(category, number).size())
 	shelf.custom_minimum_size.x = most * (BUTTON + GAP) - GAP
 	bar.add_child(shelf)
 	for category: String in categories:
-		for i: int in categories[category].size():
-			_add_tool(shelf, categories[category][i], i + 1)
+		for number in range(1, Dungeon.DEPTH + 1):
+			for tool: String in tools_in(category, number):
+				if not buttons.has(tool):
+					_add_tool(shelf, tool, tools_in(category, number).find(tool) + 1)
 	_name_tag.add_theme_stylebox_override("panel", Ui.box(Ui.INK, Ui.GOLD))
 	_name_tag.get_theme_stylebox("panel").set_content_margin_all(6)
 	_name_tag.mouse_filter = MOUSE_FILTER_IGNORE
@@ -63,6 +69,21 @@ func _ready() -> void:
 	_name_tag.visible = false
 	_name_tag.add_child(_name)
 	add_child(_name_tag)
+
+
+func tools_in(category: String, number := level) -> Array:
+	return categories[category].filter(func(tool: String): return DungeonLayout.fits_level(tool, number))
+
+
+## Offers what belongs on another level. A category with nothing there can't be opened.
+func show_level(number: int) -> void:
+	level = number
+	for category: String in categories:
+		var here := tools_in(category)
+		tabs[category].disabled = here.is_empty()
+		tabs[category].get_child(0).modulate = Color(0.55, 0.55, 0.6, 0.6) if here.is_empty() else Color.WHITE
+		if not here.is_empty() and not _last[category] in here:
+			_last[category] = here[0]
 
 
 func _icon_button(row: Container, icon: Control, press: Callable) -> Button:
@@ -105,6 +126,8 @@ func _picture(tool: String) -> Control:
 			var door := Door.new()
 			door.setup(true) # Not as bright as on the map.
 			return ModelIcon.make(door, ICON, Vector3(0.35, 0.25, 1), Rect2(0, 1.4, 0, 3.6))
+		DungeonLayout.STAIRS_DOWN: return ModelIcon.make(load("res://assets/props/stairs_down.glb").instantiate(), ICON, Vector3(0.25, 1.3, 1), Rect2(0, -0.45, 0, 3.0))
+		DungeonLayout.STAIRS_UP: return ModelIcon.make(load("res://assets/props/stairs_up.glb").instantiate(), ICON, Vector3(0.4, 0.5, 1), Rect2(0, 0.95, 0, 3.1))
 	var it: Dictionary = DungeonLayout.MONSTERS[tool]
 	var back := Control.new()
 	back.custom_minimum_size = Vector2.ONE * ICON
@@ -126,6 +149,8 @@ func name_of(tool: String) -> String:
 		ERASE: return "Erase"
 		DungeonLayout.CHEST: return "Chest"
 		DungeonLayout.DOOR: return "Door"
+		DungeonLayout.STAIRS_DOWN: return "Stairs down"
+		DungeonLayout.STAIRS_UP: return "Stairs up"
 	return DungeonLayout.MONSTERS[tool].name
 
 
@@ -143,6 +168,8 @@ func refresh(reverie: int) -> void:
 
 ## Opens a category and takes up what was last used from it.
 func _open(category: String) -> void:
+	if tools_in(category).is_empty():
+		return
 	chosen.emit(_last[category])
 
 
@@ -156,7 +183,7 @@ func choose(tool: String) -> void:
 	Ui.show_choice(tabs, open_category)
 	Ui.show_choice(buttons, tool)
 	for other: String in buttons:
-		buttons[other].visible = other in categories[open_category]
+		buttons[other].visible = other in tools_in(open_category)
 
 
 func say(tip: String) -> void:
@@ -165,7 +192,9 @@ func say(tip: String) -> void:
 
 ## The tool a number of steps after another, going through every category.
 func after(tool: String, steps: int) -> String:
-	var all := buttons.keys()
+	var all := []
+	for category: String in categories:
+		all.append_array(tools_in(category))
 	return all[posmod(all.find(tool) + steps, all.size())]
 
 
@@ -173,8 +202,8 @@ func after(tool: String, steps: int) -> String:
 func press_number(number: int, shift: bool) -> void:
 	if shift and number <= categories.size():
 		_open(categories.keys()[number - 1])
-	elif not shift and number <= categories[open_category].size():
-		chosen.emit(categories[open_category][number - 1])
+	elif not shift and number <= tools_in(open_category).size():
+		chosen.emit(tools_in(open_category)[number - 1])
 
 
 func _show_name(b: Button) -> void:

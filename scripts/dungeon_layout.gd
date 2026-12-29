@@ -1,16 +1,19 @@
 class_name DungeonLayout
 extends RefCounted
-## The dungeon as the hero dreamed it: tunnels dug tile by tile, with monsters and chests placed
+## One level of the dungeon as the hero dreamed it: tunnels dug tile by tile, with monsters and chests placed
 ## in them. Digging side by side makes wider halls. Everything costs reverie, and erasing gives it back.
-## Pure rules with no visuals, shared by the dream (editing) and the crawl (playing).
+## Pure rules with no visuals, shared by the dream (editing) and the crawl (playing). dungeon.gd joins the levels with stairs.
 
 const SIZE := Vector2i(61, 41)
 const ENTRANCE := Rect2i(29, 38, 3, 3)
 const CHEST := "chest"
 const DOOR := "door"
+const STAIRS_DOWN := "stairs_down"
+const STAIRS_UP := "stairs_up"
 const TUNNEL_COST := 1
 const CHEST_COST := 5
 const DOOR_COST := 3
+const STAIRS_COST := 10 # For both ends.
 ## Monsters this many steps further from the cave mouth are one depth stronger, and worth more.
 const DEPTH_TILES := 8
 
@@ -18,6 +21,7 @@ const DEPTH_TILES := 8
 ## Killing a monster gives back a little reverie. Bosses need a hall to fight in, one of each at most.
 ## A pack is several for one price; its coins and experience are for each. Essence is
 ## the gear it may drop, one piece at a time: see Game.roll_drop. The model, scale and tint are for the dream.
+## Each lives on one level of the dungeon only, the first unless it says otherwise.
 const MONSTERS := {
 	"skeleton": {"name": "Skeleton", "color": Color("d8d0b8"), "cost": 5, "danger": 1, "coins": 150, "xp": 10, "reverie": 1, "model": "monster_skeleton", "drops": ["copper_sword"], "does": "Plain and dependable."},
 	"mage": {"name": "Mage", "color": Color("a070ff"), "cost": 7, "danger": 2, "coins": 240, "xp": 16, "reverie": 1, "model": "monster_mage", "drops": ["leather", "mage_staff"], "does": "Throws bolts from afar."},
@@ -27,6 +31,11 @@ const MONSTERS := {
 	"ghoul": {"name": "Ghoul", "color": Color("8fbf6a"), "cost": 8, "danger": 2, "coins": 280, "xp": 18, "reverie": 1, "model": "monster_ghoul", "drops": ["swift_boots"], "does": "Leaps on him from a distance."},
 	"guard": {"name": "Bone Guard", "color": Color("6aa0f0"), "cost": 9, "danger": 3, "coins": 340, "xp": 24, "reverie": 1, "model": "monster_guard", "drops": ["sword", "knight_shield"], "does": "Its shield stops blows until it swings."},
 	"gravecaller": {"name": "Gravecaller", "color": Color("50e0a0"), "cost": 11, "danger": 3, "coins": 400, "xp": 28, "reverie": 1, "model": "monster_gravecaller", "drops": ["vigor_ring"], "does": "Raises fallen monsters."},
+	"kobold": {"name": "Kobolds", "color": Color("e0915a"), "cost": 10, "danger": 2, "coins": 150, "xp": 11, "reverie": 1, "level": 2, "pack": 3, "model": "monster_kobold", "scale": 1.1, "drops": ["iron", "lucky_coin"], "does": "Three of them, quick and never alone."},
+	"goblin": {"name": "Goblin", "color": Color("7ec850"), "cost": 11, "danger": 3, "coins": 520, "xp": 36, "reverie": 1, "level": 2, "model": "monster_goblin", "scale": 1.4, "drops": ["swift_boots", "necklace"], "does": "Fast, and strikes sooner than you expect."},
+	"orc": {"name": "Orc", "color": Color("4f8f5a"), "cost": 16, "danger": 5, "coins": 950, "xp": 64, "reverie": 2, "level": 2, "model": "monster_orc", "scale": 1.8, "drops": ["greataxe", "spiked_shield"], "does": "Hard to bring down. Its axe breaks bones."},
+	"goblin_archer": {"name": "Goblin Archer", "color": Color("c8d850"), "cost": 12, "danger": 3, "coins": 560, "xp": 38, "reverie": 1, "level": 2, "model": "monster_goblin_archer", "scale": 1.4, "drops": ["vigor_ring", "candlestick"], "does": "Quick arrows from afar."},
+	"orc_shaman": {"name": "Orc Shaman", "color": Color("40c8b0"), "cost": 15, "danger": 4, "coins": 800, "xp": 54, "reverie": 2, "level": 2, "model": "monster_orc_shaman", "scale": 1.7, "drops": ["dream_shard", "tome"], "does": "Slow bolts that hit like a hammer."},
 	"captain": {"name": "Bone Captain", "color": Color("ff5040"), "cost": 40, "danger": 8, "coins": 1500, "xp": 90, "reverie": 5, "boss": true, "model": "monster_captain", "scale": 2.8, "drops": ["greatsword"], "does": "Charges, and calls skeletons."},
 	"cinderbone": {"name": "Cinderbone", "color": Color("ff8a20"), "cost": 55, "danger": 10, "coins": 2000, "xp": 120, "reverie": 7, "boss": true, "model": "monster_cinderbone", "scale": 2.8, "drops": ["chain"], "does": "Charges, and the ground burns behind it."},
 	"bone_king": {"name": "Bone King", "color": Color("ffb830"), "cost": 60, "danger": 11, "coins": 2300, "xp": 140, "reverie": 8, "boss": true, "model": "monster_guard", "scale": 2.8, "drops": ["spiked_shield"], "does": "Half safe behind its shield. Calls skeletons, and throws bolts all around."},
@@ -36,19 +45,37 @@ const MONSTERS := {
 
 const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
+var number := 1 # Which level of the dungeon this is. Only the first has the cave mouth.
 var tunnels := {} # Vector2i -> true
-var things := {} # Vector2i -> CHEST, DOOR or a key of MONSTERS
+var things := {} # Vector2i -> CHEST, DOOR, STAIRS_DOWN, STAIRS_UP or a key of MONSTERS
+
+
+func _init(which := 1) -> void:
+	number = which
 
 
 static func cost_of(kind: String) -> int:
 	match kind:
 		CHEST: return CHEST_COST
 		DOOR: return DOOR_COST
+		STAIRS_DOWN, STAIRS_UP: return STAIRS_COST
 	return MONSTERS[kind].cost
 
 
 static func is_boss(kind: String) -> bool:
 	return MONSTERS.get(kind, {}).get("boss", false)
+
+
+static func is_stairs(kind: String) -> bool:
+	return kind == STAIRS_DOWN or kind == STAIRS_UP
+
+
+## Whether something belongs on a level of the dungeon.
+static func fits_level(kind: String, level: int) -> bool:
+	match kind:
+		STAIRS_DOWN: return level < Dungeon.DEPTH
+		STAIRS_UP: return level > 1
+	return not MONSTERS.has(kind) or MONSTERS[kind].get("level", 1) == level
 
 
 ## How deep a tile is, from 1 at the cave mouth, given its steps from there.
@@ -63,12 +90,22 @@ static func worth_at(depth: int) -> float:
 
 # --- Reading the map ---------------------------------------------------------
 
+func is_mouth(tile: Vector2i) -> bool:
+	return number == 1 and ENTRANCE.has_point(tile)
+
+
+## The foot or the head of stairs built from another level may stand where nothing was dug.
 func is_floor(tile: Vector2i) -> bool:
-	return tunnels.has(tile) or ENTRANCE.has_point(tile)
+	return tunnels.has(tile) or is_mouth(tile) or is_stairs(things.get(tile, ""))
 
 
 func floor_tiles() -> Array:
 	var out := tunnels.keys()
+	for t: Vector2i in things:
+		if is_stairs(things[t]) and not tunnels.has(t):
+			out.append(t)
+	if number > 1:
+		return out
 	for x in range(ENTRANCE.position.x, ENTRANCE.end.x):
 		for y in range(ENTRANCE.position.y, ENTRANCE.end.y):
 			out.append(Vector2i(x, y))
@@ -104,11 +141,16 @@ func paths_to(goal: Vector2i, steps := {}, shut := {}) -> Dictionary:
 	return next
 
 
-## Tunnels that no longer join up with the cave mouth.
-func cut_off_tiles() -> Array[Vector2i]:
-	var reached := paths_to(ENTRANCE.get_center())
+func stairs() -> Array:
+	return things.keys().filter(func(t: Vector2i): return is_stairs(things[t]))
+
+
+## Floor that can't be reached from the cave mouth. For a dungeon with stairs, pass what Dungeon.steps_from_mouth finds.
+func cut_off_tiles(reached := {}) -> Array[Vector2i]:
+	if reached.is_empty() and number == 1:
+		reached = paths_to(ENTRANCE.get_center())
 	var out: Array[Vector2i] = []
-	for t: Vector2i in tunnels:
+	for t: Vector2i in floor_tiles():
 		if not reached.has(t):
 			out.append(t)
 	return out
@@ -164,15 +206,17 @@ func why_not_dig(tile: Vector2i, reverie: int) -> String:
 	for side in SIDES:
 		touches = touches or is_floor(tile + side)
 	if not touches:
-		return "Dig outward from the cave mouth or another tunnel."
+		return "Dig outward from the cave mouth or another tunnel." if number == 1 else "Dig outward from the stairs or another tunnel."
 	if reverie < TUNNEL_COST:
 		return "You are out of Reverie."
 	return ""
 
 
-## Returns "" if this can be placed here, otherwise the reason it can't.
+## Returns "" if this can be placed here, otherwise the reason it can't. Ask Dungeon instead, which knows about stairs.
 func why_not_place(kind: String, tile: Vector2i, reverie: int) -> String:
-	if ENTRANCE.has_point(tile):
+	if not fits_level(kind, number):
+		return "The %s belongs on level %d." % [MONSTERS[kind].name, MONSTERS[kind].get("level", 1)] if MONSTERS.has(kind) else "These stairs lead nowhere from here."
+	if is_mouth(tile):
 		return "Keep the cave mouth clear."
 	if not tunnels.has(tile):
 		return "Dig a tunnel here first."
@@ -227,8 +271,8 @@ func to_data() -> Dictionary:
 
 
 ## `saved_mouth` is where the cave mouth is in the data's own coordinates.
-static func from_data(data: Dictionary, saved_mouth := Vector2i.ZERO) -> DungeonLayout:
-	var out := DungeonLayout.new()
+static func from_data(data: Dictionary, saved_mouth := Vector2i.ZERO, which := 1) -> DungeonLayout:
+	var out := DungeonLayout.new(which)
 	var shift := ENTRANCE.get_center() - saved_mouth
 	for t: Array in data.tunnels:
 		out.tunnels[Vector2i(int(t[0]), int(t[1])) + shift] = true
