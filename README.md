@@ -112,7 +112,9 @@ Beaten monsters sometimes drop a piece of their gear, and bosses always do: see 
 that from what he sacrifices on the altar inside the cave mouth. The first boss beaten there brings iron ore too. Ore is for
 the blacksmith, who buys it and uses it up on upgrades after the first and on making weapons and iron armor. What each takes is
 in `scripts/items.gd` ("MADE").
-Adventurers who live in town sell things to the general store most days, where he can buy them to sacrifice.
+The general store buys anything, and keeps all of the same thing in one slot with a count. Each day a trader and the adventurers
+who live in town bring it new things, which he can buy to sacrifice, and other people buy some of what it has. The more it has of
+one thing, the faster that sells.
 What he puts in the treasury is safe there, and weighs nothing on him.
 
 ## Allies
@@ -128,7 +130,7 @@ anyone. An ally who goes down is out until he sleeps. The guild's roster is wher
 - `scripts/items.gd`: every item, its weight and price, and what the loot bar does. A new gear or treasure line here can be sold by
   adventurers, and needs a picture in `assets/items`: see `tools/art/treasures.py` and `tools/art/item_icons.gd`.
 - `scripts/stash.gd`: how stacks of items move. `scripts/stash_panel.gd` is the screen for it, and `chest_panel.gd`, `altar_panel.gd` and
-  `store_panel.gd` are its variations. `scripts/general_store.gd`: how often adventurers sell, and what.
+  `store_panel.gd` are its variations. `scripts/general_store.gd`: what comes in each day, and how fast things sell.
 - `scripts/news_card.gd`: the card that tells what is new. `Game.is_unlocked` decides what can be placed, and the dream announces
   whatever that newly allows. Call `Game._tell` during the night to add a line to the morning news.
 - `scripts/skills.gd`: every skill and spell, the level each comes at, and its numbers. `scripts/hero.gd` plays them out.

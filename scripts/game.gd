@@ -43,7 +43,7 @@ var town := TownLayout.new()
 var worn := {} # Slot of Items.SLOTS -> the stack he wears there, as in a Stash, or {}. It weighs nothing on him.
 var pack := Stash.new(PACK_SLOTS)
 var treasury := Stash.new(TREASURY_SLOTS)
-var shelves := Stash.new(GeneralStore.SHELVES) # What the store has for sale.
+var shelves := Stash.new(GeneralStore.SHELVES, true) # What the store has for sale.
 var store_opened := false # The storekeeper has filled the shelves for the first time.
 var ore := 0 # Iron ore the blacksmith has bought and not used yet.
 var offered := {} # Item id -> how many have been sacrificed on the altar. These can turn up in it.
@@ -672,7 +672,7 @@ func sleep() -> void:
 		_tell("building", TownLayout.kind_of(key), "The builders have finished", town.called(key))
 	var sales := GeneralStore.open_day(town, shelves, level, _rng)
 	if not sales.is_empty():
-		_tell("building", "store", "New at the general store", "\n".join(sales) if sales.size() <= 2 else "%d adventurers sold things there." % sales.size())
+		_tell("building", "store", "Trade at the general store", "\n".join(sales))
 	if earned > 0:
 		_tell("building", "bank", "Interest from the bank", "%s added to your savings" % Money.text(earned))
 	reverie += nightly_reverie()
