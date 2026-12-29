@@ -117,7 +117,9 @@ func _exit_prompt() -> String:
 
 
 func _cleared_words() -> String:
-	return "Dungeon cleared - L to exit" if _left_elsewhere.monsters == 0 else "This level is cleared. More are waiting %s." % ("below" if layout.number == 1 else "above")
+	if _is_done_elsewhere():
+		return "Dungeon cleared - L to exit"
+	return "This level is cleared. %s %s." % ["More are waiting" if _left_elsewhere.monsters > 0 else "A chest is still shut", "below" if layout.number == 1 else "above"]
 
 
 ## What is said under the money he carries.
@@ -292,7 +294,11 @@ func _is_cleared() -> bool:
 
 ## The same for all levels. Then he can leave from wherever he is.
 func _is_all_cleared() -> bool:
-	return _cleared > CLEARED_FOR and _left_elsewhere.monsters == 0 and (chest_coins == 0 or _left_elsewhere.chests == 0)
+	return _cleared > CLEARED_FOR and _is_done_elsewhere()
+
+
+func _is_done_elsewhere() -> bool:
+	return _left_elsewhere.monsters == 0 and (chest_coins == 0 or _left_elsewhere.chests == 0)
 
 
 func _leave() -> void:

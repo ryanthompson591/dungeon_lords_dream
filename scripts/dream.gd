@@ -220,6 +220,7 @@ func wake() -> void:
 	if Game.dungeon.monster_count() == 0:
 		_complain("Place at least one monster before you wake.")
 		return
+	_steps = Game.dungeon.steps_from_mouth()
 	for l in Game.dungeon.levels:
 		var why := ""
 		var where := []
