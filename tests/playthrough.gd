@@ -744,7 +744,7 @@ func _mouse() -> void:
 	_point(_on_screen(_at(15, 12)))
 	await _frames(2)
 	_expect(not panel._name_tag.visible, "the name goes when the pointer does")
-	_expect(panel.after("erase", 1) == "skeleton" and panel.after("skeleton", -1) == "erase", "shoulder buttons go through every category")
+	_expect(panel.after("erase", 1) == "darts" and panel.after("lightning", 1) == "skeleton" and panel.after("skeleton", -1) == "lightning", "shoulder buttons go through every category")
 	await _click(_on_screen(_at(15, 12)))
 	await _click(panel.tabs["Special"].get_global_rect().get_center())
 	await _click(panel.buttons["chest"].get_global_rect().get_center())
@@ -2008,7 +2008,7 @@ func _slay_boss(then: String) -> void:
 func _valley() -> void:
 	Game.start_from(0)
 	await _scene("Town")
-	_expect(Game.unlocked == ["skeleton", "mage", "chest", "door"], "early on there are only skeletons, mages, chests and doors")
+	_expect(Game.unlocked == ["skeleton", "mage", "chest", "door", "darts"], "early on there are only skeletons, mages, chests, doors and dart traps")
 	await _tap(KEY_V)
 	var town = get_tree().current_scene
 	_expect(not town._valley.visible and town.hero.state == Hero.State.MOVE and "nothing in the valley" in town._hud._message.text, "V does nothing before the valley is known")
