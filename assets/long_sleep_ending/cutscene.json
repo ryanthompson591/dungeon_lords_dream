@@ -1,0 +1,94 @@
+{
+  "id": "long_sleep_ending",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 925,
+          "height": 346,
+          "suggested_hold_ms": 3550,
+          "description": "Bram's wife is awake and hugs him",
+          "texts": [
+            {
+              "speaker": "marta",
+              "style": "speech",
+              "text": "Bram? Why are you crying?",
+              "image": "text/panel_01_text_1.png",
+              "x": 42,
+              "y": 37,
+              "width": 260,
+              "height": 100
+            }
+          ]
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 967,
+          "y": 28,
+          "width": 925,
+          "height": 346,
+          "suggested_hold_ms": 2500,
+          "description": "Laura does not wake up",
+          "texts": [
+            {
+              "speaker": "hero",
+              "style": "speech",
+              "text": "Laura? Please...",
+              "image": "text/panel_02_text_1.png",
+              "x": 1238,
+              "y": 35,
+              "width": 185,
+              "height": 117
+            }
+          ],
+          "music": "dream"
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 28,
+          "y": 388,
+          "width": 1864,
+          "height": 664,
+          "suggested_hold_ms": 7750,
+          "description": "The hero and the spirit look into a burning chasm",
+          "texts": [
+            {
+              "speaker": "spirit",
+              "style": "spirit",
+              "text": "The flower was not enough. But a dragon's fire can wake anyone.",
+              "image": "text/panel_03_text_1.png",
+              "x": 859,
+              "y": 424,
+              "width": 645,
+              "height": 132
+            },
+            {
+              "speaker": "hero",
+              "style": "speech",
+              "text": "Then show me a dragon.",
+              "image": "text/panel_03_text_2.png",
+              "x": 66,
+              "y": 553,
+              "width": 436,
+              "height": 198
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

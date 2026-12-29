@@ -1,0 +1,250 @@
+{
+  "id": "the_wall",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 1864,
+          "height": 504,
+          "suggested_hold_ms": 4950,
+          "description": "Corvin walks into town in the rain",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "A stranger came to town, looking for a thief.",
+              "image": "text/panel_01_text_1.png",
+              "x": 58,
+              "y": 58,
+              "width": 330,
+              "height": 93
+            }
+          ]
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 28,
+          "y": 546,
+          "width": 1004,
+          "height": 506,
+          "suggested_hold_ms": 4950,
+          "description": "Corvin shows the hero a wanted poster of Pim",
+          "texts": [
+            {
+              "speaker": "corvin",
+              "style": "speech",
+              "text": "Seen this man? He owes four hundred gold.",
+              "image": "text/panel_02_text_1.png",
+              "x": 359,
+              "y": 548,
+              "width": 333,
+              "height": 114
+            },
+            {
+              "speaker": "hero",
+              "style": "speech",
+              "text": "Never.",
+              "image": "text/panel_02_text_2.png",
+              "x": 316,
+              "y": 683,
+              "width": 183,
+              "height": 74
+            }
+          ]
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 1046,
+          "y": 546,
+          "width": 846,
+          "height": 506,
+          "suggested_hold_ms": 2500,
+          "description": "Pim hides behind a barrel",
+          "texts": [
+            {
+              "speaker": "pim",
+              "style": "speech",
+              "text": "Good answer.",
+              "image": "text/panel_03_text_1.png",
+              "x": 1089,
+              "y": 584,
+              "width": 288,
+              "height": 108
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_2",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_04",
+          "image": "panels/panel_04.png",
+          "x": 28,
+          "y": 28,
+          "width": 904,
+          "height": 504,
+          "suggested_hold_ms": 2850,
+          "description": "Corvin and the hero hear something",
+          "texts": [
+            {
+              "speaker": "corvin",
+              "style": "speech",
+              "text": "What's that sound?",
+              "image": "text/panel_04_text_1.png",
+              "x": 29,
+              "y": 45,
+              "width": 273,
+              "height": 122
+            }
+          ]
+        },
+        {
+          "id": "panel_05",
+          "image": "panels/panel_05.png",
+          "x": 28,
+          "y": 546,
+          "width": 904,
+          "height": 506,
+          "suggested_hold_ms": 2150,
+          "description": "The orc army marches over the ridge",
+          "texts": [
+            {
+              "speaker": "horn",
+              "style": "shout",
+              "text": "HROOOOM!",
+              "image": "text/panel_05_text_1.png",
+              "x": 69,
+              "y": 576,
+              "width": 282,
+              "height": 128
+            }
+          ],
+          "music": "boss"
+        },
+        {
+          "id": "panel_06",
+          "image": "panels/panel_06.png",
+          "x": 946,
+          "y": 28,
+          "width": 946,
+          "height": 1024,
+          "suggested_hold_ms": 3900,
+          "description": "The Orc General on his war boar",
+          "texts": [
+            {
+              "speaker": "orc_general",
+              "style": "speech",
+              "text": "Bring me the Dungeon Lord's head!",
+              "image": "text/panel_06_text_1.png",
+              "x": 1008,
+              "y": 58,
+              "width": 314,
+              "height": 144
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_3",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_07",
+          "image": "panels/panel_07.png",
+          "x": 28,
+          "y": 28,
+          "width": 764,
+          "height": 504,
+          "suggested_hold_ms": 2850,
+          "description": "Corvin burns the wanted poster",
+          "texts": [
+            {
+              "speaker": "corvin",
+              "style": "speech",
+              "text": "Never saw him.",
+              "image": "text/panel_07_text_1.png",
+              "x": 298,
+              "y": 35,
+              "width": 239,
+              "height": 107
+            }
+          ],
+          "music": "town"
+        },
+        {
+          "id": "panel_08",
+          "image": "panels/panel_08.png",
+          "x": 28,
+          "y": 546,
+          "width": 764,
+          "height": 506,
+          "suggested_hold_ms": 5300,
+          "description": "Pim holds up a coin next to Corvin",
+          "texts": [
+            {
+              "speaker": "pim",
+              "style": "speech",
+              "text": "Why let me go?",
+              "image": "text/panel_08_text_1.png",
+              "x": 40,
+              "y": 562,
+              "width": 202,
+              "height": 100
+            },
+            {
+              "speaker": "corvin",
+              "style": "speech",
+              "text": "You put coins in poor boxes.",
+              "image": "text/panel_08_text_2.png",
+              "x": 328,
+              "y": 798,
+              "width": 224,
+              "height": 247
+            }
+          ]
+        },
+        {
+          "id": "panel_09",
+          "image": "panels/panel_09.png",
+          "x": 806,
+          "y": 28,
+          "width": 1086,
+          "height": 1024,
+          "suggested_hold_ms": 3200,
+          "description": "The defenders stand on the wall",
+          "texts": [
+            {
+              "speaker": "hero",
+              "style": "speech",
+              "text": "Nobody takes this town.",
+              "image": "text/panel_09_text_1.png",
+              "x": 820,
+              "y": 29,
+              "width": 272,
+              "height": 133
+            }
+          ],
+          "music": "boss"
+        }
+      ]
+    }
+  ]
+}

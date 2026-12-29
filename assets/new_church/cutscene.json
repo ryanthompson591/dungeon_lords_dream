@@ -1,0 +1,39 @@
+{
+  "id": "open_graves_reward",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#18120e",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 1864,
+          "height": 1024,
+          "suggested_hold_ms": 5300,
+          "description": "The thatcher finishes the roof of the new church while Sister Anwen watches, smiling",
+          "texts": [
+            {
+              "speaker": "thatcher",
+              "style": "speech",
+              "text": "A church needs a good roof. That, I can do.",
+              "image": "text/panel_01_text_1.png",
+              "x": 436,
+              "y": 123,
+              "width": 574,
+              "height": 125
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

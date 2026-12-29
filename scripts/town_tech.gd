@@ -30,7 +30,7 @@ const ALL := {
 	"treasury": {"after": "", "people": 4, "waits_for": "laura_saved", "story": SOUTH_FIRST, "at": Vector2i(2, 4)},
 	"farm": {"after": "", "people": 0, "waits_for": "tobin_came", "story": "Needs a farmer. One comes to the tavern in the second act.", "at": Vector2i(3, 4)},
 	"mill": {"after": "farm", "people": 0, "waits_for": "harvest_won", "story": "Needs Tobin's harvest. The Goblin Lord has it.", "at": Vector2i(4, 4)},
-	"church": {"after": "house", "people": 6, "waits_for": "laura_saved", "story": SOUTH_FIRST, "at": Vector2i(1, 4)},
+	"church": {"after": "house", "people": 6, "waits_for": "graves_closed", "story": "Needs Sister Anwen. The Gravecaller tore down her church: beat him in his crypt.", "at": Vector2i(1, 4)},
 }
 
 

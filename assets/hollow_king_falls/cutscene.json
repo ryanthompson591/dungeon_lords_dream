@@ -1,0 +1,166 @@
+{
+  "id": "hollow_king_falls",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#0e0c10",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 1864,
+          "height": 504,
+          "suggested_hold_ms": 3550,
+          "description": "The beaten Hollow King kneels and fades into golden dust",
+          "texts": [
+            {
+              "speaker": "hollow_king",
+              "style": "speech",
+              "text": "At last... I can sleep.",
+              "image": "text/panel_01_text_1.png",
+              "x": 596,
+              "y": 62,
+              "width": 491,
+              "height": 155
+            }
+          ]
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 28,
+          "y": 546,
+          "width": 1004,
+          "height": 506,
+          "suggested_hold_ms": 5650,
+          "description": "All through the crypt the skeletons lie down to sleep",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "And all through the crypt, the dead lay down to rest.",
+              "image": "text/panel_02_text_1.png",
+              "x": 46,
+              "y": 564,
+              "width": 342,
+              "height": 93
+            }
+          ]
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 1046,
+          "y": 546,
+          "width": 846,
+          "height": 506,
+          "suggested_hold_ms": 2850,
+          "description": "At sunrise Laura hugs the thatcher outside the cave",
+          "texts": [
+            {
+              "speaker": "laura",
+              "style": "speech",
+              "text": "You came back.",
+              "image": "text/panel_03_text_1.png",
+              "x": 1076,
+              "y": 574,
+              "width": 281,
+              "height": 128
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_2",
+      "background": "#0e0c10",
+      "panels": [
+        {
+          "id": "panel_04",
+          "image": "panels/panel_04.png",
+          "x": 28,
+          "y": 28,
+          "width": 704,
+          "height": 654,
+          "suggested_hold_ms": 3900,
+          "description": "Laura gives him new clothes",
+          "texts": [
+            {
+              "speaker": "laura",
+              "style": "speech",
+              "text": "No hero of mine wears rags.",
+              "image": "text/panel_04_text_1.png",
+              "x": 77,
+              "y": 35,
+              "width": 226,
+              "height": 119
+            }
+          ]
+        },
+        {
+          "id": "panel_05",
+          "image": "panels/panel_05.png",
+          "x": 746,
+          "y": 28,
+          "width": 1146,
+          "height": 654,
+          "suggested_hold_ms": 2850,
+          "description": "The whole town raises its mugs to him",
+          "texts": [
+            {
+              "speaker": "crowd",
+              "style": "shout",
+              "text": "TO THE THATCHER!",
+              "image": "text/panel_05_text_1.png",
+              "x": 1131,
+              "y": 552,
+              "width": 376,
+              "height": 126
+            }
+          ]
+        },
+        {
+          "id": "panel_06",
+          "image": "panels/panel_06.png",
+          "x": 28,
+          "y": 696,
+          "width": 1864,
+          "height": 356,
+          "suggested_hold_ms": 4250,
+          "description": "Deep below, the floor cracks and yellow eyes peek out",
+          "texts": [
+            {
+              "speaker": "narrator",
+              "style": "caption",
+              "text": "But far below, something was knocking.",
+              "image": "text/panel_06_text_1.png",
+              "x": 46,
+              "y": 714,
+              "width": 329,
+              "height": 93
+            },
+            {
+              "speaker": "drums",
+              "style": "shout",
+              "text": "BOOM",
+              "image": "text/panel_06_text_2.png",
+              "x": 1452,
+              "y": 736,
+              "width": 216,
+              "height": 128
+            }
+          ],
+          "music": "dream"
+        }
+      ]
+    }
+  ]
+}

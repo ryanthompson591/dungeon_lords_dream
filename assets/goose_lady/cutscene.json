@@ -1,0 +1,249 @@
+{
+  "id": "goose_lady",
+  "format_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "origin": "top-left"
+  },
+  "pages": [
+    {
+      "id": "page_1",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_01",
+          "image": "panels/panel_01.png",
+          "x": 28,
+          "y": 28,
+          "width": 1864,
+          "height": 504,
+          "suggested_hold_ms": 3200,
+          "description": "Hilda smashes the tavern door open",
+          "texts": [
+            {
+              "speaker": "hilda",
+              "style": "shout",
+              "text": "WHO TOOK MY GEESE?!",
+              "image": "text/panel_01_text_1.png",
+              "x": 267,
+              "y": 67,
+              "width": 446,
+              "height": 126
+            }
+          ]
+        },
+        {
+          "id": "panel_02",
+          "image": "panels/panel_02.png",
+          "x": 28,
+          "y": 546,
+          "width": 1004,
+          "height": 506,
+          "suggested_hold_ms": 2150,
+          "description": "The hero sits with soup on his face",
+          "texts": [
+            {
+              "speaker": "hero",
+              "style": "speech",
+              "text": "...Geese?",
+              "image": "text/panel_02_text_1.png",
+              "x": 69,
+              "y": 586,
+              "width": 353,
+              "height": 106
+            }
+          ]
+        },
+        {
+          "id": "panel_03",
+          "image": "panels/panel_03.png",
+          "x": 1046,
+          "y": 546,
+          "width": 846,
+          "height": 506,
+          "suggested_hold_ms": 4600,
+          "description": "Hilda leans on the table, furious and close to tears",
+          "texts": [
+            {
+              "speaker": "hilda",
+              "style": "speech",
+              "text": "My sister's geese! Stolen!",
+              "image": "text/panel_03_text_1.png",
+              "x": 1074,
+              "y": 561,
+              "width": 283,
+              "height": 161
+            },
+            {
+              "speaker": "hilda",
+              "style": "speech",
+              "text": "I will hit somebody.",
+              "image": "text/panel_03_text_2.png",
+              "x": 1588,
+              "y": 581,
+              "width": 272,
+              "height": 151
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_2",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_04",
+          "image": "panels/panel_04.png",
+          "x": 28,
+          "y": 28,
+          "width": 904,
+          "height": 504,
+          "suggested_hold_ms": 3200,
+          "description": "Hilda drops a giant orc helmet on the table",
+          "texts": [
+            {
+              "speaker": "hilda",
+              "style": "speech",
+              "text": "The thief left this.",
+              "image": "text/panel_04_text_1.png",
+              "x": 342,
+              "y": 38,
+              "width": 235,
+              "height": 100
+            }
+          ]
+        },
+        {
+          "id": "panel_05",
+          "image": "panels/panel_05.png",
+          "x": 28,
+          "y": 546,
+          "width": 904,
+          "height": 506,
+          "suggested_hold_ms": 5300,
+          "description": "The hero looks at the helmet",
+          "texts": [
+            {
+              "speaker": "hero",
+              "style": "speech",
+              "text": "That's no goblin.",
+              "image": "text/panel_05_text_1.png",
+              "x": 44,
+              "y": 561,
+              "width": 193,
+              "height": 121
+            },
+            {
+              "speaker": "hilda",
+              "style": "speech",
+              "text": "Good. Goblins are too small to hit.",
+              "image": "text/panel_05_text_2.png",
+              "x": 381,
+              "y": 555,
+              "width": 256,
+              "height": 117
+            }
+          ]
+        },
+        {
+          "id": "panel_06",
+          "image": "panels/panel_06.png",
+          "x": 946,
+          "y": 28,
+          "width": 946,
+          "height": 1024,
+          "suggested_hold_ms": 2500,
+          "description": "Two orcs cook soup next to a cage of angry geese",
+          "texts": [
+            {
+              "speaker": "orc",
+              "style": "shout",
+              "text": "SOUP TONIGHT!",
+              "image": "text/panel_06_text_1.png",
+              "x": 1233,
+              "y": 49,
+              "width": 374,
+              "height": 132
+            }
+          ],
+          "music": "boss"
+        }
+      ]
+    },
+    {
+      "id": "page_3",
+      "background": "#140f0c",
+      "panels": [
+        {
+          "id": "panel_07",
+          "image": "panels/panel_07.png",
+          "x": 28,
+          "y": 28,
+          "width": 764,
+          "height": 504,
+          "suggested_hold_ms": 3900,
+          "description": "Hilda gives the hero an ugly yellow scarf",
+          "texts": [
+            {
+              "speaker": "hilda",
+              "style": "speech",
+              "text": "For you. It is a scarf.",
+              "image": "text/panel_07_text_1.png",
+              "x": 42,
+              "y": 37,
+              "width": 212,
+              "height": 115
+            }
+          ],
+          "music": "town"
+        },
+        {
+          "id": "panel_08",
+          "image": "panels/panel_08.png",
+          "x": 28,
+          "y": 546,
+          "width": 764,
+          "height": 506,
+          "suggested_hold_ms": 2850,
+          "description": "The hero wears the scarf and tries to smile",
+          "texts": [
+            {
+              "speaker": "hero",
+              "style": "speech",
+              "text": "It's... a scarf.",
+              "image": "text/panel_08_text_1.png",
+              "x": 69,
+              "y": 589,
+              "width": 233,
+              "height": 143
+            }
+          ]
+        },
+        {
+          "id": "panel_09",
+          "image": "panels/panel_09.png",
+          "x": 806,
+          "y": 28,
+          "width": 1086,
+          "height": 1024,
+          "suggested_hold_ms": 2850,
+          "description": "Hilda and the hero jump into the orc camp",
+          "texts": [
+            {
+              "speaker": "hilda",
+              "style": "shout",
+              "text": "FOR THE GEESE!",
+              "image": "text/panel_09_text_1.png",
+              "x": 1148,
+              "y": 894,
+              "width": 384,
+              "height": 132
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

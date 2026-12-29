@@ -22,7 +22,7 @@ blocking at 5, and spells at 8, 11, 14 and 18. Spells cost mana, which comes bac
 Monsters get stronger, and worth more, the further they are from the cave mouth. Bosses cost far more Reverie and need a
 3 by 3 hall to fight in.
 
-The dungeon can have a second level. Beating the Hollow King in his own dungeon brings stairs, which cost 10 Reverie for both ends.
+The dungeon can have a second level. Beating the Hollow King brings stairs, which cost 10 Reverie for both ends.
 Stairs down come out on the same tile below, and stairs up on the same tile above, even inside solid rock, so they can open a part of the
 first level that nothing else leads to. In the dream, Tab turns to the other level. Kobolds, goblins, goblin archers, orcs and orc
 shamans live on the second level only, and those before them on the first only. They are several times stronger than skeletons, and each drops gear better than any found above.
@@ -60,7 +60,7 @@ Once the hero has a house and is level 5, a path opens from the campfire to the 
 burning town: a level of its own with a boss, Cinderbone, in its square. If he dies or
 leaves, he comes back up the path as fit as he went, and can try again as often as he likes, but every monster is back.
 Beating it brings Laura home, and the hero won't go back. Until then only the cottage and the house can be built. Then the tavern,
-the store, the inn, the treasury, the bank and the church unlock as the town grows.
+the store, the inn, the treasury and the bank unlock as the town grows. The church has to wait until the Gravecaller is beaten.
 
 At first the dungeon can only hold skeletons, mages and chests, and doors and dart traps from the second night. The rest comes with the story:
 
@@ -69,12 +69,14 @@ At first the dungeon can only hold skeletons, mages and chests, and doors and da
 | The burning town | with the path south | Cinderbone, bonelings, warrior |
 | The iron mines | when Edric arrives | Bone Captain, and iron ore |
 | The Bone King's Hoard | when the town's gold is stolen, a morning after the mines are won, with a tavern open | Bone King, Bone Guard, ghoul, and 1 gold |
-| The raid across the bridge | with the lord's visit, after the hoard is won | Ser Osric as an ally, burster, 1 gold, and for now gravecaller, Archmage and Hollow King |
-| The Hollow King | when beaten in his own dungeon | stairs, everything on the second level, and the jaw trap |
+| The raid across the bridge | with the lord's visit, after the hoard is won | Ser Osric as an ally, Archmage, and 1 gold |
+| The Gravecaller's crypt | the morning after the raid | burster, gravecaller, Sister Anwen as an ally, the church, and 1 gold 20 silver |
+| The Hollow King's throne | the morning after the crypt | Hollow King, Maelis as an ally, stairs, the second act, and 1 gold 50 silver |
+| The Hollow King | when first beaten, in the valley or in his own dungeon | stairs, everything on the second level, and the jaw trap |
 | The Goblin Lord's hall | when Tobin arrives, a morning after Act 2 has begun, with a tavern open | Goblin Lord, the mill, and 1 gold 50 silver |
 | The orc camp | the morning after the Goblin Lord falls, with the tavern open | Orc Chief, and 2 gold |
 | The Orc General's fort | the morning after the Orc Chief falls | Orc General, and 2 gold 50 silver |
-| The troll's cave | the morning after the Orc General falls. Laura doesn't wake until it is won | Giant Cavern Troll and trolls, and 3 gold |
+| The troll's cave | the morning after the Orc General falls. Laura falls asleep that morning | Giant Cavern Troll and trolls, and 3 gold |
 
 V in town chooses between the quests that are open. They work like the burning town. The raid can also be reached on foot, over the bridge.
 
@@ -89,20 +91,22 @@ starts the raid. Ser Osric fights beside the hero there whatever his level, and 
 The captain whirls after the hero with his sword out and is dizzy afterwards, leaps at him (get off the mark), cuts three times
 running, and calls men out of the tents. Below half health he whirls for longer and leaps twice. See `scripts/raid_captain.gd`.
 
-Act 2 opens when he comes home from beating the Hollow King in his own dungeon: a title page, then "The Drums Below". From
+Act 2 opens when he comes home from first beating the Hollow King: a title page, then "The Drums Below". From
 then on his house can be raised to a manor (75 hitpoints instead of 25), and with that the cottage, tavern and blacksmith to level 6.
 
 The next morning, if a tavern is open, Tobin arrives in "Turnip". The farm can be built from then on, and Tobin runs it: 25 hitpoints for
 the hero. Once the Goblin Lord is beaten and the harvest is home, a mill can be built. It earns 3 silver a day.
 
-The three levels after it have no comics yet. Until they do, `TALES` in `scripts/valley.gd` tells each story in a few lines, which
-`scenes/tale.tscn` shows. A comic saved as `scenes/<tale>.tscn` (`goose_lady`, `burned_paper` or `long_sleep`) plays in its place, with no other change.
+Each quest from the crypt on has a comic that opens it: its "tale" in `scripts/valley.gd` names the scene and the folder in
+`assets`. Some have another for when it is won ("ends_with"). After the troll's cave Bram's wife wakes, but Laura sleeps on until the third act.
 In town, V lists the goblin levels that aren't open yet, and what each is waiting for.
 
-Each boss of a goblin level has attacks of its own, on top of `scripts/brute.gd`:
+Each boss of these levels has attacks of its own, on top of `scripts/brute.gd`:
 
 | | Attacks | When to hit back |
 |---|---|---|
+| Great Gravecaller | opens rows of graves, sends souls that drift after the hero, and sinks into the ground to come up under him | just after he comes up |
+| Hollow King | a word that sends a wave across the floor, cuts that fly from his blade, and bursting floor | after the wave has been rolled through |
 | Goblin Lord | bowls pumpkins that bounce off walls, belches a cloud that lingers, bounces around the hall belly first, and eats to heal | when he is out of breath, or eating: hit him hard and he chokes |
 | Orc Chief | throws an axe that comes back, and drags the hero in with a hook | when his hook misses, and he is tangled |
 | Orc General | calls down rows of arrows, splits the floor in a cross, and waits on guard to answer any blow to his front | from behind while he is on guard |
@@ -255,7 +259,7 @@ and mages use staffs, rangers bows, and Ser Osric one-handed swords. Those turn 
 
 ```
 godot --headless res://tests/rules.tscn
-godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, traps, rooms, rooms_used, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, moves, lower_fights, raid, raid_fights, corners, act2, turnip, goblin_levels, goblin_fights
+godot --headless --fixed-fps 60 res://tests/playthrough.tscn -- loop     # also: intro, death, mouse, chase, trips, doors, traps, rooms, rooms_used, chests, things, bosses, duels, newfoes, land, people, indoors, skills, news, valley, valley_fights, gifted, allies, ally_fights, stairs, moves, lower_fights, raid, raid_fights, corners, act2, turnip, goblin_levels, goblin_fights, crypt, crypt_fights
 ```
 
 On rare occasions a playthrough dies with "crashed with signal 11" in a thread that isn't the main one. That is the engine's sound

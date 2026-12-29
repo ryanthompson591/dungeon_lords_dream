@@ -31,7 +31,7 @@ const ALL: Array[Dictionary] = [
 		"gear": ["round_shield", "axe", "knight_shield", "chain", "leather_boots", "stone_talisman"],
 		"dig": [Rect2i(0, -20, 1, 6), Rect2i(-3, -23, 7, 3)],
 		"place": {Vector2i(0, -17): "boneling", Vector2i(-2, -22): "mage", Vector2i(3, -23): "chest"},
-		"build": {"tavern": Vector2i(-3, 2), "store": Vector2i(-1, 2), "cottage": Vector2i(-3, 6), "church": Vector2i(-3, -1), "bank": Vector2i(3, -1), "treasury": Vector2i(-6, 7)},
+		"build": {"tavern": Vector2i(-3, 2), "store": Vector2i(-1, 2), "cottage": Vector2i(-3, 6), "bank": Vector2i(3, -1), "treasury": Vector2i(-6, 7)},
 		"levels": {"cottage": 2},
 		"learned": ["signposts"]},
 	{"name": "The iron mines", "does": "Edric has come, and the valley has a quest for you.",
@@ -58,11 +58,12 @@ const ALL: Array[Dictionary] = [
 		"levels": {"cottage": 3, "cottage#2": 2},
 		"learned": ["militia", "brewing"]},
 	{"name": "Two allies", "does": "The best gear, and every boss to fight.",
-		"day": 40, "level": 30, "trap_xp": 8, "money": 15000, "ore": 15, "reverie": 160, "slain": 430, "potions": 3, "beaten": ["king"],
+		"day": 40, "level": 30, "trap_xp": 8, "money": 15000, "ore": 15, "reverie": 160, "slain": 430, "potions": 3, "beaten": ["grave_lord", "king"], "won": ["crypt", "hollow_throne"], "tales": ["open_graves", "sealed_door"],
 		"gear": ["greataxe", "spiked_shield", "plate"], "sharpened": {"greataxe": 2, "axe": 4, "plate": 2, "spiked_shield": 1},
 		"allies": ["maelis"], "ally_level": 25, "pieces": 2,
 		"dig": [Rect2i(9, -11, 11, 1), Rect2i(20, -12, 3, 3)],
 		"place": {Vector2i(21, -11): "king", Vector2i(-2, -13): "cinderbone", Vector2i(12, -11): "gravecaller", Vector2i(16, -11): "warrior", Vector2i(22, -12): "chest"},
+		"build": {"church": Vector2i(-3, -1)},
 		"levels": {"tavern": 3, "blacksmith": 3, "cottage#2": 3},
 		"learned": ["shrine", "lofts"]},
 	{"name": "The second level", "does": "The Hollow King has fallen, and stairs lead down to goblins, orcs and kobolds.",
@@ -77,7 +78,7 @@ const ALL: Array[Dictionary] = [
 		"levels": {"house": 2, "blacksmith": 4}},
 	{"name": "The goblin levels", "does": "All four are open, to try in any order. Press V in town.",
 		"day": 58, "level": 44, "trap_xp": 12, "money": 25000, "ore": 22, "reverie": 220, "slain": 680, "potions": 3,
-		"tales": ["turnip", "goose_lady", "burned_paper", "long_sleep"],
+		"tales": ["turnip", "goose_lady", "the_wall", "long_sleep"],
 		"sharpened": {"greataxe": 5, "plate": 5}, "ally_level": 38, "pieces": 3,
 		"levels": {"blacksmith": 5}},
 	{"name": "Three allies", "does": "Level 50, with a full company and every kind of trap. All the goblin levels are won.",
@@ -166,7 +167,7 @@ static func begin(number: int) -> void:
 	Game.laura_home = Game.saw_fire
 	Game.town.laura_saved = Game.laura_home
 	Game.town.smith_came = Game.met_edric
-	Game.laura_up = Game.town.lord_visited and (not "long_sleep" in Game.tales or "troll_cave" in Game.quests_won)
+	Game.laura_up = Game.town.lord_visited and not "long_sleep" in Game.tales
 	Game.town.settle(Game.town.places().size())
 	Game.town.unlock()
 	Game.announced = Game.known_to_dungeon()

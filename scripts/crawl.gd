@@ -26,6 +26,7 @@ const MONSTER_SCENES := {
 	"bone_king": preload("res://scenes/monsters/bone_king.tscn"),
 	"raider": preload("res://scenes/monsters/raider.tscn"),
 	"raider_archer": preload("res://scenes/monsters/raider_archer.tscn"),
+	"grave_lord": preload("res://scenes/monsters/grave_lord.tscn"),
 	"raid_captain": preload("res://scenes/monsters/raid_captain.tscn"),
 	"goblin_lord": preload("res://scenes/monsters/goblin_lord.tscn"),
 	"troll": preload("res://scenes/monsters/troll.tscn"),

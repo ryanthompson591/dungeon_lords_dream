@@ -22,6 +22,20 @@ var _unhurt := 0.0 # Seconds since the last blow.
 var _regrown := 0.0 # Parts of a hitpoint.
 
 
+func _ready() -> void:
+	super()
+	# The dream-bloom, which grows nowhere else.
+	for i in 6:
+		var bloom := MeshInstance3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = randf_range(0.05, 0.09)
+		ball.height = ball.radius * 2.0
+		bloom.mesh = ball
+		bloom.material_override = Fx.flat(Color("6fe0ff"))
+		bloom.position = Vector3(lerpf(-0.42, 0.42, i / 5.0), randf_range(1.25, 1.5), randf_range(-0.38, -0.2))
+		_model.add_child(bloom)
+
+
 func _physics_process(delta: float) -> void:
 	if not state in [State.DORMANT, State.RISING, State.DEAD]:
 		_regrow(delta)
